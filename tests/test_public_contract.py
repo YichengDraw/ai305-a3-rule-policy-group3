@@ -1,4 +1,4 @@
-"""Static & interface non-cheating contract tests for V25Policy.
+"""Static & interface non-cheating contract tests for V25/V26/V27 policies.
 
 Verifies that the frozen policy package (`native_nn/`) strictly obeys the AI305
 `course-v1` public observation contract:
@@ -6,9 +6,9 @@ Verifies that the frozen policy package (`native_nn/`) strictly obeys the AI305
   2. Zero accesses to privileged simulator/ground-truth attributes (`env`, `qpos`,
      `qvel`, `xpos`, `xquat`, `cookie_positions`, `scenario_metrics`, `seed`,
      `task`, `profile`, `randomization`).
-  3. Frozen SHA256 integrity of `v25_policy.py` and `fast_forward.py`.
-  4. Public `make_v25_policy()` factory exposes `reset()` and `act(obs, task)`
-     and does not implement `bind_env()`.
+  3. Frozen SHA256 integrity of `v25_policy.py`, `fast_forward.py`, `v26_policy.py`, and `control.py`.
+  4. Public factories (`make_v25_policy`, `make_v26_policy`, `make_v27_policy`) expose
+     `reset()` and `act(obs, task)` and do not implement `bind_env()`.
 """
 from __future__ import annotations
 
@@ -22,10 +22,14 @@ NATIVE_DIR = ROOT / "native_nn"
 FROZEN_SHA256 = {
     "native_nn/v25_policy.py": "655f8512fa6e5f8861e64eb82cf7b9fa3f9a79bd0be5e2275a05e0f62c59695c",
     "native_nn/fast_forward.py": "fe0a7c3fb6735203a69ab8fec73bd9e2e4f450316aed29f76ac7842e61a4e5a8",
+    "native_nn/v26_policy.py": "82a4ebe72508bab3a1081bc6eb6cb461587204e69a5a66825d2badc0a7f2bc11",
+    "native_nn/control.py": "19b6c4b6a1c4994e59c412d00e81039ceef46ad3195475b63627c90c383e18fd",
 }
 
-# Core policy modules imported at inference time by make_v25_policy().
+# Core policy modules imported at inference time by make_v25/v26/v27_policy().
 CORE_MODULES = [
+    "v27_policy.py",
+    "v27_fast_actor.py",
     "v26_policy.py",
     "v25_policy.py",
     "v24_policy.py",
@@ -110,8 +114,9 @@ def test_public_factory_interface() -> None:
         sys.path.insert(0, str(ROOT))
     from native_nn.v25_policy import make_v25_policy
     from native_nn.v26_policy import make_v26_policy
+    from native_nn.v27_policy import make_v27_policy
 
-    for factory in (make_v25_policy, make_v26_policy):
+    for factory in (make_v25_policy, make_v26_policy, make_v27_policy):
         policy = factory()
         assert getattr(policy, "action_mode", None) == "cartesian_delta"
         assert getattr(policy, "requires_cameras", True) is True

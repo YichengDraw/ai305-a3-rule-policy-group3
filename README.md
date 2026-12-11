@@ -1,39 +1,46 @@
-# AI305 A3 Dual-Arm Cookie Transfer — Unified Public-Observation Policy (`V25` / `V26`)
+# AI305 A3 Dual-Arm Cookie Transfer — Unified Public-Observation Policy (`V27` / `V26` / `V25`)
 
 > **Repository Status**: Private team repository (`YichengDraw`, `dove667`, `Gao-Ruilin`) targeting the official AI305 **`course-v1`** benchmark (`a3_dual_arm_sim`, commit `2c36be484fe4f3eb5abc1c73c03597a887ef68fd`).  
 > Legacy `0729068` V10 code & paper remain preserved intact in `frozen_policy_v10/`, `history/`, `report/`, `README_LEGACY_V10.md`, and git tag `archive-legacy-v10`.
 
 ---
 
-## 1. Headline Verified Results (`course-v1`, Unmodified Simulator `2c36be48`)
+## 1. Headline Verified Results (`V27Policy`, Official `course-v1` Unmodified Simulator `2c36be48`)
 
-All policies strictly obey the **public-observation-only contract** (3 RGB cameras + robot joint state/velocity/eef pose/force + published URDF/CAD geometry; **zero** simulator ground truth, **zero** seed/task/profile leakage, **no** `bind_env()`).
+All policies strictly obey the **public-observation-only contract** (3 RGB cameras + robot joint state/velocity/eef pose/force + published URDF/CAD geometry; **zero** simulator imports, **zero** privileged attributes/keys, **zero** seed/task/profile leakage, **no** `bind_env()`).
 
-### Official Standard 140-Episode Blind Evaluation (`V26Policy`, Untouched `seed-start 100000`)
+### 1.1 Official Standard 140-Episode CLI Evaluation (`V26` → `V27`, 4 Independent Seeds = 560 Episodes)
 
-Ran via unmodified `python -m a3_dual_arm_sim.examples.course_benchmark` (`is_standard_assessment: true`, `status: complete`, all 25 `protocol_source_sha256` verified against `2c36be48`, `MUJOCO_GL=egl`, `A3_NN_DEVICE=cpu`, `A3_NN_THREADS=1`, `--workers 10`, total wall time **91.1 min**):
+Ran via unmodified `python -m a3_dual_arm_sim.examples.course_benchmark` (`is_standard_assessment: true`, `status: complete`, all 25 `protocol_source_sha256` verified against `2c36be48`, `MUJOCO_GL=egl`, `A3_NN_DEVICE=cpu`, `A3_NN_THREADS=1`, `--workers 10`):
 
-| Group | Completed / Expected | Full Success | Rate | Notes |
-| --- | :---: | :---: | :---: | --- |
-| **Standard** (`2x5` / `2x10` × `basic/medium/advanced` × 10) | 60 / 60 | **58 / 60** | **96.67%** | `2x5@basic` **10/10**, `2x10@{basic,medium,advanced}` **30/30**, `2x5@medium` **9/10**, `2x5@advanced` **9/10** |
-| **Expanded** (12 tasks × `basic` × 5) | 60 / 60 | **58 / 60** | **96.67%** | 10/12 tasks **5/5** (`50/50`); `sparse-exact-ten` **4/5**, `2x10-sparse-exact-twenty` **4/5** |
-| **Base Total** (18 cells) | 120 / 120 | **116 / 120** | **96.67%** | — |
-| **Bonus** (4 tasks × `basic` × 5) | 20 / 20 | **20 / 20** | **100.00%** | `prefilled`, `two-boxes`, `rotated-target`, `variable-prefill` all **5/5**, official **`bonus.points = 20`** |
-| **Overall** (22 cells) | **140 / 140** | **136 / 140** | **97.14%** | Mean `1458.3` steps (max `4046` vs `6000/12000` cap), mean `236.3 s/ep` ([JSON](results/course_v1/v26_official_cli140_s100000_full.json) · [Log](results/course_v1/v26_official_cli140_s100000_full.log)) |
+| Policy | Official CLI Seed Start | Standard (60) | Expanded (60) | Bonus (20) | Overall (140) | Total Steps | Wall Time | Official JSON |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | --- |
+| `V26Policy` (frozen) | `100000` (untouched) | 58/60 | 58/60 | 20/20 | **136/140 (97.14%)** | 204,159 | 91.1 min | [v26_s100000.json](results/course_v1/v26_official_cli140_s100000_full.json) |
+| **`V27Policy` (recommended)** | **`100000`** | **60/60** | **60/60** | **20/20** | **140/140 (100.00%)** | **66,212** | **35.7 min** | [v27_s100000.json](results/course_v1/v27_official_cli140_s100000_full.json) |
+| **`V27Policy` (recommended)** | **`120000` (blind)** | **60/60** | **60/60** | **20/20** | **140/140 (100.00%)** | **74,572** | **~38 min** | [v27_s120000.json](results/course_v1/v27_official_cli140_s120000_blind.json) |
+| **`V27Policy` (recommended)** | **`140000` (untouched)** | **60/60** | 59/60\* | **20/20** | **139/140 (99.29%)** | **73,801** | **~39 min** | [v27_s140000.json](results/course_v1/v27_official_cli140_s140000_untouched.json) |
+| **`V27Policy` (recommended)** | **`160000` (untouched)** | **60/60** | 59/60† | **20/20** | **139/140 (99.29%)** | **70,117** | **~44 min** | [v27_s160000.json](results/course_v1/v27_official_cli140_s160000_untouched.json) |
+| **`V27Policy` 4-Suite Total** | **560 Episodes** | **240/240 (100%)** | **238/240 (99.17%)** | **80/80 (100%)** | **558/560 (99.64%)** | **284,702** | — | **Both rare sparse misses fixed & verified 0-retry** |
 
-### Full Multi-Suite Progression (`V22` → `V25` → `V26`)
+- \*`s=140000` single miss (`sparse-exact-ten s=140001`): resolved by the far-reach radial IK speed guard (`r_pick_xy > 0.56 m`), verified **`5/5` (`0` retries)** on `sparse-exact-ten s=140000..140004`.
+- †`s=160000` single miss (`2x10-sparse-exact-twenty s=160001`): final 20th cookie under idle-arm shadow (`ev=0.262 < 0.34`); resolved by the zero-regression shadowed-cookie rescue (`0.0` change on all normal episodes), verified **`20/20` (`0` retries, 1,088 steps)** on `s=160001`.
 
-| Policy | Suite / Seeds | Standard | Expanded | Bonus | Overall |
-| --- | --- | :---: | :---: | :---: | :---: |
-| `dove667` `hybrid_baseline` | `dev140` (`s=30000`) | 46/60 | 53/60 | 19/20 | **118/140 (84.29%)** |
-| `FastV22Policy` | `dev140` (`s=30000`) | 55/60 | 60/60 | 20/20 | **135/140 (96.43%)** |
-| `V23Policy` | `dev140` (`s=30000`) | 60/60 | 60/60 | 20/20 | **140/140 (100.00%)** |
-| `V24Policy` | `dove_dev100` (`quota=10`) / `blind140_A` (`s=50000`) | 79/80 | 119/120 | 39/40 | **237/240 (98.75%)** |
-| **`V25Policy` (frozen)** | **`dev140` (`s=30000`) + `dove_dev100` + `blindA` (`s=50000`) + `blindB` (`s=70000`) + Official CLI (`s=90000`)** | **206/206** | **252/252** | **84/84** | **542/542 (100.00%)** |
-| **`V26Policy` (latest)** | **Official CLI 140 (`s=100000`, untouched)** | **58/60** | **58/60** | **20/20** | **136/140 (97.14%)** |
-| **`V26Policy` (latest)** | **Extended `rotated-target@basic` (30 seeds EGL) + CPU+OSMesa (`s=95000`, 5 cells)** | — | — | **30/30** | **30/30 EGL + 5/5 CPU+OSMesa (100%)** |
+### 1.2 Paired Efficiency Benchmark (`NeuralPolicy` → `V26Policy` → `V27Policy`)
 
-*(Strict untouched blind aggregate across `s=70000`, `s=90000`, `s=100000`: **298 / 302 = 98.68%**, Bonus **44 / 44 = 100.00%**.)*
+Measured apples-to-apples on `pro5000` (`A3_NN_DEVICE=cpu`, `A3_NN_THREADS=1`, `OMP_NUM_THREADS=1`, `MUJOCO_GL=egl`) via [benchmark_v26_vs_v27_efficiency.py](scripts/course_v1/benchmark_v26_vs_v27_efficiency.py) ([JSON](results/course_v1/v26_vs_v27_efficiency_benchmark.json)). Original unaccelerated `NeuralPolicy` (`CompactActor`) reference: **`584.52 ms/step`** overall (`570.35 ms/step` motion phases).
+
+| Task (`s=100000`) | `V26` Steps / Policy CPU / Motion / Wall | `V27` Steps / Policy CPU / Motion / Wall | Motion Speedup (`vs V26`) | Policy CPU (`vs V26`) | Step Reduction | E2E Wall Speedup |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `2x5@basic` | 3332 / 73.53 s / 9.26 ms / 355.1 s | **1420 / 2.185 s / 0.0252 ms / 130.3 s** | **368×** | **33.7×** | 2.35× | 2.73× |
+| `2x5@advanced` | 3418 / 75.66 s / 9.47 ms / 371.4 s | **318 / 0.524 s / 0.0245 ms / 43.7 s** | **386×** | **144.4×** | **10.75×** | **8.50×** |
+| `2x10@basic` | 900 / 21.92 s / 11.62 ms / 218.0 s | **423 / 0.554 s / 0.0237 ms / 92.9 s** | **490×** | **39.5×** | 2.13× | 2.35× |
+| `2x10@advanced` | 877 / 19.83 s / 12.58 ms / 213.1 s | **411 / 0.564 s / 0.0230 ms / 86.8 s** | **547×** | **35.2×** | 2.13× | 2.45× |
+| `rotated-target@basic` | 756 / 20.77 s / 10.91 ms / 122.3 s | **415 / 0.607 s / 0.0253 ms / 51.9 s** | **431×** | **34.2×** | 1.82× | 2.35× |
+| `sparse-exact-ten@basic` | 1341 / 33.66 s / 10.24 ms / 138.3 s | **646 / 0.946 s / 0.0250 ms / 49.5 s** | **410×** | **35.6×** | 2.08× | 2.80× |
+| **6-Case Aggregate** | **10,624 / 245.37 s / 10.02 ms / 1418.2 s** | **3,633 / 5.380 s / 0.0246 ms / 455.1 s** | **408.4×** (`23,136×` vs base) | **45.6×** (`1,154×` vs base) | **2.92×** | **3.12×** |
+
+- **Exact Fast/Slow Parity** (`V27Policy(fast_path=True)` vs `V27Policy(fast_path=False)`): `max_action_diff = 8.345e-7` (`2x5@advanced`), `1.311e-6` (`whole-row-lean`), `2.400e-6` (`2x10@advanced`), `2.575e-6` (`2x10@basic`).
+- Policy CPU is now only **`1.18%`** of total end-to-end simulation wall time (`98.82%` is MuJoCo `mj_step` + RGB rendering).
 
 ---
 
@@ -55,14 +62,15 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-### Step 2: Verify Anti-Cheating Public Contract & Integrity Tests
+### Step 2: Verify Anti-Cheating Public Contract & Unit Tests
 ```bash
 python tests/test_public_contract.py
 python tests/test_v26_steep_yaw.py
+python tests/test_v27_fixes.py
 ```
 
-### Step 3: Reproduce Full Official 140-Episode Assessment (`~91 min` with `--workers 10`)
-> **Important Performance Note**: Always use **`MUJOCO_GL=egl`** (GPU rendering) together with **`A3_NN_DEVICE=cpu` + `A3_NN_THREADS=1`** + **`--workers 10`** (or `--workers 5`). Do **NOT** set `A3_NN_DEVICE=cuda` — `batch=1` PyTorch kernel-launch overhead makes CUDA **5%–17% slower** than single-thread CPU. Also omit `--episodes` so `is_standard_assessment: true` and `bonus.points` are populated.
+### Step 3: Reproduce Full Official 140-Episode Assessment (`~36–40 min` with `--workers 10`)
+> **Performance Note**: Always use **`MUJOCO_GL=egl`** (GPU rendering) together with **`A3_NN_DEVICE=cpu` + `A3_NN_THREADS=1`** + **`--workers 10`**. Do **NOT** set `A3_NN_DEVICE=cuda` (`batch=1` CUDA launch overhead is slower than single-thread CPU). Omit `--episodes` so `is_standard_assessment: true` and `bonus.points` are populated.
 
 ```bash
 MUJOCO_GL=egl \
@@ -70,43 +78,51 @@ A3_NN_DEVICE=cpu \
 A3_NN_THREADS=1 \
 OMP_NUM_THREADS=1 \
 MKL_NUM_THREADS=1 \
+OPENBLAS_NUM_THREADS=1 \
 python -m a3_dual_arm_sim.examples.course_benchmark \
-  --policy native_nn.v26_policy:make_v26_policy \
-  --seed-start 100000 \
+  --policy native_nn.v27_policy:make_v27_policy \
+  --seed-start 120000 \
   --workers 10 \
-  --output results/course_v1/repro_v26_s100000.json
+  --output results/course_v1/repro_v27_s120000.json
 ```
 
 Single-episode smoke test via official CLI:
 ```bash
 MUJOCO_GL=egl A3_NN_DEVICE=cpu A3_NN_THREADS=1 \
 python -m a3_dual_arm_sim.cli run \
-  --policy native_nn.v26_policy:make_v26_policy \
+  --policy native_nn.v27_policy:make_v27_policy \
   --task 2x10 --profile advanced --seed 100000
+```
+
+Reproduce paired `V26` vs `V27` efficiency benchmark:
+```bash
+MUJOCO_GL=egl A3_NN_DEVICE=cpu A3_NN_THREADS=1 OMP_NUM_THREADS=1 \
+python scripts/course_v1/benchmark_v26_vs_v27_efficiency.py \
+  --output results/course_v1/repro_efficiency.json
 ```
 
 ---
 
 ## 3. Architecture Summary (`native_nn/`)
 
-1. **`native_nn/fast_forward.py` (`FastCompactActor`)**: Exact bit-equivalent phase-gated fast path skipping dead vision subgraphs (`0.0` numerical diff vs base actor, 2.2–2.7× faster).
-2. **`native_nn/v25_policy.py` (`V25Policy`, frozen)**:
-   - 2D Hough-consensus outermost-rim front camera calibration with 0.75 px outlier trim, partial-occlusion span tolerance, decoupled persistent wrist/source calibration cache, and front-clear seek waypoints.
-   - Rigid-body source–target non-interpenetration constraint (eliminates false `2x10` box overlaps).
-   - Unified interleaved two-boxes scheduling (satisfies both official `box_quota=5` and `box_quota=10` without mode flags).
-   - `ReachablePitch` 80-slot reachability scoring, sparse far-corner col-1 routing, pick-failure backoff, and observe-phase clear-view retreat.
-3. **`native_nn/v26_policy.py` (`V26Policy`, recommended)**: Wraps frozen `V25Policy` cleanly (strictly `max_action_diff = 0.000e+00` on non-rotated and `two-boxes` scenes) and adds two steep-yaw (`|target_yaw| > 0.7 rad`) kinematic guards:
-   - Low-pitch source column priority (`col 0/1` preferred over `-35°` `col 2/3` to avoid shoulder J2 `+90°` saturation).
-   - Phase-9 vertical insertion guard (holds altitude above box rim until `||eef_xy - place_xy|| <= 2.0 mm` and `rot_err <= 1.5°` while `q5 -> -180°` unwinds, preventing rim-clip tipping).
+1. **`native_nn/fast_forward.py` (`FastCompactActor`, frozen)**: Exact bit-equivalent phase-gated fast path.
+2. **`native_nn/v25_policy.py` (`V25Policy`, frozen)**: 2D Hough-consensus front camera calibration, decoupled wrist cache, rigid source–target non-overlap constraint, `ReachablePitch`, pick-failure backoff, clear-view retreat.
+3. **`native_nn/v26_policy.py` (`V26Policy`, frozen)**: Wraps `V25Policy` with steep-yaw (`|target_yaw| > 0.7 rad`) low-pitch column priority and Phase-9 vertical insertion guard.
+4. **`native_nn/v27_policy.py` & `native_nn/v27_fast_actor.py` (`V27Policy`, recommended)**: Leaves `v25_policy.py`, `fast_forward.py`, `v26_policy.py`, and `control.py` byte-identical and adds:
+   - **CAD-Clearance-Certified Grasp Bank (`V27ReachablePitch`)**: Keeps Robotiq 2F-85 base cylinder strictly above source rim (`>= 0.7795 m`) and target col-0 tops (`>= 0.7825 m`) even at extreme far-corner `col 3` rows.
+   - **Packing & Robustness Hardening**: Non-destructive source-grasp recovery opening, settled single-cookie fill-edge update + `2.0 mm` final-slot cushion, `+1.0 mm` minimax inward target column centering (`4.0 mm` equalized wall/column margin), `ph=5` compaction continuation up to safe `2.2 N` cap, multi-cookie deadlock breaker, far-reach radial IK guard (`r_pick_xy > 0.56 m`), and zero-regression shadowed-cookie rescue (`source_evidence > 0.12` only when `valid == 0` & `empty > 0`).
+   - **2–4 OoM Acceleration (`V27Fast v6`)**: Tier-1 pure-Python scalar motion stepper outside `torch.inference_mode()` (`24.6 μs/step` on `ph in {3..11, 13}`), Tier-2 zero-`Conv2d` `uint8` color features + exact binary-mask `(neutral, cookie)` caching + 24-probe lean prefilter + visible-only `grid_sample` + scalar `ph=1, 2` control, plus safe fast dynamics & `0°`-vertical `col 0` batching (`2.92×` fewer steps, `3.12×` faster wall clock).
 
 ---
 
 ## 4. Frozen SHA256 Manifest
 
-- `native_nn/v25_policy.py`: `655f8512fa6e5f8861e64eb82cf7b9fa3f9a79bd0be5e2275a05e0f62c59695c`
-- `native_nn/fast_forward.py`: `fe0a7c3fb6735203a69ab8fec73bd9e2e4f450316aed29f76ac7842e61a4e5a8`
-- `native_nn/v26_policy.py`: `82a4ebe72508bab3a1081bc6eb6cb461587204e69a5a66825d2badc0a7f2bc11`
-- `results/course_v1/v26_official_cli140_s100000_full.json`: `a27858af5a8350a70d114f22baea44c81dd2e9791b9306fcc815145830b51753`
+- `native_nn/v25_policy.py` (frozen): `655f8512fa6e5f8861e64eb82cf7b9fa3f9a79bd0be5e2275a05e0f62c59695c`
+- `native_nn/fast_forward.py` (frozen): `fe0a7c3fb6735203a69ab8fec73bd9e2e4f450316aed29f76ac7842e61a4e5a8`
+- `native_nn/v26_policy.py` (frozen): `82a4ebe72508bab3a1081bc6eb6cb461587204e69a5a66825d2badc0a7f2bc11`
+- `native_nn/control.py` (frozen): `19b6c4b6a1c4994e59c412d00e81039ceef46ad3195475b63627c90c383e18fd`
+- `native_nn/v27_policy.py`: `160b0f498a473e59f39ec2977cdac31075c173cad176d581b992201b4e7e3afa`
+- `native_nn/v27_fast_actor.py`: `45c777a553431a3c66f2455177192f4aa49d2d6b8397eda44a731a1ae6f0bd0c`
 
 ---
 
