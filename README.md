@@ -1,103 +1,115 @@
-# AI305 — A3 Cookie Transfer: Frozen Rule Policy V10
+# AI305 A3 Dual-Arm Cookie Transfer — Unified Public-Observation Policy (`V25` / `V26`)
 
-**Reproducible policy submission for the AI305 A3 dual-arm MuJoCo cookie-transfer benchmark.**
+> **Repository Status**: Private team repository (`YichengDraw`, `dove667`, `Gao-Ruilin`) targeting the official AI305 **`course-v1`** benchmark (`a3_dual_arm_sim`, commit `2c36be484fe4f3eb5abc1c73c03597a887ef68fd`).  
+> Legacy `0729068` V10 code & paper remain preserved intact in `frozen_policy_v10/`, `history/`, `report/`, `README_LEGACY_V10.md`, and git tag `archive-legacy-v10`.
 
-This is the **frozen V10** rule-based RGB + robot-state policy and a stand-alone evaluator that uses the original A3 task and official terminal score/success conditions. The `frozen_policy_v10/` submission is unchanged. A later **A1 development candidate** is now published separately under [`candidates/a1/`](candidates/a1/), with its own evidence and report section; it does not replace V10. No pretrained weights are included.
+---
 
-## Verified holdout evaluation (source column 1)
+## 1. Headline Verified Results (`course-v1`, Unmodified Simulator `2c36be48`)
 
-| Task | Holdout episodes | Mean completion rate | Official success rate |
-|---|---:|---:|---:|
-| 2×5 | 60 | **100.00%** | **100.00% (60/60)** |
-| 2×10 | 60 | **96.83%** | **91.67% (55/60)** |
-| **Equal-weight mean across 6 cells** | **120** | **98.42%** | **95.83% (115/120)** |
+All policies strictly obey the **public-observation-only contract** (3 RGB cameras + robot joint state/velocity/eef pose/force + published URDF/CAD geometry; **zero** simulator ground truth, **zero** seed/task/profile leakage, **no** `bind_env()`).
 
-**Scope:** two tasks × basic / medium / advanced × 20 test seeds (24000–24019), `source_column=1`, as fixed prior to the evaluation. The official default six-cell grid fixes source column 1; the upstream environment supports four source columns and random source selection. **The above numbers are not claims of 90%+ success for arbitrary source columns.** The 2×10 first-grasp count was randomly sampled under the official setup. Failed episodes are included. Completion is the per-episode final `cookies_in_target / required_count` averaged equally across the six equally sized task/profile cells. Success is the original official `success` flag, with no extra criteria added.
+### Official Standard 140-Episode Blind Evaluation (`V26Policy`, Untouched `seed-start 100000`)
 
-**Protocol:** official non-strict mode; stable-success hold=5; 2×5 max=500 control steps; 2×10 max=3200. Keep the task's native release and placement conditions. The reported run used CPU MuJoCo rendering with OSMesa/llvmpipe; other hardware/software configurations may differ.
+Ran via unmodified `python -m a3_dual_arm_sim.examples.course_benchmark` (`is_standard_assessment: true`, `status: complete`, all 25 `protocol_source_sha256` verified against `2c36be48`, `MUJOCO_GL=egl`, `A3_NN_DEVICE=cpu`, `A3_NN_THREADS=1`, `--workers 10`, total wall time **91.1 min**):
 
-## Paper and complete development history
+| Group | Completed / Expected | Full Success | Rate | Notes |
+| --- | :---: | :---: | :---: | --- |
+| **Standard** (`2x5` / `2x10` × `basic/medium/advanced` × 10) | 60 / 60 | **58 / 60** | **96.67%** | `2x5@basic` **10/10**, `2x10@{basic,medium,advanced}` **30/30**, `2x5@medium` **9/10**, `2x5@advanced` **9/10** |
+| **Expanded** (12 tasks × `basic` × 5) | 60 / 60 | **58 / 60** | **96.67%** | 10/12 tasks **5/5** (`50/50`); `sparse-exact-ten` **4/5**, `2x10-sparse-exact-twenty` **4/5** |
+| **Base Total** (18 cells) | 120 / 120 | **116 / 120** | **96.67%** | — |
+| **Bonus** (4 tasks × `basic` × 5) | 20 / 20 | **20 / 20** | **100.00%** | `prefilled`, `two-boxes`, `rotated-target`, `variable-prefill` all **5/5**, official **`bonus.points = 20`** |
+| **Overall** (22 cells) | **140 / 140** | **136 / 140** | **97.14%** | Mean `1458.3` steps (max `4046` vs `6000/12000` cap), mean `236.3 s/ep` ([JSON](results/course_v1/v26_official_cli140_s100000_full.json) · [Log](results/course_v1/v26_official_cli140_s100000_full.log)) |
 
-**[Read the Group 3 research report (PDF)](report/group3_rule_policy_v10.pdf)** · [LaTeX source](report/main.tex) · [Code history V1–V9](history/README.md)
+### Full Multi-Suite Progression (`V22` → `V25` → `V26`)
 
-The paper explains the camera/force-based rule controller, the GPT-6 advisor ↔ separate coding-executor iteration loop, and the main decisions from V1 to V10 using plain language. The public history includes V1–V4 development snapshots, V5–V9 frozen policies, retained experimental variants, and 1,320 official episode results from the milestone comparisons.
+| Policy | Suite / Seeds | Standard | Expanded | Bonus | Overall |
+| --- | --- | :---: | :---: | :---: | :---: |
+| `dove667` `hybrid_baseline` | `dev140` (`s=30000`) | 46/60 | 53/60 | 19/20 | **118/140 (84.29%)** |
+| `FastV22Policy` | `dev140` (`s=30000`) | 55/60 | 60/60 | 20/20 | **135/140 (96.43%)** |
+| `V23Policy` | `dev140` (`s=30000`) | 60/60 | 60/60 | 20/20 | **140/140 (100.00%)** |
+| `V24Policy` | `dove_dev100` (`quota=10`) / `blind140_A` (`s=50000`) | 79/80 | 119/120 | 39/40 | **237/240 (98.75%)** |
+| **`V25Policy` (frozen)** | **`dev140` (`s=30000`) + `dove_dev100` + `blindA` (`s=50000`) + `blindB` (`s=70000`) + Official CLI (`s=90000`)** | **206/206** | **252/252** | **84/84** | **542/542 (100.00%)** |
+| **`V26Policy` (latest)** | **Official CLI 140 (`s=100000`, untouched)** | **58/60** | **58/60** | **20/20** | **136/140 (97.14%)** |
+| **`V26Policy` (latest)** | **Extended `rotated-target@basic` (30 seeds EGL) + CPU+OSMesa (`s=95000`, 5 cells)** | — | — | **30/30** | **30/30 EGL + 5/5 CPU+OSMesa (100%)** |
 
-**Independent V10 replication:** an additional set of 20 randomly selected seeds (620xxx, 120 episodes) achieved **96.62% mean completion** and **94.17% official success** (113/120). This uses the same frozen code and benchmark grid, and all failures are included. [Full reproduction records and seed list](results/retest/README.md). The first test above remains a separate 120-episode holdout; the pooled mean across both tests is 97.52% completion and 95.00% success.
+*(Strict untouched blind aggregate across `s=70000`, `s=90000`, `s=100000`: **298 / 302 = 98.68%**, Bonus **44 / 44 = 100.00%**.)*
 
-## A1 development update (10 November 2026)
+---
 
-[Exact A1 snapshot](candidates/a1/) · [240 native results, protocol and verifier](results/a1_regression_20261110/README.md) · [Updated report PDF](report/group3_rule_policy_v10.pdf)
+## 2. Quickstart & Reproduction Guide (for Teammates)
 
-On the two **previously seen** source-column-1 grids, A1 achieves **98.8333% completion / 115 of 120 successes** and **97.6667% / 116 of 120**. Pooled: **98.25% / 96.25% (231/240)**. Relative to V10, three additional episodes succeed, no original success is lost, and no final count decreases. Nine official failures remain.
-
-These are development regressions, **not independent A1 holdouts**. The release includes 79 byte-verified runtime files, all 240 native terminal records, complete recorded-initialization comparisons, fixed-count replay equivalence, and invalid-attempt/retry disclosure. The completed W1b auxiliary comparison is documented separately in the same evidence. Frozen V10, its original headline tables and its timing results remain unchanged. Provenance metadata uses relative identifiers and omits local machine information; runtime code and all terminal records remain byte-preserved. Verify with `python3 scripts/verify_a1.py` and `python3 scripts/verify_a1_privacy.py`.
-
-## Policy computation timing
-
-A separate synchronized replay benchmark measures the full native policy call on one Basic 2×5 trajectory (316 observations) and one Advanced 2×10 trajectory (671 observations), repeated three times on an Intel i5-10500 + RTX 3090 host. V10 runs on CPU; the teacher SmolVLA checkpoint uses CUDA and executes 8 actions per generated block. The intervals exclude rendering, physics, file reading and model loading.
-
-| Recorded workload | V10 CPU mean | SmolVLA CUDA mean | SmolVLA new block | SmolVLA queue call |
-|---|---:|---:|---:|---:|
-| 2×5 Basic | 165.0 ms | 70.5 ms | 532.2 ms | 3.57 ms |
-| 2×10 Advanced | 236.7 ms | 68.7 ms | 523.5 ms | 3.61 ms |
-
-These are computation costs on recorded observations, not new closed-loop success trials. The 2×10 replay has six stage differences per 671-step repetition; the detailed record includes all action differences and a sensitivity check. **The measured rule implementation is not faster on average than the GPU model**; model generation remains much slower than its inexpensive queued calls. [Full timing methods, raw CSVs and review](results/latency/README.md) · Verify with `python3 scripts/verify_latency.py`.
-
-## Implementation-efficiency experiment (not merged)
-
-A separate V10-to-V10 paired replay reduced average CPU call time from **166.44 to 150.98 ms (2×5)** and **238.10 to 213.19 ms (2×10)**, with identical recorded actions and phases across three repetitions. Review also reproduced a conditional error in an unexercised lazy-initialization branch. **The candidate is experimental: full quality validation is pending and the submitted frozen V10 is unchanged.** [Measurements, code changes, known issue and independent verifier](results/efficiency_round1/README.md).
-
-### Reviewed second efficiency round
-
-The second candidate repairs the previously found conditional error and retains a **163.92→149.78 ms (2×5)** / **236.36→212.95 ms (2×10)** paired CPU improvement, with identical recorded actions, phases, finished flags and actual batches. This is **8.63% / 9.90% relative to original V10**, not an additional gain over round 1. Review corrected an implementation claim: polygon arrays are read-only, but the reported 64 MiB LRU is not present in the tested code. Full-task quality regression is still pending; frozen V10 remains the official submission. [Round 2 raw evidence, corrections and next bottlenecks](results/efficiency_round2/README.md).
-
-### Reviewed third efficiency round
-
-The existing R2 speed candidate has now passed **eight complete protection cases**: target/source counts, official success, stop steps, initializations, and task instructions match frozen V10 in every case. The set deliberately contains four successes and four failures; **8/8 means protection checks passed, not 100% task success**. Two one-pass implementation probes showed no clear additional speed benefit and were not merged. The 240-episode and new-seed quality gates remain pending. [Round 3 native evidence and independent verifier](results/efficiency_round3/README.md).
-
-## Files
-
-- [`frozen_policy_v10/`](frozen_policy_v10/): complete original frozen routing policy and all **78 verified runtime dependencies**; `policy.py` exposes `make_policy_b()` and action mode `cartesian_delta`.
-- [`evaluation/`](evaluation/): standalone `evaluate_policy.py` and its three helper modules. Uses the upstream benchmark/evaluator; does not replace the environment's scorer.
-- [`scripts/run_official_grid.sh`](scripts/run_official_grid.sh): reproduce the six-cell test under the pinned upstream revision.
-- [`scripts/verify_release.py`](scripts/verify_release.py): verify all frozen SHA256 files and recompute the published metrics without MuJoCo.
-- [`results/v10_holdout_episodes.csv`](results/v10_holdout_episodes.csv): full **120-row** test log extract (task/profile/seed/n/final count/official success/steps and original result-file hashes).
-- [`results/v10_official_grid_summary.json`](results/v10_official_grid_summary.json): summary and reproduction protocol.
-
-## Quickstart
-
-Requires **Python 3.12+**, Git, and an environment able to run MuJoCo with the three RGB cameras. The simulator is an external, upstream MIT-licensed dependency. Clone the exact revision used for the reported results:
+### Step 1: Environment Setup (Linux + NVIDIA GPU recommended)
+Base `a3_dual_arm_sim` does not install `torch` unless installed with `.[train]`. Install both repos in the same Python 3.12 environment:
 
 ```bash
+# 1. Official simulator (exact pinned commit 2c36be48)
 git clone https://github.com/Eter0109/a3_dual_arm_sim.git
 cd a3_dual_arm_sim
-git checkout 0729068ee1e75a562cfbc4f2c83ab9539cf75081
-python3.12 -m venv .venv
-source .venv/bin/activate
+git checkout 2c36be484fe4f3eb5abc1c73c03597a887ef68fd
 pip install -e .
-cd ..
-git clone https://github.com/YichengDraw/ai305-a3-rule-policy-v10.git
-cd ai305-a3-rule-policy-v10
-export SIM_REPO="$(cd ../a3_dual_arm_sim && pwd)"
-python3 scripts/verify_release.py
-bash scripts/run_official_grid.sh
+
+# 2. This policy repository
+cd /path/to/ai305-a3-rule-policy-v10
+pip install -r requirements.txt
+pip install -e .
 ```
 
-For a fast configuration/import check without simulation, append `--dry-run`. On Linux, OSMesa may require system packages such as `libosmesa6` and `libgl1-mesa-dri`. The runner outputs `protocol.json`, `episodes.jsonl`, `summary.json` and `summary.md` in a new timestamped folder under `outputs/` (ignored by Git). For additional source columns, pass `--source-column 2`, etc., and report the resulting metrics separately; do not conflate those results with the table above.
-
-## How the policy is evaluated
-
-The evaluator loads:
-
-```text
---policy policy:make_policy_b
---policy-code frozen_policy_v10
+### Step 2: Verify Anti-Cheating Public Contract & Integrity Tests
+```bash
+python tests/test_public_contract.py
+python tests/test_v26_steep_yaw.py
 ```
 
-The policy's public task instruction selects the source-column branch (1, inner 2–3, outer 4), while its actions are computed from permitted RGB/state inputs. All scoring is performed by the upstream simulator. The bundled `evaluation/` files are the exact local benchmark helpers used for V10; the full simulator is not vendored here. Three pinned upstream source files are included only as A1 mode-equivalence audit evidence, under the upstream MIT license. This release preserves the frozen code rather than cleaning or rewriting it, to keep hashes and behavior reproducible.
+### Step 3: Reproduce Full Official 140-Episode Assessment (`~91 min` with `--workers 10`)
+> **Important Performance Note**: Always use **`MUJOCO_GL=egl`** (GPU rendering) together with **`A3_NN_DEVICE=cpu` + `A3_NN_THREADS=1`** + **`--workers 10`** (or `--workers 5`). Do **NOT** set `A3_NN_DEVICE=cuda` — `batch=1` PyTorch kernel-launch overhead makes CUDA **5%–17% slower** than single-thread CPU. Also omit `--episodes` so `is_standard_assessment: true` and `bonus.points` are populated.
 
-## Interpretation and attribution
+```bash
+MUJOCO_GL=egl \
+A3_NN_DEVICE=cpu \
+A3_NN_THREADS=1 \
+OMP_NUM_THREADS=1 \
+MKL_NUM_THREADS=1 \
+python -m a3_dual_arm_sim.examples.course_benchmark \
+  --policy native_nn.v26_policy:make_v26_policy \
+  --seed-start 100000 \
+  --workers 10 \
+  --output results/course_v1/repro_v26_s100000.json
+```
 
-These scores are **empirical results** on a preregistered holdout seed window, not a mathematical guarantee for all randomized scenes. In particular, the 20 source-column-1 seeds for 2×10 did not cover every possible first-grasp count, and other source columns have separate, harder behavior. Upstream simulator: [Eter0109/a3_dual_arm_sim](https://github.com/Eter0109/a3_dual_arm_sim) (MIT). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md). This is an independent student policy submission, not an official upstream release.
+Single-episode smoke test via official CLI:
+```bash
+MUJOCO_GL=egl A3_NN_DEVICE=cpu A3_NN_THREADS=1 \
+python -m a3_dual_arm_sim.cli run \
+  --policy native_nn.v26_policy:make_v26_policy \
+  --task 2x10 --profile advanced --seed 100000
+```
 
-**中文说明：**这是 AI305 作业用的冻结 V10 规则策略评测提交包。98.42% 完成率、95.83% 成功率对应**来源列1**、三档随机化、每档20个预登记测试种子；其他列需要单独评测。
+---
+
+## 3. Architecture Summary (`native_nn/`)
+
+1. **`native_nn/fast_forward.py` (`FastCompactActor`)**: Exact bit-equivalent phase-gated fast path skipping dead vision subgraphs (`0.0` numerical diff vs base actor, 2.2–2.7× faster).
+2. **`native_nn/v25_policy.py` (`V25Policy`, frozen)**:
+   - 2D Hough-consensus outermost-rim front camera calibration with 0.75 px outlier trim, partial-occlusion span tolerance, decoupled persistent wrist/source calibration cache, and front-clear seek waypoints.
+   - Rigid-body source–target non-interpenetration constraint (eliminates false `2x10` box overlaps).
+   - Unified interleaved two-boxes scheduling (satisfies both official `box_quota=5` and `box_quota=10` without mode flags).
+   - `ReachablePitch` 80-slot reachability scoring, sparse far-corner col-1 routing, pick-failure backoff, and observe-phase clear-view retreat.
+3. **`native_nn/v26_policy.py` (`V26Policy`, recommended)**: Wraps frozen `V25Policy` cleanly (strictly `max_action_diff = 0.000e+00` on non-rotated and `two-boxes` scenes) and adds two steep-yaw (`|target_yaw| > 0.7 rad`) kinematic guards:
+   - Low-pitch source column priority (`col 0/1` preferred over `-35°` `col 2/3` to avoid shoulder J2 `+90°` saturation).
+   - Phase-9 vertical insertion guard (holds altitude above box rim until `||eef_xy - place_xy|| <= 2.0 mm` and `rot_err <= 1.5°` while `q5 -> -180°` unwinds, preventing rim-clip tipping).
+
+---
+
+## 4. Frozen SHA256 Manifest
+
+- `native_nn/v25_policy.py`: `655f8512fa6e5f8861e64eb82cf7b9fa3f9a79bd0be5e2275a05e0f62c59695c`
+- `native_nn/fast_forward.py`: `fe0a7c3fb6735203a69ab8fec73bd9e2e4f450316aed29f76ac7842e61a4e5a8`
+- `native_nn/v26_policy.py`: `82a4ebe72508bab3a1081bc6eb6cb461587204e69a5a66825d2badc0a7f2bc11`
+- `results/course_v1/v26_official_cli140_s100000_full.json`: `a27858af5a8350a70d114f22baea44c81dd2e9791b9306fcc815145830b51753`
+
+---
+
+## 5. Legacy `0729068` V10 Archive
+
+All original V10 files (`frozen_policy_v10/`, `candidates/`, `evaluation/`, `history/`, `report/`, `results/`, `scripts/`) are untouched; see [README_LEGACY_V10.md](README_LEGACY_V10.md) for the legacy `0729068` documentation and reproduction commands.

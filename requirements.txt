@@ -1,0 +1,4 @@
+# Core runtime dependencies for V25Policy / V26Policy inference.
+# Note: base a3-dual-arm-sim does not install PyTorch unless installed with .[train].
+numpy>=2,<3
+torch>=2.2

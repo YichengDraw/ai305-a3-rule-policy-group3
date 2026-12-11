@@ -1,0 +1,252 @@
+{
+  "schema_version": 1,
+  "protocol": "course-v1",
+  "assessment_plan": "course-140-v1",
+  "schedule_status": "published_code_regression_not_confirmed_latest_teacher_schedule",
+  "published_reference": {
+    "commit": "2c36be484fe4f3eb5abc1c73c03597a887ef68fd",
+    "sources": [
+      "course_protocol.py",
+      "course_benchmark_cli.py",
+      "tests/test_course_benchmark.py",
+      "uploaded benchmark guide and slides"
+    ],
+    "meaning": "Verified published 22-case/140-episode regression schedule. This is not a claim that the latest teacher screenshot still mandates these episode counts or profiles."
+  },
+  "latest_teacher_report": {
+    "provenance": "User request and advisor A3_COURSE_NATIVE_NN_PLAN_20261130/07_EVALUATION_PLAN.json, read 2026-11-30",
+    "direct_screenshot_seen_by_auditor": false,
+    "reported_tasks": 18,
+    "reported_profile_for_all_tasks": "basic",
+    "episode_counts": null,
+    "scoring_weights": null,
+    "confirmation_status": "advisor confirms announcement override all tasks basic; exact current official episode counts and scoring weights remain unspecified",
+    "development_meaning": "All 18 task types at basic may be used as a development matrix, without inventing latest official counts or weights."
+  },
+  "coverage_relationship": "The published 22-case matrix includes all 18 basic cases plus standard 2x5/2x10 at medium and advanced; those extra cases remain useful generalization regressions.",
+  "task_prompt": "Fill the target box.",
+  "task_types": 18,
+  "cases_count": 22,
+  "episodes_total": 140,
+  "control_hz": 20,
+  "physics_hz": 1000,
+  "seed_note": "Seed 0 is the published example start. New held-out seeds must be reported separately; the prompt does not identify the task. Latest teacher episode counts and seeds are not confirmed.",
+  "groups": {
+    "standard": {
+      "cases": 6,
+      "episodes": 60
+    },
+    "expanded": {
+      "cases": 12,
+      "episodes": 60
+    },
+    "base": {
+      "cases": 18,
+      "episodes": 120
+    },
+    "bonus": {
+      "cases": 4,
+      "episodes": 20
+    }
+  },
+  "cases": [
+    {
+      "id": "2x5@basic",
+      "task": "2x5",
+      "profile": "basic",
+      "group": "standard",
+      "episodes": 10,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "2x5@medium",
+      "task": "2x5",
+      "profile": "medium",
+      "group": "standard",
+      "episodes": 10,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "2x5@advanced",
+      "task": "2x5",
+      "profile": "advanced",
+      "group": "standard",
+      "episodes": 10,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "2x10@basic",
+      "task": "2x10",
+      "profile": "basic",
+      "group": "standard",
+      "episodes": 10,
+      "seed_start": 0,
+      "max_steps": 12000
+    },
+    {
+      "id": "2x10@medium",
+      "task": "2x10",
+      "profile": "medium",
+      "group": "standard",
+      "episodes": 10,
+      "seed_start": 0,
+      "max_steps": 12000
+    },
+    {
+      "id": "2x10@advanced",
+      "task": "2x10",
+      "profile": "advanced",
+      "group": "standard",
+      "episodes": 10,
+      "seed_start": 0,
+      "max_steps": 12000
+    },
+    {
+      "id": "missing-columns",
+      "task": "missing-columns",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "2x10-missing-columns",
+      "task": "2x10-missing-columns",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 12000
+    },
+    {
+      "id": "partial-gaps",
+      "task": "partial-gaps",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "2x10-partial-gaps",
+      "task": "2x10-partial-gaps",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 12000
+    },
+    {
+      "id": "cross-column",
+      "task": "cross-column",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "2x10-cross-column",
+      "task": "2x10-cross-column",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 12000
+    },
+    {
+      "id": "sparse-exact-ten",
+      "task": "sparse-exact-ten",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "2x10-sparse-exact-twenty",
+      "task": "2x10-sparse-exact-twenty",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 12000
+    },
+    {
+      "id": "tilted",
+      "task": "tilted",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "2x10-tilted",
+      "task": "2x10-tilted",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 12000
+    },
+    {
+      "id": "whole-row-lean",
+      "task": "whole-row-lean",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "2x10-whole-row-lean",
+      "task": "2x10-whole-row-lean",
+      "profile": "basic",
+      "group": "expanded",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 12000
+    },
+    {
+      "id": "prefilled",
+      "task": "prefilled",
+      "profile": "basic",
+      "group": "bonus",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "two-boxes",
+      "task": "two-boxes",
+      "profile": "basic",
+      "group": "bonus",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "rotated-target",
+      "task": "rotated-target",
+      "profile": "basic",
+      "group": "bonus",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    },
+    {
+      "id": "variable-prefill",
+      "task": "variable-prefill",
+      "profile": "basic",
+      "group": "bonus",
+      "episodes": 5,
+      "seed_start": 0,
+      "max_steps": 6000
+    }
+  ]
+}

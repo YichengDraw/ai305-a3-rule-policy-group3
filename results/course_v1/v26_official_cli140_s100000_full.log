@@ -1,0 +1,26 @@
+=== START 2026-12-11T10:44:59+08:00 host=ai-gpu-4rtxpro5000 gpu=MUJOCO_EGL_DEVICE_ID=3 workers=10 seed_start=100000 ===
+Course report: /tmp/a3_nvme_work/runs/v26_official_cli140_s100000_full.json
+2x5@basic: 10/10 full successes
+2x5@medium: 9/10 full successes
+2x5@advanced: 9/10 full successes
+2x10@basic: 10/10 full successes
+2x10@medium: 10/10 full successes
+2x10@advanced: 10/10 full successes
+missing-columns: 5/5 full successes
+2x10-missing-columns: 5/5 full successes
+partial-gaps: 5/5 full successes
+2x10-partial-gaps: 5/5 full successes
+cross-column: 5/5 full successes
+2x10-cross-column: 5/5 full successes
+sparse-exact-ten: 4/5 full successes
+2x10-sparse-exact-twenty: 4/5 full successes
+tilted: 5/5 full successes
+2x10-tilted: 5/5 full successes
+whole-row-lean: 5/5 full successes
+2x10-whole-row-lean: 5/5 full successes
+prefilled: 5/5 full successes
+two-boxes: 5/5 full successes
+rotated-target: 5/5 full successes
+variable-prefill: 5/5 full successes
+{"status": "complete", "base": {"completed": 120, "expected": 120, "successes": 116}, "bonus": {"completed": 20, "expected": 20, "successes": 20, "points": 20}, "total": {"completed": 140, "expected": 140, "successes": 136}}
+=== END 2026-12-11T12:16:07+08:00 rc=0 ===
