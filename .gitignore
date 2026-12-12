@@ -9,3 +9,7 @@ __pycache__/
 *.pem
 *.key
 .cache/
+
+# Interactive demo
+.venv_demo/
+demo/recordings/

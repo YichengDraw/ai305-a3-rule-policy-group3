@@ -5,6 +5,21 @@
 
 ---
 
+## Interactive dual-arm demo
+
+With the course simulator and policy dependencies installed, run the [demo](demo/) from the repository root.
+
+```bash
+python -m pip install aiohttp opencv-python-headless
+MUJOCO_GL=osmesa A3_NN_DEVICE=cpu bash demo/launch_demo.sh
+```
+
+The command above uses Linux with OSMesa installed. Open [the local studio](http://127.0.0.1:8785/), load one of the [20 examples](cases.json), and select **Start Inference**. Try U10 for a three-batch transfer or R1 for a 62° target tray. Pause or finish a run to replay it.
+
+The interactive controller passed 48/48 targeted checks after the last two grasp changes. The prior snapshot passed 274/274 regression cases, including previously tuned layouts. The official benchmark results below cover the separate course policies.
+
+---
+
 ## 1. Headline Verified Results (`V27Policy`, Official `course-v1` Unmodified Simulator `2c36be48`)
 
 All policies strictly obey the **public-observation-only contract** (3 RGB cameras + robot joint state/velocity/eef pose/force + published URDF/CAD geometry; **zero** simulator imports, **zero** privileged attributes/keys, **zero** seed/task/profile leakage, **no** `bind_env()`).

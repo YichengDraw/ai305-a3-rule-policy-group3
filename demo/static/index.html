@@ -1,0 +1,1887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A3 Dual-Arm Live Robotics Studio · V27Fast</title>
+<style>
+  :root {
+    --bg: #090d16;
+    --panel: #111827;
+    --panel-2: #161f33;
+    --border: #243047;
+    --border-hi: #38bdf8;
+    --text: #e5edf8;
+    --muted: #8a9bb5;
+    --cyan: #38bdf8;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --violet: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  button, select, input {
+    font-family: inherit; font-size: 12px; color: var(--text);
+  }
+
+  /* Header */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; padding: 8px 16px;
+    background: linear-gradient(180deg, #11192b 0%, #0d1322 100%);
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 20;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--cyan); box-shadow: 0 0 10px var(--cyan);
+  }
+  .brand h1 {
+    margin: 0; font-size: 14px; font-weight: 700; letter-spacing: 0.02em;
+  }
+  .brand-sub {
+    font-size: 11px; color: var(--muted); font-family: var(--mono);
+  }
+  .hdr-group {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    font-size: 11px; font-weight: 600; font-family: var(--mono);
+  }
+  .pill.status-design { color: var(--cyan); border-color: rgba(56,189,248,.35); }
+  .pill.status-running { color: var(--emerald); border-color: rgba(16,185,129,.45); background: rgba(16,185,129,.12); }
+  .pill.status-paused { color: var(--amber); border-color: rgba(245,158,11,.45); }
+  .pill.status-success { color: #34d399; border-color: var(--emerald); background: rgba(16,185,129,.22); }
+  .pill.status-failed { color: var(--rose); border-color: rgba(244,63,94,.45); }
+
+  .seg {
+    display: inline-flex; background: #0a101d;
+    border: 1px solid var(--border); border-radius: 7px; padding: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; color: var(--muted);
+    padding: 4px 9px; border-radius: 5px; cursor: pointer;
+    font-weight: 600; transition: all .12s;
+  }
+  .seg button.active {
+    background: #1e2d47; color: var(--cyan);
+    box-shadow: 0 1px 2px rgba(0,0,0,.35);
+  }
+  .seg button:hover:not(.active) { color: var(--text); }
+
+  select, input[type="number"] {
+    background: #0c1220; border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 8px; outline: none;
+  }
+  select:focus, input[type="number"]:focus { border-color: var(--cyan); }
+
+  .btn {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 10px; cursor: pointer;
+    font-weight: 600; display: inline-flex; align-items: center; gap: 5px;
+    transition: all .12s; white-space: nowrap;
+  }
+  .btn:hover { border-color: #4b6186; background: #1d2942; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary {
+    background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+    border-color: #34d399; color: #03150e; font-weight: 700;
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.warn {
+    background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.5); color: #fbbf24;
+  }
+  .btn.danger {
+    background: rgba(244,63,94,.16); border-color: rgba(244,63,94,.5); color: #fb7185;
+  }
+  .btn.sm { padding: 3px 7px; font-size: 11px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Workspace Grid */
+  main {
+    display: grid;
+    grid-template-columns: 440px minmax(520px, 1fr);
+    gap: 12px; padding: 12px 16px 20px;
+    max-width: 1560px; margin: 0 auto;
+  }
+  @media (max-width: 1020px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  .card-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px; gap: 8px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted);
+  }
+
+  /* 2D Tabletop Canvas */
+  .canvas-wrap {
+    position: relative; background: #070b13;
+    border: 1px solid var(--border); border-radius: 8px;
+    overflow: hidden; user-select: none;
+  }
+  #tableCanvas {
+    touch-action: none;
+    display: block; width: 100%; height: 292px; cursor: default;
+  }
+  .overlap-banner {
+    display: none; margin-top: 6px; padding: 6px 9px;
+    border-radius: 6px; background: rgba(244,63,94,.16);
+    border: 1px solid rgba(244,63,94,.5); color: #fda4af;
+    font-size: 11px; font-family: var(--mono);
+  }
+  .overlap-banner.show { display: block; }
+  .reach-banner {
+    display: none; margin-top: 6px; padding: 6px 9px;
+    border-radius: 6px; background: rgba(245,158,11,.15);
+    border: 1px solid rgba(245,158,11,.55); color: #fde68a;
+    font-size: 11px; font-family: var(--mono);
+    align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .reach-banner.show { display: flex; }
+
+  /* Form controls */
+  .ctrl-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-top: 7px; flex-wrap: wrap;
+  }
+  .ctrl-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .slider-wrap { display: flex; align-items: center; gap: 8px; flex: 1; }
+  input[type="range"] { flex: 1; accent-color: var(--cyan); cursor: pointer; }
+  .mono-val {
+    font-family: var(--mono); font-size: 11px; color: var(--cyan);
+    min-width: 48px; text-align: right;
+  }
+
+  .swatches { display: inline-flex; gap: 5px; align-items: center; }
+  .swatch {
+    width: 18px; height: 18px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: transform .1s, border-color .1s;
+  }
+  .swatch.active { border-color: #fff; transform: scale(1.12); }
+  .swatch.auto { background: conic-gradient(#e69e1f, #612e14, #669933, #c74d61, #e69e1f); }
+
+  /* Cookie Grid Editor */
+  .grids-row {
+    display: grid; grid-template-columns: 1fr 122px; gap: 10px; align-items: start;
+  }
+  .cookie-grid-box {
+    background: #0a101d; border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px; user-select: none;
+  }
+  .col-headers {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 5px;
+  }
+  .col-hdr-btn {
+    border: 1px solid var(--border); background: #111b2e; color: var(--muted);
+    border-radius: 4px; padding: 2px 3px; font-size: 10px; font-family: var(--mono);
+    cursor: pointer; text-align: center;
+  }
+  .col-hdr-btn.lean-pos { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,.14); }
+  .col-hdr-btn.lean-neg { border-color: var(--violet); color: var(--violet); background: rgba(167,139,250,.14); }
+
+  .src-matrix {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px 5px;
+  }
+  .src-col {
+    display: flex; flex-direction: column-reverse; gap: 2px;
+  }
+  .ck-cell {
+    touch-action: none;
+    height: 9px; border-radius: 2px; cursor: pointer;
+    background: #1a2438; border: 1px solid #22304a;
+    transition: background .06s;
+  }
+  .ck-cell.on { background: #e69e1f; border-color: #f5bc4c; }
+  .ck-cell.on.c-cocoa { background: #7c4223; border-color: #a65e36; }
+  .ck-cell.on.c-matcha { background: #669933; border-color: #88be4f; }
+  .ck-cell.on.c-berry { background: #c74d61; border-color: #e67084; }
+  .ck-cell.tilt-mild { box-shadow: inset 0 0 0 1.5px #fbbf24; background: #f59e0b !important; }
+  .ck-cell.tilt-fallen { box-shadow: inset 0 0 0 1.5px #fb7185; background: #e11d48 !important; }
+
+  .tgt-prefill-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+  }
+  .pf-cell {
+    height: 20px; border-radius: 4px; cursor: pointer;
+    background: #121c2f; border: 1px dashed #2e405f;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 9px; color: var(--muted);
+  }
+  .pf-cell.sm { height: 14px; }
+  .pf-cell.on {
+    background: rgba(56,189,248,.28); border: 1px solid var(--cyan); color: #e0f2fe; font-weight: 700;
+  }
+  .pf-cell.disabled { opacity: .35; cursor: not-allowed; }
+
+  /* Right Stage: 3D Viewport */
+  .viewport-shell {
+    position: relative; background: #05080f;
+    border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; aspect-ratio: 4 / 3; width: 100%;
+    user-select: none; touch-action: none;
+  }
+  #hdViewport {
+    width: 100%; height: 100%; object-fit: contain; display: block;
+    cursor: grab; background: #05080f;
+  }
+  #hdViewport:active { cursor: grabbing; }
+  .vp-overlay-tl {
+    position: absolute; top: 10px; left: 10px;
+    display: flex; gap: 5px; flex-wrap: wrap;
+  }
+  .vp-overlay-tr {
+    position: absolute; top: 10px; right: 10px;
+    display: flex; gap: 6px; align-items: center;
+  }
+  .vp-overlay-bl {
+    position: absolute; bottom: 8px; left: 10px;
+    font-size: 10px; font-family: var(--mono);
+    color: rgba(226,232,240,.75); background: rgba(9,13,22,.65);
+    padding: 3px 7px; border-radius: 5px; backdrop-filter: blur(4px);
+    pointer-events: none;
+  }
+  .vp-chip {
+    background: rgba(9,13,22,.76); border: 1px solid rgba(148,163,184,.25);
+    color: #dbe7f7; border-radius: 6px; padding: 4px 8px;
+    font-size: 11px; font-weight: 600; backdrop-filter: blur(6px);
+    cursor: pointer; transition: all .12s;
+  }
+  .vp-chip:hover { border-color: var(--cyan); color: var(--cyan); }
+  .vp-chip.active { background: rgba(56,189,248,.22); border-color: var(--cyan); color: #fff; }
+  .vp-stat {
+    background: rgba(9,13,22,.78); border: 1px solid rgba(56,189,248,.32);
+    border-radius: 6px; padding: 4px 9px; font-family: var(--mono);
+    font-size: 11px; color: var(--cyan); backdrop-filter: blur(6px);
+  }
+  .vp-turbo-badge {
+    display: none;
+    background: rgba(245,158,11,.20); border: 1px solid rgba(251,191,36,.75);
+    border-radius: 6px; padding: 3px 8px; font-family: var(--mono);
+    font-size: 10px; font-weight: 700; color: #fde68a; backdrop-filter: blur(6px);
+  }
+  .vp-turbo-badge.show { display: inline-flex; align-items: center; gap: 5px; }
+  .vp-turbo-badge.tier3 {
+    background: rgba(244,63,94,.22); border-color: rgba(251,113,133,.80); color: #fecdd3;
+  }
+  .seg button.turbo2.active { background: rgba(245,158,11,.24); color: #fde68a; }
+  .seg button.turbo3.active { background: rgba(244,63,94,.26); color: #fda4af; }
+  .victory-banner {
+    position: absolute; inset: auto 16px 36px 16px;
+    display: none; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; border-radius: 9px;
+    background: rgba(6, 40, 29, 0.90); border: 1px solid var(--emerald);
+    backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(0,0,0,.5);
+  }
+  .victory-banner.show { display: flex; }
+
+  /* Transport bar */
+  .transport {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+  }
+  .transport-left, .transport-right {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .chk-lbl {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11px; color: var(--muted); cursor: pointer;
+    padding: 3px 6px; border-radius: 5px; background: #0c1220;
+    border: 1px solid var(--border);
+  }
+
+  /* Phase Pipeline */
+  .phase-strip {
+    display: flex; gap: 4px; flex-wrap: wrap;
+  }
+  .ph-pill {
+    padding: 3px 7px; border-radius: 5px; font-size: 10px;
+    font-family: var(--mono); font-weight: 600;
+    background: #0d1424; border: 1px solid #1d2a42; color: #5b6d8a;
+  }
+  .ph-pill.active {
+    background: rgba(56,189,248,.22); border-color: var(--cyan); color: #fff;
+    box-shadow: 0 0 10px rgba(56,189,248,.25);
+  }
+  .ph-pill.recover {
+    background: rgba(245,158,11,.22); border-color: var(--amber); color: #fde68a;
+  }
+  .ph-pill.done {
+    background: rgba(16,185,129,.22); border-color: var(--emerald); color: #6ee7b7;
+  }
+
+  /* Telemetry Cards */
+  .tel-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  }
+  @media (max-width: 1240px) {
+    .tel-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .metric-card {
+    background: #0c1220; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  .m-label { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .m-big { font-family: var(--mono); font-size: 18px; font-weight: 700; margin-top: 2px; }
+  .m-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .bar-track {
+    height: 5px; background: #1a2438; border-radius: 3px; overflow: hidden; margin-top: 5px;
+  }
+  .bar-fill { height: 100%; background: var(--emerald); width: 0%; transition: width .12s; }
+  .bar-fill.force { background: linear-gradient(90deg, var(--cyan), var(--amber), var(--rose)); }
+
+  /* Robot-Eye PiP Strip */
+  .pip-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .pip-card {
+    background: #0a101d; border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px; display: flex; align-items: center; gap: 10px;
+  }
+  .pip-card img {
+    width: 112px; height: 112px; border-radius: 6px;
+    border: 1px solid #263550; background: #05080f; object-fit: cover;
+    flex-shrink: 0;
+  }
+  .pip-info { min-width: 0; font-size: 11px; line-height: 1.45; }
+  .pip-title { font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .pip-desc { color: var(--muted); font-size: 10px; font-family: var(--mono); }
+
+  /* Toast */
+  #toast {
+    position: fixed; bottom: 16px; right: 16px; z-index: 50;
+    background: #162138; border: 1px solid var(--cyan); color: #e2f3ff;
+    padding: 8px 13px; border-radius: 8px; font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45);
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  #toast.show { opacity: 1; }
+
+  /* Instant Replay Modal */
+  #review {
+    width: min(730px, 95vw); margin: auto;
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--border); border-radius: 14px; padding: 16px;
+  }
+  #review::backdrop { background: rgba(3, 7, 18, 0.74); backdrop-filter: blur(4px); }
+  #review .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  #reviewImage {
+    display: block; width: 100%; height: auto; max-height: 62vh;
+    object-fit: contain; background: #080d15; cursor: pointer;
+    border-radius: 8px; margin: 12px 0;
+  }
+  #reviewSeek { width: 100%; accent-color: var(--cyan); margin: 12px 0; }
+  #reviewCaption { color: #6ee7b7; font-weight: 600; font-family: var(--mono); font-size: 12px; }
+  #reviewTime { font: 12px var(--mono); color: #bccbdc; }
+  #reviewSpeed { background: var(--panel-2); padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; }
+  #reviewBtn:disabled { opacity: .48; cursor: default; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="brand-dot" id="connDot"></span>
+    <div>
+      <h1>A3 Dual-Arm Live Robotics Studio</h1>
+      <div class="brand-sub">V27Fast · 100% Public RGB Observations · Fanless Thermal-Safe</div>
+    </div>
+  </div>
+
+  <div class="hdr-group">
+    <span class="pill status-design" id="statusPill">DESIGN</span>
+    <span class="pill" id="cpuPill" title="Total Mac CPU% (0% when paused/idle)">CPU 0.0% · IDLE</span>
+
+    <div class="seg" title="Free-Drag RGB expands public RGB search across whole table; Frozen is exact course-v1 558/560 policy">
+      <button id="polFreedrag" class="active" onclick="setPolicyMode('freedrag')">Free-Drag RGB</button>
+      <button id="polFrozen" onclick="setPolicyMode('frozen')">V27 Frozen</button>
+    </div>
+
+    <select id="presetSelect" title="Official course-v1 benchmark scenarios (select to load)" onchange="loadSelectedPreset()"></select>
+    <select id="presetProfile" title="Domain randomization profile" onchange="loadSelectedPreset()">
+      <option value="basic">basic</option>
+      <option value="medium">medium</option>
+      <option value="advanced">advanced</option>
+    </select>
+    <input id="seedInput" type="number" value="100001" style="width:76px" title="Random seed" />
+    <button class="btn" onclick="loadSelectedPreset()">Load Preset</button>
+    <button class="btn" onclick="randomizeCustomChallenge()" title="Generate a fun random dragged + rotated + custom cookie scene">🎲 Random</button>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT COLUMN: 2D Tabletop Designer & Cookie Matrix -->
+  <div class="col">
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-title">1. Interactive Tabletop Designer (Drag &amp; Rotate)</span>
+        <button class="btn sm" onclick="resetBoxPoses()">Reset Poses</button>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="tableCanvas" width="414" height="292"></canvas>
+      </div>
+      <div class="overlap-banner" id="overlapBanner"></div>
+      <div class="reach-banner" id="reachBanner">
+        <span id="reachText"></span>
+        <button class="btn sm warn" onclick="sendCmd({type:'autofit_reachable'})">✨ Auto-Fit</button>
+      </div>
+
+      <div class="ctrl-row" id="examplesRow" hidden style="display:none">
+        <label class="ctrl-label" for="demoExample">Try a setup</label>
+        <select id="demoExample" style="flex:1;min-width:130px" title="Load a fixed layout and arm speed in Free-Drag RGB"></select>
+        <button class="btn sm" onclick="loadExample()">Load</button>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Task Mode</span>
+        <div class="seg" id="modeSeg">
+          <button data-mode="2x5" class="active">2×5</button>
+          <button data-mode="2x5-sparse">2×5 Sp</button>
+          <button data-mode="2x10">2×10</button>
+          <button data-mode="2x10-sparse">2×10 Sp</button>
+          <button data-mode="two-boxes">2-Box 5+5</button>
+          <button data-mode="two-boxes-20">2-Box 10+10</button>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Source Pitch</span>
+        <div class="seg" id="layoutSeg">
+          <button data-layout="wide" class="active">Wide (4.4mm)</button>
+          <button data-layout="narrow">Narrow (0.4mm)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Flavor</span>
+        <div class="swatches" id="colorSwatches">
+          <span class="swatch auto active" data-color="auto" title="Profile default"></span>
+          <span class="swatch" data-color="golden" style="background:#e69e1f" title="Golden"></span>
+          <span class="swatch" data-color="cocoa" style="background:#7c4223" title="Cocoa"></span>
+          <span class="swatch" data-color="matcha" style="background:#669933" title="Matcha"></span>
+          <span class="swatch" data-color="berry" style="background:#c74d61" title="Berry"></span>
+        </div>
+        <span class="ctrl-label">Profile</span>
+        <select id="customProfileSel" onchange="onCustomProfileChange()">
+          <option value="basic">basic</option>
+          <option value="medium">medium</option>
+          <option value="advanced">advanced</option>
+        </select>
+      </div>
+
+      <div class="ctrl-row">
+        <span class="ctrl-label">Target Yaw</span>
+        <div class="slider-wrap">
+          <input id="yawSlider" type="range" min="-85" max="85" step="1" value="0" />
+          <span class="mono-val" id="yawVal">0.0°</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <span class="card-title">2. Cookie Inventory &amp; Target Prefill</span>
+        <span class="mono-val" id="invCountLabel">80 src · 0 pre</span>
+      </div>
+
+      <div class="ctrl-row" style="margin-top:0; margin-bottom:7px;">
+        <div class="seg" id="brushSeg">
+          <button data-brush="paint" class="active">🖌 Paint</button>
+          <button data-brush="tilt">↻ Tilt/Fall</button>
+        </div>
+        <div style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn sm" onclick="applyCookiePattern('full')">Full 80</button>
+          <button class="btn sm" onclick="applyCookiePattern('missing_col')">Drop Col</button>
+          <button class="btn sm" onclick="applyCookiePattern('gaps')">Gaps</button>
+          <button class="btn sm" onclick="applyCookiePattern('sparse')">Sparse</button>
+          <button class="btn sm" onclick="applyCookiePattern('clear')">Clear</button>
+        </div>
+      </div>
+
+      <div class="grids-row">
+        <div class="cookie-grid-box">
+          <div class="col-headers" id="colHeaders"></div>
+          <div class="src-matrix" id="srcMatrix"></div>
+          <div style="font-size:10px; color:var(--muted); margin-top:5px;">
+            Click/drag cookies · Click C1..C4 headers to toggle ±10° column lean
+          </div>
+        </div>
+        <div class="cookie-grid-box">
+          <div style="font-size:10px; font-weight:700; color:var(--muted); text-align:center; margin-bottom:5px;">
+            TARGET PREFILL
+          </div>
+          <div class="tgt-prefill-grid" id="prefillGrid"></div>
+          <button class="btn sm" style="width:100%; margin-top:6px; justify-content:center;" onclick="clearPrefill()">Clear Pre</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN: Live 3D MuJoCo Viewport + Controls + Telemetry + Public Cameras -->
+  <div class="col">
+    <div class="viewport-shell" id="vpShell">
+      <img id="hdViewport" alt="Live 3D MuJoCo Viewport" draggable="false" />
+      <div class="vp-overlay-tl">
+        <button class="vp-chip active" data-cam="overview" onclick="setCameraPreset('overview')">3/4 View</button>
+        <button class="vp-chip" data-cam="top" onclick="setCameraPreset('top')">Top</button>
+        <button class="vp-chip" data-cam="front" onclick="setCameraPreset('front')">Front</button>
+        <button class="vp-chip" data-cam="side" onclick="setCameraPreset('side')">Side</button>
+        <button class="vp-chip" data-cam="closeup" onclick="setCameraPreset('closeup')">Target Zoom</button>
+      </div>
+      <div class="vp-overlay-tr" style="flex-direction:column; align-items:flex-end;">
+        <span class="vp-stat" id="vpFpsChip">0.0 FPS · Policy 0.00 ms</span>
+        <span class="vp-turbo-badge" id="vpTurboBadge">⚡ TURBO ARM 2× · Official Cookie Physics</span>
+      </div>
+      <div class="vp-overlay-bl">
+        Left-Drag: Orbit · Scroll: Zoom · Shift+Drag: Pan · Double-Click: Reset
+      </div>
+      <div class="victory-banner" id="victoryBanner">
+        <div>
+          <div style="font-weight:700; font-size:13px; color:#6ee7b7;" id="victoryTitle">✓ TASK COMPLETE</div>
+          <div style="font-size:11px; font-family:var(--mono); color:#a7f3d0;" id="victorySub"></div>
+        </div>
+        <div id="victoryActions" style="display:flex; gap:6px;">
+          <button class="btn sm" onclick="sendCmd({type:'reset'}); setTimeout(()=>sendCmd({type:'start'}),150)">↺ Rerun</button>
+          <button class="btn sm" onclick="sendCmd({type:'reset'})">✏️ Design</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="transport">
+        <div class="transport-left">
+          <button class="btn primary" id="startBtn" onclick="toggleRun()">▶ Start Inference</button>
+          <button class="btn" onclick="sendCmd({type:'step'})" title="Execute one control step (50ms sim time)">⏭ Step</button>
+          <button class="btn" onclick="sendCmd({type:'reset'})" title="Reset scene & policy">↺ Reset</button>
+          <div class="seg" id="speedSeg" title="UI playback frame-rate cap (thermal pacing for fanless MacBook Air)">
+            <button data-speed="eco">Eco 5Hz</button>
+            <button data-speed="smooth">10Hz</button>
+            <button data-speed="realtime" class="active">1× 20Hz</button>
+            <button data-speed="max">Max</button>
+          </div>
+          <div class="seg" id="hwSpeedSeg" title="Robot Arm Hardware Speed Spec (100% Official Cookie Physics untouched — only actuator velocity cap changes)">
+            <button data-hw="1" class="active">Arm 1×</button>
+            <button data-hw="2" class="turbo2">⚡ 2×</button>
+            <button data-hw="3" class="turbo3">🚀 3×</button>
+          </div>
+        </div>
+        <div class="transport-right">
+          <button class="btn sm warn" onclick="sendCmd({type:'perturb', kind:'nudge_target'})" title="Live nudge target box ±6mm">⚡ Nudge Box</button>
+          <button class="btn sm warn" onclick="sendCmd({type:'perturb', kind:'remove_cookie'})" title="Remove 1 random source cookie live">🍪 Pop 1</button>
+          <label class="chk-lbl" title="Render all 3 policy cameras every step vs lazy 2-cam (same policy decisions, 2x faster)">
+            <input type="checkbox" id="strictCamChk" onchange="sendCmd({type:'set_options', strict_3cam: this.checked})" />
+            Strict 3-Cam
+          </label>
+          <button class="btn sm" id="reviewBtn" disabled onclick="openReview()" title="Pause or finish to review the last run">▶ Replay</button>
+          <button class="btn sm" id="recBtn" onclick="toggleRecord()">⏺ Rec MP4</button>
+          <a id="dlLink" class="btn sm primary" style="display:none; text-decoration:none;" download>⬇ MP4</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr" style="margin-bottom:6px;">
+        <span class="card-title">Live Policy State Machine &amp; Telemetry</span>
+        <span class="mono-val" id="stepClockLabel">Step 0 · t = 0.00s</span>
+      </div>
+      <div class="phase-strip" id="phaseStrip"></div>
+
+      <div class="tel-grid" style="margin-top:9px;">
+        <div class="metric-card">
+          <div class="m-label">Target Progress</div>
+          <div class="m-big" id="scoreBig" style="color:var(--emerald);">0 / 10</div>
+          <div class="bar-track"><div class="bar-fill" id="scoreBar"></div></div>
+          <div class="m-sub" id="scoreSub">Columns 0 + 0 · Stable 0/5</div>
+          <div class="m-sub" id="transferSub">New 0/10 · Source 80 · Outside 0</div>
+        </div>
+        <div class="metric-card">
+          <div class="m-label">V27 Policy Latency</div>
+          <div class="m-big" id="polBig" style="color:var(--cyan);">0.00 ms</div>
+          <div class="m-sub" id="polSub">Avg: 0.00 ms · Tier-2 Vision</div>
+        </div>
+        <div class="metric-card">
+          <div class="m-label">Left Gripper Force</div>
+          <div class="m-big" id="forceBig">0.00 N</div>
+          <div class="bar-track"><div class="bar-fill force" id="forceBar"></div></div>
+          <div class="m-sub" id="forceSub">In: 0.00 · Out: 0.00 · Open: 100%</div>
+        </div>
+        <div class="metric-card">
+          <div class="m-label">Public RGB Perception</div>
+          <div class="m-big" id="visBig" style="font-size:13px; color:var(--violet);">Waiting...</div>
+          <div class="m-sub" id="visSub">Zero simulator ground truth</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr" style="margin-bottom:6px;">
+        <span class="card-title">Robot-Eye Policy Inputs (100% Public RGB Only)</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:10px; font-family:var(--mono); color:var(--muted);">right_wrist unused by V27Fast</span>
+          <label class="chk-lbl" title="Skip shadows, reflections, skybox &amp; fog in the 3D viewport for higher live FPS (robot cameras &amp; MP4 keep full shading)">
+            <input type="checkbox" id="fastViewChk" checked onchange="sendCmd({type:'set_options', fast_view: this.checked})" />
+            Fast Preview
+          </label>
+        </div>
+      </div>
+      <div class="pip-row">
+        <div class="pip-card">
+          <img id="frontPip" alt="Front RGB Camera" />
+          <div class="pip-info">
+            <div class="pip-title">observation.images.front</div>
+            <div class="pip-desc">256×256 · Fixed workspace camera<br/>Used at lock &amp; verify for box poses, slot inventory, and prefill detection.</div>
+          </div>
+        </div>
+        <div class="pip-card">
+          <img id="leftPip" alt="Left Wrist RGB Camera" />
+          <div class="pip-info">
+            <div class="pip-title">observation.images.left_wrist</div>
+            <div class="pip-desc">256×256 · Eye-in-hand camera<br/>Used in approach/align for sub-mm column alignment &amp; lean hazard sensing.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<dialog id="review" aria-labelledby="reviewTitle">
+  <div class="line">
+    <strong id="reviewTitle">Instant replay</strong>
+    <button class="btn sm" onclick="review.close()">Close ✕</button>
+  </div>
+  <img id="reviewImage" alt="Recorded simulation frame" />
+  <div class="line"><span id="reviewCaption"></span><span id="reviewTime"></span></div>
+  <input type="range" id="reviewSeek" min="0" max="0" value="0" step="1" aria-label="Seek recorded frames" />
+  <div class="line">
+    <button class="btn primary" id="reviewPlay">Pause</button>
+    <span style="color:var(--muted); font-size:11px;">← / → one step · Space play or pause</span>
+    <select id="reviewSpeed" aria-label="Playback speed">
+      <option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option>
+      <option value="2">2×</option>
+    </select>
+  </div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+const PHASE_NAMES = [
+  "observe", "approach", "align", "preclose", "descend", "close",
+  "trial_lift", "lift", "transport", "place", "open", "retract",
+  "verify", "recover", "done"
+];
+
+let ws = null;
+let appState = null;
+let lastSpecVersion = -1;
+let spec = {
+  kind: "custom",
+  preset_task: "2x5",
+  mode: "2x5",
+  source_layout: "wide",
+  source_x: 0.155,
+  source_y: 0.315,
+  target_x: 0.095,
+  target_y: 0.100,
+  target_yaw_deg: 0.0,
+  spare_x: 0.070,
+  spare_y: 0.045,
+  spare_yaw_deg: 0.0,
+  source_mask: Array.from({length: 4}, () => Array(20).fill(1)),
+  lean_cols: [0, 0, 0, 0],
+  tilted_slots: {},
+  target_prefill: [],
+  profile: "basic",
+  cookie_color: "auto",
+  cookie_jitter: true,
+  seed: 100001,
+};
+
+let brushMode = "paint";
+let paintingValue = null;
+let sceneDebounceTimer = null;
+let pendingScene = null;
+// A previous preview can still be settling after a second edit was sent.
+const editorId = Math.random().toString(36).slice(2);
+let editNumber = 0;
+let awaitingEdit = null;
+let toastTimer = null;
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+// ------------------------------------------------------------------
+// Instant Replay Buffer (Blob JPEG cache from live viewport stream)
+// ------------------------------------------------------------------
+const review = document.getElementById("review");
+const scrub = document.getElementById("reviewSeek");
+const playReview = document.getElementById("reviewPlay");
+const reviewImage = document.getElementById("reviewImage");
+const reviewBtn = document.getElementById("reviewBtn");
+const reviewSpeed = document.getElementById("reviewSpeed");
+const reviewFrames = [];
+let reviewRunId = null;
+let reviewIndex = 0, reviewClock = 0, reviewStart = 0;
+let activeReviewURL = null;
+
+function releaseReviewURL() {
+  if (activeReviewURL) URL.revokeObjectURL(activeReviewURL);
+  activeReviewURL = null;
+}
+
+function reviewJPEG(b64) {
+  const bytes = Uint8Array.fromBase64
+    ? Uint8Array.fromBase64(b64)
+    : Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+  return new Blob([bytes], { type: "image/jpeg" });
+}
+
+function keepFrame(st) {
+  // A reconnect can miss step 0; run_id separates distinct runs while surviving live nudges.
+  const previous = reviewFrames.at(-1);
+  const runId = st.run_id ?? null;
+  const changedRun = runId !== reviewRunId;
+  reviewRunId = runId;
+  if (changedRun || st.step === 0 || (previous && (st.step < previous.step || st.step > previous.step + 1))) {
+    if (review.open) review.close();
+    reviewFrames.length = 0;
+  }
+  if (st.step > 0 && st.hd_jpg) {
+    const tc = Array.isArray(st.target_counts) && st.target_counts.length ? st.target_counts : [st.score];
+    const split = tc.length > 1
+      ? `Boxes ${tc.join(" + ")}`
+      : (Array.isArray(st.target_columns) ? `Columns ${st.target_columns.join(" + ")}` : `Box ${tc[0]}`);
+    const caption = `${split} · Stable ${st.stable_steps || 0}/${st.stable_required || 5}`;
+    const f = {
+      step: st.step,
+      image: reviewJPEG(st.hd_jpg),
+      phase: st.policy?.phase_name || st.status,
+      caption,
+      time: st.sim_time,
+      status: st.status,
+    };
+    if (reviewFrames.at(-1)?.step === st.step) reviewFrames[reviewFrames.length - 1] = f;
+    else reviewFrames.push(f);
+  }
+  const available = reviewFrames.length > 0 && st.status !== "running";
+  const victory = document.getElementById("victoryActions");
+  const recording = document.getElementById("recBtn");
+  if (st.status === "success" && reviewBtn.parentElement !== victory) {
+    victory.prepend(reviewBtn);
+    reviewBtn.classList.add("primary");
+  } else if (st.status !== "success" && reviewBtn.parentElement === victory) {
+    recording.before(reviewBtn);
+    reviewBtn.classList.remove("primary");
+  }
+  reviewBtn.disabled = !available;
+  reviewBtn.title = available ? "Replay this run at simulation speed" : "Pause or finish to review the last run";
+  if (!available && review.open) review.close();
+}
+
+function showReviewFrame(i) {
+  const f = reviewFrames[i];
+  if (!f) return;
+  reviewIndex = i;
+  releaseReviewURL();
+  activeReviewURL = URL.createObjectURL(f.image);
+  reviewImage.src = activeReviewURL;
+  scrub.value = i;
+  document.getElementById("reviewCaption").textContent = f.caption;
+  document.getElementById("reviewTime").textContent =
+    `Step ${f.step} / ${reviewFrames.at(-1).step} · ${f.time.toFixed(2)}s · `
+    + (["success", "failed"].includes(f.status) ? f.status.toUpperCase() : f.phase);
+}
+
+function haltReview() {
+  cancelAnimationFrame(reviewClock);
+  reviewClock = 0;
+  playReview.textContent = reviewIndex === reviewFrames.length - 1 ? "Replay" : "Play";
+}
+
+function tickReview(t) {
+  if (!review.open || !reviewFrames.length) return haltReview();
+  const i = Math.min(
+    reviewFrames.length - 1,
+    Math.max(0, Math.floor((t - reviewStart) * Number(reviewSpeed.value) / 50))
+  );
+  if (i !== reviewIndex) showReviewFrame(i);
+  if (i === reviewFrames.length - 1) haltReview();
+  else reviewClock = requestAnimationFrame(tickReview);
+}
+
+function startReview() {
+  if (!reviewFrames.length) return;
+  if (reviewIndex === reviewFrames.length - 1) showReviewFrame(0);
+  reviewStart = performance.now() - reviewIndex * 50 / Number(reviewSpeed.value);
+  playReview.textContent = "Pause";
+  reviewClock = requestAnimationFrame(tickReview);
+}
+
+function openReview() {
+  if (reviewBtn.disabled) return;
+  scrub.max = reviewFrames.length - 1;
+  showReviewFrame(0);
+  document.getElementById("reviewTitle").textContent = reviewFrames[0].step === 1
+    ? "Instant replay · Simulation time"
+    : `Replay from step ${reviewFrames[0].step}`;
+  review.showModal();
+  startReview();
+}
+
+review.addEventListener("close", () => { haltReview(); releaseReviewURL(); reviewImage.removeAttribute("src"); });
+scrub.oninput = () => { showReviewFrame(Number(scrub.value)); haltReview(); };
+playReview.onclick = () => (reviewClock ? haltReview() : startReview());
+reviewSpeed.onchange = () => { if (reviewClock) { haltReview(); startReview(); } };
+reviewImage.onclick = () => playReview.click();
+review.addEventListener("keydown", (e) => {
+  e.stopPropagation();
+  if (e.code === "Space" && e.target.tagName !== "BUTTON") {
+    e.preventDefault();
+    playReview.click();
+  }
+  if (["ArrowLeft", "ArrowRight"].includes(e.code) && e.target !== reviewSpeed) {
+    e.preventDefault();
+    showReviewFrame(Math.max(0, Math.min(reviewFrames.length - 1, reviewIndex + (e.code === "ArrowLeft" ? -1 : 1))));
+    haltReview();
+  }
+});
+
+// ------------------------------------------------------------------
+// WebSocket connection
+// ------------------------------------------------------------------
+function connectWS() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  const dot = document.getElementById("connDot");
+
+  ws.onopen = () => {
+    lastSpecVersion = -1;
+    dot.style.background = "#10b981";
+    dot.style.boxShadow = "0 0 10px #10b981";
+  };
+  ws.onclose = () => {
+    cancelPendingScene();
+    awaitingEdit = null;
+    dot.style.background = "#f43f5e";
+    dot.style.boxShadow = "0 0 10px #f43f5e";
+    setTimeout(connectWS, 1500);
+  };
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.edit_id === awaitingEdit) awaitingEdit = null;
+    if (msg.type === "frame_only") {
+      if (msg.hd_jpg) document.getElementById("hdViewport").src = "data:image/jpeg;base64," + msg.hd_jpg;
+      return;
+    }
+    if (msg.type === "error") {
+      showToast("⚠ " + msg.message);
+      return;
+    }
+    if (msg.type === "state") {
+      appState = msg;
+      keepFrame(msg);
+      if (msg.notice) showToast(msg.notice);
+      // Gate designer DOM sync strictly on spec_version so live frames never rebuild DOM or double-draw 2D canvas
+      if (msg.spec && !dragState.active && paintingValue === null && !pendingScene && !awaitingEdit) {
+        const incomingVer = (typeof msg.spec_version === "number") ? msg.spec_version : null;
+        if (incomingVer === null || incomingVer !== lastSpecVersion) {
+          spec = msg.spec;
+          if (incomingVer !== null) lastSpecVersion = incomingVer;
+          syncDesignerControlsFromSpec(false);
+        }
+      }
+      renderAllUI(msg);
+    }
+  };
+}
+
+function cancelPendingScene() {
+  clearTimeout(sceneDebounceTimer);
+  pendingScene = null;
+}
+
+function flushPendingScene() {
+  if (!pendingScene) return;
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    awaitingEdit = pendingScene.id;
+    ws.send(pendingScene.message);
+  }
+  cancelPendingScene();
+}
+
+function sendCmd(obj) {
+  if (ws && ws.readyState === WebSocket.OPEN) {
+    // Commit any pending local designer edit before starting, stepping, or changing settings.
+    if (obj.type === "start" || obj.type === "step") {
+      // Space can arrive before pointerup. A late layout would stop the run.
+      finishBoxDrag();
+      finishPainting();
+    }
+    if (obj.type !== "camera") flushPendingScene();
+    ws.send(JSON.stringify(obj));
+  }
+}
+
+function pushCustomScene(quickPreview = false) {
+  spec.kind = "custom";
+  clearTimeout(sceneDebounceTimer);
+  // A late preview reply must not overwrite the edit while its debounce timer is pending.
+  const id = editorId + "-" + (++editNumber);
+  pendingScene = {id, message: JSON.stringify({ type: "apply_scene", spec, quick_preview: quickPreview, edit_id:id })};
+  sceneDebounceTimer = setTimeout(flushPendingScene, quickPreview ? 45 : 80);
+}
+
+// ------------------------------------------------------------------
+// Presets loading
+// ------------------------------------------------------------------
+async function loadPresetsList() {
+  const res = await fetch("/api/presets");
+  const data = await res.json();
+  const examples = document.getElementById("demoExample");
+  const row = document.getElementById("examplesRow");
+  examples.replaceChildren();
+  for (const [key, label] of Object.entries(data.examples || {})) {
+    examples.add(new Option(`${key} · ${label}`, key));
+  }
+  row.hidden = examples.options.length === 0;
+  row.style.display = row.hidden ? "none" : "flex";
+  const sel = document.getElementById("presetSelect");
+  sel.innerHTML = "";
+  const groups = {};
+  for (const item of data.official_presets) {
+    (groups[item.group] = groups[item.group] || []).push(item);
+  }
+  for (const [grp, items] of Object.entries(groups)) {
+    const og = document.createElement("optgroup");
+    og.label = grp;
+    for (const it of items) {
+      const opt = document.createElement("option");
+      opt.value = it.task;
+      opt.textContent = it.task;
+      og.appendChild(opt);
+    }
+    sel.appendChild(og);
+  }
+}
+
+function loadExample() {
+  cancelPendingScene();
+  const key = document.getElementById("demoExample").value;
+  if (key) sendCmd({ type: "load_example", key });
+}
+
+function loadSelectedPreset() {
+  cancelPendingScene();
+  const task = document.getElementById("presetSelect").value;
+  const profile = document.getElementById("presetProfile").value;
+  const seed = parseInt(document.getElementById("seedInput").value || "100001", 10);
+  sendCmd({ type: "load_preset", task, profile, seed });
+  showToast(`Loaded official preset: ${task} (${profile}, seed=${seed})`);
+}
+
+function randomizeCustomChallenge() {
+  const modes = ["2x5", "2x5-sparse", "2x10", "2x10-sparse", "two-boxes", "two-boxes-20"];
+  const colors = ["golden", "cocoa", "matcha", "berry"];
+  const m = modes[Math.floor(Math.random() * modes.length)];
+  spec.kind = "custom";
+  spec.mode = m;
+  spec.source_layout = (!m.startsWith("two-boxes") && Math.random() < 0.25) ? "narrow" : "wide";
+  spec.source_x = +(0.135 + Math.random() * 0.045).toFixed(3);
+  spec.source_y = +(0.295 + Math.random() * 0.035).toFixed(3);
+  if (m === "two-boxes" || m === "two-boxes-20") {
+    spec.target_x = +(0.045 + Math.random() * 0.045).toFixed(3);
+    spec.target_y = +(0.136 + Math.random() * 0.014).toFixed(3);
+    spec.target_yaw_deg = Math.round((Math.random() - 0.5) * 30);
+    spec.spare_x = +(0.055 + Math.random() * 0.030).toFixed(3);
+    spec.spare_y = +(0.040 + Math.random() * 0.012).toFixed(3);
+    spec.spare_yaw_deg = Math.round((Math.random() - 0.5) * 30);
+    spec.target_prefill = [];
+  } else if (m === "2x5" || m === "2x5-sparse") {
+    const yaw = Math.round((Math.random() - 0.5) * 140);
+    spec.target_yaw_deg = yaw;
+    const maxX = yaw > 28 ? 0.015 : 0.095;
+    const minX = -0.025;
+    spec.target_x = +(minX + Math.random() * (maxX - minX)).toFixed(3);
+    spec.target_y = +(0.075 + Math.random() * 0.050).toFixed(3);
+    const scattPats = [[], [], [0, 3, 6], [0, 8], [2, 5, 8], [0, 2, 4]];
+    spec.target_prefill = Math.abs(yaw) <= 50 ? scattPats[Math.floor(Math.random() * scattPats.length)] : [];
+  } else {
+    const yaw = Math.round((Math.random() - 0.5) * 70);
+    spec.target_yaw_deg = yaw;
+    const maxX = yaw > 25 ? 0.020 : 0.090;
+    spec.target_x = +(0.010 + Math.random() * (maxX - 0.010)).toFixed(3);
+    spec.target_y = +(0.088 + Math.random() * 0.024).toFixed(3);
+    const scatt10 = [[], [], [0, 6, 12], [0, 10, 18, 5]];
+    spec.target_prefill = Math.abs(yaw) <= 35 ? scatt10[Math.floor(Math.random() * scatt10.length)] : [];
+  }
+  spec.cookie_color = colors[Math.floor(Math.random() * colors.length)];
+  spec.lean_cols = [0, 0, 0, 0];
+  spec.tilted_slots = {};
+  spec.source_mask = Array.from({length: 4}, () => Array(20).fill(1));
+  if (Math.random() < 0.45) {
+    const dropCol = Math.floor(Math.random() * 4);
+    spec.source_mask[dropCol] = Array(20).fill(0);
+  }
+  spec.seed = Math.floor(1000 + Math.random() * 90000);
+  document.getElementById("seedInput").value = spec.seed;
+  syncDesignerControlsFromSpec();
+  pushCustomScene(false);
+  showToast(`🎲 Random ${m} (${spec.cookie_color}, yaw=${spec.target_yaw_deg}°)`);
+}
+
+// ------------------------------------------------------------------
+// Transport & Options
+// ------------------------------------------------------------------
+function toggleRun() {
+  if (appState && appState.status === "running") {
+    sendCmd({ type: "pause" });
+  } else {
+    sendCmd({ type: "start" });
+  }
+}
+
+function setPolicyMode(mode) {
+  sendCmd({ type: "set_policy_mode", mode });
+}
+
+function setCameraPreset(preset) {
+  document.querySelectorAll(".vp-chip").forEach(b => b.classList.toggle("active", b.dataset.cam === preset));
+  sendCmd({ type: "camera_preset", preset });
+}
+
+function toggleRecord() {
+  if (appState && appState.recording) {
+    sendCmd({ type: "record_stop" });
+  } else {
+    sendCmd({ type: "record_start" });
+  }
+}
+
+function resetBoxPoses() {
+  spec.source_x = spec.source_layout === "narrow" ? 0.175 : 0.155;
+  spec.source_y = 0.315;
+  const isTwo = (spec.mode === "two-boxes" || spec.mode === "two-boxes-20");
+  if (isTwo) {
+    spec.target_x = 0.095; spec.target_y = 0.140; spec.target_yaw_deg = 0;
+    spec.spare_x = 0.070; spec.spare_y = 0.045; spec.spare_yaw_deg = 0;
+  } else {
+    spec.target_x = 0.095; spec.target_y = 0.100; spec.target_yaw_deg = 0;
+  }
+  syncDesignerControlsFromSpec();
+  pushCustomScene(false);
+}
+
+function onCustomProfileChange() {
+  spec.profile = document.getElementById("customProfileSel").value;
+  pushCustomScene(false);
+}
+
+// ------------------------------------------------------------------
+// 2D Tabletop Metric Canvas (Draggable Source, Target 1 & Target 2 + Rotate Handle)
+// ------------------------------------------------------------------
+// World coordinates shown: x in [-0.12, +0.34] (0.46m), y in [-0.04, +0.46] (0.50m)
+// Oriented cleanly so robot arms are on the LEFT (-X), source bin TOP, target box BOTTOM!
+const WORLD = { xMin: -0.13, xMax: 0.34, yMin: -0.04, yMax: 0.45 };
+const canvas = document.getElementById("tableCanvas");
+const ctx = canvas.getContext("2d");
+
+function w2c(wx, wy) {
+  const px = ((wx - WORLD.xMin) / (WORLD.xMax - WORLD.xMin)) * canvas.width;
+  const py = canvas.height - ((wy - WORLD.yMin) / (WORLD.yMax - WORLD.yMin)) * canvas.height;
+  return [px, py];
+}
+function c2w(px, py) {
+  const wx = WORLD.xMin + (px / canvas.width) * (WORLD.xMax - WORLD.xMin);
+  const wy = WORLD.yMin + ((canvas.height - py) / canvas.height) * (WORLD.yMax - WORLD.yMin);
+  return [wx, wy];
+}
+function getTargetHalfSize(mode) {
+  if (mode === "2x10") return [0.063, 0.05083];
+  if (mode === "2x10-sparse") return [0.063, 0.070];
+  if (mode === "2x5-sparse") return [0.063, 0.040];
+  return [0.063, 0.035];
+}
+function getCookieFillHex() {
+  const map = { golden: "#e69e1f", cocoa: "#8a4a28", matcha: "#6fa638", berry: "#d15469", auto: "#e69e1f" };
+  return map[spec.cookie_color] || "#e69e1f";
+}
+
+function drawTabletop2D() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#070c16";
+  ctx.fillRect(0, 0, W, H);
+
+  // Metric 20mm grid
+  ctx.strokeStyle = "rgba(51, 65, 85, 0.32)";
+  ctx.lineWidth = 1;
+  for (let x = -0.10; x <= 0.321; x += 0.02) {
+    const [px] = w2c(x, 0);
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, H); ctx.stroke();
+  }
+  for (let y = 0.00; y <= 0.441; y += 0.02) {
+    const [, py] = w2c(0, y);
+    ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(W, py); ctx.stroke();
+  }
+
+  // Reachable workspace safe guides
+  const drawZone = (x0, x1, y0, y1, color, label) => {
+    const [lx, by] = w2c(x0, y0);
+    const [rx, ty] = w2c(x1, y1);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(lx, ty, rx - lx, by - ty);
+    ctx.fillStyle = color;
+    ctx.font = "600 9px ui-monospace, monospace";
+    ctx.fillText(label, lx + 4, ty + 10);
+    ctx.restore();
+  };
+  drawZone(0.105, 0.220, 0.270, 0.360, "rgba(56,189,248,0.28)", "SOURCE ZONE");
+  const rxBounds = (appState && appState.reachable_x_bounds) ? appState.reachable_x_bounds : [-0.040, 0.120];
+  drawZone(rxBounds[0], rxBounds[1], 0.040, 0.165, "rgba(16,185,129,0.42)", `IK SAFE ZONE @ ${spec.target_yaw_deg.toFixed(0)}°`);
+
+  // Robot base side indicator on left edge
+  ctx.fillStyle = "rgba(148,163,184,0.45)";
+  ctx.font = "600 9px ui-monospace, monospace";
+  ctx.save();
+  ctx.translate(11, H / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center";
+  ctx.fillText("◀ ROBOT ARMS (L / R)", 0, 0);
+  ctx.restore();
+
+  const overlap = Boolean(appState && appState.overlap_warning);
+  const unreach = Boolean(appState && appState.reachable_ok === false);
+
+  // Draw Source Bin
+  const shx = 0.1186 + 0.006, shy = 0.1011 + 0.006;
+  const [slx, sby] = w2c(spec.source_x - shx, spec.source_y - shy);
+  const [srx, sty] = w2c(spec.source_x + shx, spec.source_y + shy);
+  ctx.save();
+  ctx.fillStyle = overlap ? "rgba(244,63,94,0.18)" : "rgba(56,189,248,0.12)";
+  ctx.strokeStyle = overlap ? "#f43f5e" : "#38bdf8";
+  ctx.lineWidth = 2;
+  ctx.fillRect(slx, sty, srx - slx, sby - sty);
+  ctx.strokeRect(slx, sty, srx - slx, sby - sty);
+
+  // Mini cookies inside source bin
+  const colOff = spec.source_layout === "narrow"
+    ? [-0.0756, -0.0252, 0.0252, 0.0756]
+    : [-0.0816, -0.0272, 0.0272, 0.0816];
+  const ckColor = getCookieFillHex();
+  for (let ci = 0; ci < 4; ci++) {
+    for (let ri = 0; ri < 20; ri++) {
+      if (!spec.source_mask[ci][ri]) continue;
+      const cx = spec.source_x + colOff[ci];
+      const cy = spec.source_y + (ri - 9.5) * 0.008833;
+      const [px, py] = w2c(cx, cy);
+      const tilt = spec.tilted_slots[`${ci},${ri}`];
+      ctx.fillStyle = tilt === "fallen" ? "#f43f5e" : tilt === "mild" ? "#fbbf24" : ckColor;
+      ctx.fillRect(px - 10, py - 1.5, 20, 2.8);
+    }
+  }
+  ctx.fillStyle = "#bae6fd";
+  ctx.font = "700 10px ui-monospace, monospace";
+  ctx.fillText(`SRC (${(spec.source_x*1000).toFixed(0)}, ${(spec.source_y*1000).toFixed(0)})`, slx + 4, sty - 4);
+  ctx.restore();
+
+  // Helper to draw a rotated Target Box + Rotation Handle
+  const drawTargetBox = (cx, cy, yawDeg, halfSize, label, strokeColor, isPrimary) => {
+    const [pcx, pcy] = w2c(cx, cy);
+    const scaleX = canvas.width / (WORLD.xMax - WORLD.xMin);
+    const scaleY = canvas.height / (WORLD.yMax - WORLD.yMin);
+    const rx = (halfSize[0] + 0.006) * scaleX;
+    const ry = (halfSize[1] + 0.006) * scaleY;
+    const yawRad = (-yawDeg * Math.PI) / 180; // canvas Y is inverted
+
+    ctx.save();
+    ctx.translate(pcx, pcy);
+    ctx.rotate(yawRad);
+
+    ctx.fillStyle = overlap ? "rgba(244,63,94,0.22)" : unreach ? "rgba(245,158,11,0.22)" : "rgba(16,185,129,0.16)";
+    ctx.strokeStyle = overlap ? "#f43f5e" : unreach ? "#f59e0b" : strokeColor;
+    ctx.lineWidth = 2;
+    ctx.fillRect(-rx, -ry, rx * 2, ry * 2);
+    ctx.strokeRect(-rx, -ry, rx * 2, ry * 2);
+
+    // Center divider
+    ctx.strokeStyle = "rgba(255,255,255,0.2)";
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(0, -ry + 3); ctx.lineTo(0, ry - 3); ctx.stroke();
+
+    // Draw prefilled slots inside primary box
+    if (isPrimary && spec.target_prefill.length > 0 && spec.mode !== "two-boxes" && spec.mode !== "two-boxes-20") {
+      const rows = (spec.mode === "2x10" || spec.mode === "2x10-sparse") ? 10 : 5;
+      ctx.fillStyle = "#38bdf8";
+      for (const s of spec.target_prefill) {
+        const col = s % 2;
+        const row = Math.floor(s / 2);
+        const sx = (col === 0 ? -0.5 : 0.5) * (rx * 0.9);
+        const sy = -((row - (rows - 1) / 2) / rows) * (ry * 1.55);
+        ctx.fillRect(sx - rx * 0.34, sy - 2, rx * 0.68, 3.6);
+      }
+    }
+
+    // Rotation Handle stick + knob sticking out along +X (front of box)
+    const handleDist = rx + 18;
+    ctx.strokeStyle = "#fbbf24";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(handleDist, 0); ctx.stroke();
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath(); ctx.arc(handleDist, 0, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#090d16";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.restore();
+
+    // Label
+    ctx.fillStyle = "#d1fae5";
+    ctx.font = "700 10px ui-monospace, monospace";
+    ctx.fillText(`${label} (${(cx*1000).toFixed(0)},${(cy*1000).toFixed(0)}) ${yawDeg.toFixed(0)}°`, pcx - 52, pcy + ry + 13);
+  };
+
+  const ths = getTargetHalfSize(spec.mode);
+  drawTargetBox(spec.target_x, spec.target_y, spec.target_yaw_deg, ths, "TGT1", "#10b981", true);
+  if (spec.mode === "two-boxes" || spec.mode === "two-boxes-20") {
+    drawTargetBox(spec.spare_x, spec.spare_y, spec.spare_yaw_deg, [0.063, 0.035], "TGT2", "#a78bfa", false);
+  }
+
+  // Overlay Policy RGB-detected centers (proves live perception!)
+  if (appState && appState.policy) {
+    const detSrc = appState.policy.source_detected;
+    if (detSrc) {
+      const [dx, dy] = w2c(detSrc[0], detSrc[1]);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(dx - 5, dy); ctx.lineTo(dx + 5, dy); ctx.moveTo(dx, dy - 5); ctx.lineTo(dx, dy + 5); ctx.stroke();
+    }
+    for (const dt of (appState.policy.targets_detected || [])) {
+      const [dx, dy] = w2c(dt.x, dt.y);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(dx, dy, 4, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  // Live Left EEF Reticle
+  if (appState && appState.eef_left) {
+    const [ex, ey] = w2c(appState.eef_left[0], appState.eef_left[1]);
+    ctx.save();
+    ctx.strokeStyle = "#38bdf8";
+    ctx.fillStyle = "rgba(56,189,248,0.28)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ex, ey, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.font = "700 9px ui-monospace, monospace";
+    ctx.fillText("L", ex - 3, ey + 3);
+    ctx.restore();
+  }
+}
+
+// 2D Dragging & Rotating Interaction
+const dragState = { active: false, target: null, offsetX: 0, offsetY: 0 };
+
+function hitTestHandle(px, py, cx, cy, yawDeg, halfSize) {
+  const [pcx, pcy] = w2c(cx, cy);
+  const scaleX = canvas.width / (WORLD.xMax - WORLD.xMin);
+  const rx = (halfSize[0] + 0.006) * scaleX;
+  const handleDist = rx + 18;
+  const yawRad = (-yawDeg * Math.PI) / 180;
+  const hx = pcx + Math.cos(yawRad) * handleDist;
+  const hy = pcy + Math.sin(yawRad) * handleDist;
+  return Math.hypot(px - hx, py - hy) <= 12;
+}
+function hitTestRotatedBox(wx, wy, cx, cy, yawDeg, halfSize) {
+  const yaw = (yawDeg * Math.PI) / 180;
+  const dx = wx - cx, dy = wy - cy;
+  const lx = dx * Math.cos(yaw) + dy * Math.sin(yaw);
+  const ly = -dx * Math.sin(yaw) + dy * Math.cos(yaw);
+  return Math.abs(lx) <= halfSize[0] + 0.012 && Math.abs(ly) <= halfSize[1] + 0.012;
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const px = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const py = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const [wx, wy] = c2w(px, py);
+  const ths = getTargetHalfSize(spec.mode);
+
+  const isTwoBox = (spec.mode === "two-boxes" || spec.mode === "two-boxes-20");
+  if (hitTestHandle(px, py, spec.target_x, spec.target_y, spec.target_yaw_deg, ths)) {
+    dragState.active = true; dragState.target = "target_rot";
+  } else if (isTwoBox && hitTestHandle(px, py, spec.spare_x, spec.spare_y, spec.spare_yaw_deg, [0.063, 0.035])) {
+    dragState.active = true; dragState.target = "spare_rot";
+  } else if (hitTestRotatedBox(wx, wy, spec.target_x, spec.target_y, spec.target_yaw_deg, ths)) {
+    dragState.active = true; dragState.target = "target_pos";
+    dragState.offsetX = wx - spec.target_x; dragState.offsetY = wy - spec.target_y;
+  } else if (isTwoBox && hitTestRotatedBox(wx, wy, spec.spare_x, spec.spare_y, spec.spare_yaw_deg, [0.063, 0.035])) {
+    dragState.active = true; dragState.target = "spare_pos";
+    dragState.offsetX = wx - spec.spare_x; dragState.offsetY = wy - spec.spare_y;
+  } else if (Math.abs(wx - spec.source_x) <= 0.13 && Math.abs(wy - spec.source_y) <= 0.11) {
+    dragState.active = true; dragState.target = "source_pos";
+    dragState.offsetX = wx - spec.source_x; dragState.offsetY = wy - spec.source_y;
+  }
+  if (dragState.active) {
+    canvas.setPointerCapture(e.pointerId);
+    canvas.style.cursor = "grabbing";
+  }
+});
+
+canvas.addEventListener("pointermove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const px = (e.clientX - rect.left) * (canvas.width / rect.width);
+  const py = (e.clientY - rect.top) * (canvas.height / rect.height);
+  const [wx, wy] = c2w(px, py);
+
+  if (!dragState.active) {
+    const ths = getTargetHalfSize(spec.mode);
+    const isTwoHover = (spec.mode === "two-boxes" || spec.mode === "two-boxes-20");
+    const overHandle = hitTestHandle(px, py, spec.target_x, spec.target_y, spec.target_yaw_deg, ths)
+      || (isTwoHover && hitTestHandle(px, py, spec.spare_x, spec.spare_y, spec.spare_yaw_deg, [0.063, 0.035]));
+    const overBox = hitTestRotatedBox(wx, wy, spec.target_x, spec.target_y, spec.target_yaw_deg, ths)
+      || (isTwoHover && hitTestRotatedBox(wx, wy, spec.spare_x, spec.spare_y, spec.spare_yaw_deg, [0.063, 0.035]))
+      || (Math.abs(wx - spec.source_x) <= 0.13 && Math.abs(wy - spec.source_y) <= 0.11);
+    canvas.style.cursor = overHandle ? "crosshair" : overBox ? "grab" : "default";
+    return;
+  }
+
+  if (dragState.target === "source_pos") {
+    spec.source_x = Math.max(0.105, Math.min(0.220, wx - dragState.offsetX));
+    spec.source_y = Math.max(0.270, Math.min(0.360, wy - dragState.offsetY));
+  } else if (dragState.target === "target_pos") {
+    spec.target_x = Math.max(-0.045, Math.min(0.155, wx - dragState.offsetX));
+    spec.target_y = Math.max(0.005, Math.min(0.185, wy - dragState.offsetY));
+  } else if (dragState.target === "spare_pos") {
+    spec.spare_x = Math.max(-0.045, Math.min(0.155, wx - dragState.offsetX));
+    spec.spare_y = Math.max(0.005, Math.min(0.185, wy - dragState.offsetY));
+  } else if (dragState.target === "target_rot" || dragState.target === "spare_rot") {
+    const bx = dragState.target === "target_rot" ? spec.target_x : spec.spare_x;
+    const by = dragState.target === "target_rot" ? spec.target_y : spec.spare_y;
+    let deg = Math.atan2(wy - by, wx - bx) * (180 / Math.PI);
+    deg = Math.max(-85, Math.min(85, deg));
+    if (Math.abs(deg) < 2.5) deg = 0;
+    if (dragState.target === "target_rot") {
+      spec.target_yaw_deg = Math.round(deg);
+      document.getElementById("yawSlider").value = spec.target_yaw_deg;
+      document.getElementById("yawVal").textContent = spec.target_yaw_deg.toFixed(1) + "°";
+    } else {
+      spec.spare_yaw_deg = Math.round(deg);
+    }
+  }
+  drawTabletop2D();
+  pushCustomScene(true);
+});
+
+function finishBoxDrag() {
+  if (dragState.active) {
+    dragState.active = false;
+    dragState.target = null;
+    canvas.style.cursor = "grab";
+    pushCustomScene(false);
+  }
+}
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  canvas.addEventListener(event, finishBoxDrag);
+}
+window.addEventListener("blur", finishBoxDrag);
+
+// ------------------------------------------------------------------
+// 3D Viewport Interactive Orbit / Zoom / Pan
+// ------------------------------------------------------------------
+const vpImg = document.getElementById("hdViewport");
+const vpDrag = { active: false, lastX: 0, lastY: 0, pan: false };
+
+vpImg.addEventListener("contextmenu", e => e.preventDefault());
+vpImg.addEventListener("pointerdown", (e) => {
+  vpDrag.active = true;
+  vpDrag.lastX = e.clientX;
+  vpDrag.lastY = e.clientY;
+  vpDrag.pan = (e.button === 2) || e.shiftKey;
+  vpImg.setPointerCapture(e.pointerId);
+});
+vpImg.addEventListener("pointermove", (e) => {
+  if (!vpDrag.active) return;
+  const dx = e.clientX - vpDrag.lastX;
+  const dy = e.clientY - vpDrag.lastY;
+  vpDrag.lastX = e.clientX;
+  vpDrag.lastY = e.clientY;
+  if (vpDrag.pan) {
+    sendCmd({ type: "camera", pan_dx: dx, pan_dy: dy });
+  } else {
+    sendCmd({ type: "camera", d_az: -dx * 0.45, d_el: -dy * 0.35 });
+  }
+});
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  vpImg.addEventListener(event, () => { vpDrag.active = false; });
+}
+vpImg.addEventListener("dblclick", () => setCameraPreset("overview"));
+vpImg.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const d = Math.sign(e.deltaY) * 0.08;
+  sendCmd({ type: "camera", d_dist: d });
+}, { passive: false });
+
+// ------------------------------------------------------------------
+// Cookie 4x20 Matrix & Target Prefill Builder
+// ------------------------------------------------------------------
+function buildCookieEditor() {
+  const hdr = document.getElementById("colHeaders");
+  const mat = document.getElementById("srcMatrix");
+  hdr.innerHTML = "";
+  mat.innerHTML = "";
+
+  for (let ci = 0; ci < 4; ci++) {
+    const b = document.createElement("button");
+    b.className = "col-hdr-btn";
+    b.id = `colHdr_${ci}`;
+    b.textContent = `C${ci + 1}`;
+    b.title = "Click to cycle whole-column lean (0 / +10° / -10°)";
+    b.onclick = () => {
+      const cur = spec.lean_cols[ci] || 0;
+      spec.lean_cols[ci] = cur === 0 ? 1 : cur === 1 ? -1 : 0;
+      refreshCookieEditorUI();
+      pushCustomScene(false);
+    };
+    hdr.appendChild(b);
+
+    const colDiv = document.createElement("div");
+    colDiv.className = "src-col";
+    for (let ri = 0; ri < 20; ri++) {
+      const cell = document.createElement("div");
+      cell.className = "ck-cell";
+      cell.id = `ck_${ci}_${ri}`;
+      cell.onpointerdown = (e) => {
+        e.preventDefault();
+        if (brushMode === "paint") {
+          if (cell.hasPointerCapture(e.pointerId)) cell.releasePointerCapture(e.pointerId);
+          paintingValue = spec.source_mask[ci][ri] ? 0 : 1;
+          spec.source_mask[ci][ri] = paintingValue;
+          if (!paintingValue) delete spec.tilted_slots[`${ci},${ri}`];
+        } else {
+          // Cycle upright -> mild -> fallen -> upright
+          spec.source_mask[ci][ri] = 1;
+          const k = `${ci},${ri}`;
+          const cur = spec.tilted_slots[k];
+          if (!cur) spec.tilted_slots[k] = "mild";
+          else if (cur === "mild") spec.tilted_slots[k] = "fallen";
+          else delete spec.tilted_slots[k];
+        }
+        refreshCookieEditorUI();
+        drawTabletop2D();
+        pushCustomScene(true);
+      };
+      cell.onpointerenter = () => {
+        if (paintingValue === null || brushMode !== "paint") return;
+        spec.source_mask[ci][ri] = paintingValue;
+        if (!paintingValue) delete spec.tilted_slots[`${ci},${ri}`];
+        refreshCookieEditorUI();
+        drawTabletop2D();
+        pushCustomScene(true);
+      };
+      colDiv.appendChild(cell);
+    }
+    mat.appendChild(colDiv);
+  }
+
+}
+
+function finishPainting() {
+  if (paintingValue !== null) {
+    paintingValue = null;
+    pushCustomScene(false);
+  }
+}
+for (const event of ["pointerup", "pointercancel", "blur"]) {
+  window.addEventListener(event, finishPainting);
+}
+
+function buildPrefillGrid() {
+  const grid = document.getElementById("prefillGrid");
+  grid.innerHTML = "";
+  const is2x10 = (spec.mode === "2x10" || spec.mode === "2x10-sparse");
+  const isTwo = (spec.mode === "two-boxes" || spec.mode === "two-boxes-20");
+  const rows = is2x10 ? 10 : 5;
+  // Render top row first (high Y to low Y)
+  for (let r = rows - 1; r >= 0; r--) {
+    for (let c = 0; c < 2; c++) {
+      const slot = r * 2 + c;
+      const cell = document.createElement("div");
+      cell.className = "pf-cell" + (is2x10 ? " sm" : "") + (isTwo ? " disabled" : "");
+      cell.id = `pf_${slot}`;
+      cell.textContent = `S${slot}`;
+      cell.onclick = () => {
+        if (spec.mode === "two-boxes" || spec.mode === "two-boxes-20") return;
+        const idx = spec.target_prefill.indexOf(slot);
+        if (idx >= 0) spec.target_prefill.splice(idx, 1);
+        else {
+          if (spec.target_prefill.length >= rows * 2 - 1) {
+            showToast("At least 1 empty target slot is required");
+            return;
+          }
+          spec.target_prefill.push(slot);
+        }
+        spec.target_prefill.sort((a, b) => a - b);
+        refreshCookieEditorUI();
+        drawTabletop2D();
+        pushCustomScene(false);
+      };
+      grid.appendChild(cell);
+    }
+  }
+}
+
+function refreshCookieEditorUI() {
+  const flavorClass = spec.cookie_color !== "auto" ? `c-${spec.cookie_color}` : "";
+  let srcCount = 0;
+  for (let ci = 0; ci < 4; ci++) {
+    const hdr = document.getElementById(`colHdr_${ci}`);
+    const ln = spec.lean_cols[ci] || 0;
+    hdr.className = "col-hdr-btn" + (ln > 0 ? " lean-pos" : ln < 0 ? " lean-neg" : "");
+    hdr.textContent = ln > 0 ? `C${ci+1} ↗` : ln < 0 ? `C${ci+1} ↙` : `C${ci+1}`;
+    for (let ri = 0; ri < 20; ri++) {
+      const cell = document.getElementById(`ck_${ci}_${ri}`);
+      const on = Boolean(spec.source_mask[ci][ri]);
+      if (on) srcCount++;
+      const tilt = spec.tilted_slots[`${ci},${ri}`];
+      cell.className = "ck-cell" + (on ? ` on ${flavorClass}` : "") + (tilt ? ` tilt-${tilt}` : "");
+    }
+  }
+  const pfSet = new Set(spec.target_prefill || []);
+  document.querySelectorAll(".pf-cell").forEach((el) => {
+    const slot = parseInt(el.id.replace("pf_", ""), 10);
+    el.classList.toggle("on", pfSet.has(slot));
+  });
+  document.getElementById("invCountLabel").textContent = `${srcCount} src · ${pfSet.size} pre`;
+}
+
+function applyCookiePattern(pat) {
+  spec.tilted_slots = {};
+  spec.lean_cols = [0, 0, 0, 0];
+  if (pat === "full") {
+    spec.source_mask = Array.from({length: 4}, () => Array(20).fill(1));
+  } else if (pat === "clear") {
+    spec.source_mask = Array.from({length: 4}, () => Array(20).fill(0));
+  } else if (pat === "missing_col") {
+    spec.source_mask = Array.from({length: 4}, (_, c) => Array(20).fill(c === 0 ? 0 : 1));
+  } else if (pat === "gaps") {
+    spec.source_mask = Array.from({length: 4}, () =>
+      Array.from({length: 20}, (_, r) => (r < 3 || (r >= 8 && r <= 10)) ? 0 : 1)
+    );
+  } else if (pat === "sparse") {
+    const targetN = (spec.mode === "2x10" || spec.mode === "2x10-sparse" || spec.mode === "two-boxes-20") ? 20 : 10;
+    const counts = targetN === 20 ? [2, 4, 6, 8] : [1, 2, 3, 4];
+    spec.source_mask = counts.map((cnt) => {
+      const arr = Array(20).fill(0);
+      const start = Math.floor(Math.random() * (21 - cnt));
+      for (let i = start; i < start + cnt; i++) arr[i] = 1;
+      return arr;
+    });
+  }
+  refreshCookieEditorUI();
+  drawTabletop2D();
+  pushCustomScene(false);
+}
+
+function clearPrefill() {
+  spec.target_prefill = [];
+  refreshCookieEditorUI();
+  drawTabletop2D();
+  pushCustomScene(false);
+}
+
+// ------------------------------------------------------------------
+// Sync UI Controls <-> Spec & Telemetry Rendering
+// ------------------------------------------------------------------
+function syncDesignerControlsFromSpec(redrawCanvas = true) {
+  document.querySelectorAll("#modeSeg button").forEach(b => b.classList.toggle("active", b.dataset.mode === spec.mode));
+  document.querySelectorAll("#layoutSeg button").forEach(b => b.classList.toggle("active", b.dataset.layout === spec.source_layout));
+  document.querySelectorAll("#colorSwatches .swatch").forEach(s => s.classList.toggle("active", s.dataset.color === spec.cookie_color));
+  document.getElementById("yawSlider").value = Math.round(spec.target_yaw_deg);
+  document.getElementById("yawVal").textContent = Number(spec.target_yaw_deg).toFixed(1) + "°";
+  document.getElementById("customProfileSel").value = spec.profile || "basic";
+  buildPrefillGrid();
+  refreshCookieEditorUI();
+  if (redrawCanvas) drawTabletop2D();
+}
+
+function initPhaseStrip() {
+  const el = document.getElementById("phaseStrip");
+  el.innerHTML = "";
+  PHASE_NAMES.forEach((name, idx) => {
+    const d = document.createElement("span");
+    d.className = "ph-pill";
+    d.id = `ph_${idx}`;
+    d.textContent = name;
+    el.appendChild(d);
+  });
+}
+
+function renderAllUI(st) {
+  if (st.hd_jpg) document.getElementById("hdViewport").src = "data:image/jpeg;base64," + st.hd_jpg;
+  if (st.front_jpg) document.getElementById("frontPip").src = "data:image/jpeg;base64," + st.front_jpg;
+  if (st.left_jpg) document.getElementById("leftPip").src = "data:image/jpeg;base64," + st.left_jpg;
+
+  // Target totals & hold counter
+  const targetCounts = (Array.isArray(st.target_counts) && st.target_counts.length) ? st.target_counts : [st.score];
+  const totalInTarget = targetCounts.reduce((a, b) => a + b, 0);
+  const targetCap = st.target_capacity || st.required || 10;
+  const stableSteps = Number(st.stable_steps || 0);
+  const stableReq = Number(st.stable_required || 5);
+
+  // Status pill
+  const sp = document.getElementById("statusPill");
+  sp.className = `pill status-${st.status}`;
+  sp.textContent = st.status === "success" ? `✓ SUCCESS ${totalInTarget}/${targetCap}` : st.status.toUpperCase();
+
+  // CPU / Thermal pill
+  const cp = document.getElementById("cpuPill");
+  const isActive = st.status === "running";
+  cp.textContent = isActive
+    ? `CPU ${st.cpu_total_pct.toFixed(1)}% · ${st.fps.toFixed(1)} FPS`
+    : `CPU 0.0% · IDLE (COOL)`;
+  cp.style.color = isActive ? (st.cpu_total_pct < 18 ? "#38bdf8" : "#fbbf24") : "#10b981";
+
+  // Policy mode buttons
+  document.getElementById("polFreedrag").classList.toggle("active", st.policy_mode === "freedrag");
+  document.getElementById("polFrozen").classList.toggle("active", st.policy_mode === "frozen");
+  document.getElementById("strictCamChk").checked = Boolean(st.strict_3cam);
+  if (typeof st.fast_view === "boolean") {
+    document.getElementById("fastViewChk").checked = st.fast_view;
+  }
+  document.querySelectorAll("#speedSeg button").forEach(b => b.classList.toggle("active", b.dataset.speed === st.speed_mode));
+  const hwSpd = Number(st.hw_speed || 1);
+  document.querySelectorAll("#hwSpeedSeg button").forEach(b => {
+    b.classList.toggle("active", Math.round(Number(b.dataset.hw)) === Math.round(hwSpd));
+    b.disabled = (st.policy_mode === "frozen" && Number(b.dataset.hw) > 1);
+  });
+  const tb = document.getElementById("vpTurboBadge");
+  if (hwSpd > 1.05) {
+    tb.className = "vp-turbo-badge show" + (hwSpd >= 2.5 ? " tier3" : "");
+    const eefV = Number(st.eef_speed_m_s || 0).toFixed(2);
+    tb.textContent = `${hwSpd >= 2.5 ? "🚀 INDUSTRIAL" : "⚡ TURBO"} ARM ${hwSpd.toFixed(0)}× (${hwSpd.toFixed(0)} rad/s) · EEF ${eefV} m/s · Cookie Physics 100% Official`;
+  } else {
+    tb.className = "vp-turbo-badge";
+  }
+
+  // Start / Pause button
+  const sb = document.getElementById("startBtn");
+  if (st.status === "running") {
+    sb.textContent = "⏸ Pause";
+    sb.className = "btn warn";
+  } else {
+    sb.textContent = st.status === "paused" ? "▶ Resume" : "▶ Start Inference";
+    sb.className = "btn primary";
+  }
+
+  // Recording UI
+  const rb = document.getElementById("recBtn");
+  rb.className = st.recording ? "btn sm danger" : "btn sm";
+  rb.textContent = st.recording ? `⏹ Stop (${st.recorded_frames}f)` : "⏺ Rec MP4";
+  const dl = document.getElementById("dlLink");
+  if (st.last_video && !st.recording) {
+    dl.href = `/recordings/${encodeURIComponent(st.last_video)}`;
+    dl.style.display = "inline-flex";
+  } else if (st.recording) {
+    dl.style.display = "none";
+  }
+
+  // Overlap & Reachability banners
+  const ob = document.getElementById("overlapBanner");
+  if (st.overlap_warning) {
+    ob.textContent = "⚠ Overlap detected: " + st.overlap_warning;
+    ob.classList.add("show");
+  } else {
+    ob.classList.remove("show");
+  }
+  const rbWrap = document.getElementById("reachBanner");
+  if (st.reachability_warning) {
+    document.getElementById("reachText").textContent = "⚠ " + st.reachability_warning;
+    rbWrap.classList.add("show");
+  } else {
+    rbWrap.classList.remove("show");
+  }
+
+  // Phase strip
+  const pol = st.policy || {};
+  PHASE_NAMES.forEach((_, idx) => {
+    const el = document.getElementById(`ph_${idx}`);
+    el.className = "ph-pill";
+    if (idx === pol.phase_idx) {
+      el.classList.add(idx === 13 ? "recover" : idx === 14 ? "done" : "active");
+    }
+  });
+
+  // Viewport HUD chip
+  const latStr = pol.last_ms < 0.5 ? `${(pol.last_ms * 1000).toFixed(0)} μs` : `${pol.last_ms.toFixed(2)} ms`;
+  document.getElementById("vpFpsChip").textContent =
+    `${st.fps.toFixed(1)} FPS · Policy ${latStr} [${pol.in_tier1 ? "Tier-1" : "Vision"}]`;
+  document.getElementById("stepClockLabel").textContent = `Step ${st.step} / ${st.max_steps} · t = ${st.sim_time.toFixed(2)}s`;
+
+  // Metrics cards
+  const scoreEl = document.getElementById("scoreBig");
+  scoreEl.textContent = `${totalInTarget} / ${targetCap}`;
+  scoreEl.style.color = st.status === "success" ? "var(--emerald)" :
+    st.status === "failed" ? "var(--rose)" : "var(--cyan)";
+  const pct = Math.min(100, (totalInTarget / Math.max(1, targetCap)) * 100);
+  document.getElementById("scoreBar").style.width = `${pct}%`;
+  const splitLabel = targetCounts.length > 1
+    ? `Boxes ${targetCounts.join(" + ")}`
+    : (Array.isArray(st.target_columns) ? `Columns ${st.target_columns.join(" + ")}` : `Box ${totalInTarget}`);
+  document.getElementById("scoreSub").textContent = `${splitLabel} · Stable ${stableSteps}/${stableReq}`;
+  document.getElementById("transferSub").textContent =
+    `New ${st.score}/${st.required} · Source ${st.in_source} · Outside ${st.outside}`;
+
+  document.getElementById("polBig").textContent = latStr;
+  document.getElementById("polSub").textContent =
+    `Avg: ${(pol.avg_ms || 0).toFixed(3)} ms · Total: ${(pol.total_policy_ms || 0).toFixed(0)} ms · ${pol.tier || ""}`;
+
+  const fIn = st.forces ? st.forces.l_inner : 0;
+  const fOut = st.forces ? st.forces.l_outer : 0;
+  const fMax = Math.max(fIn, fOut);
+  const gOpen = st.grippers ? Math.round(st.grippers.left * 100) : 100;
+  document.getElementById("forceBig").textContent = `${fMax.toFixed(2)} N`;
+  document.getElementById("forceBar").style.width = `${Math.min(100, (fMax / 4.0) * 100)}%`;
+  document.getElementById("forceSub").textContent = `In: ${fIn.toFixed(2)}N · Out: ${fOut.toFixed(2)}N · Open: ${gOpen}%`;
+
+  const visBig = document.getElementById("visBig");
+  const visSub = document.getElementById("visSub");
+  if (pol.targets_detected && pol.targets_detected.length > 0) {
+    const t0 = pol.targets_detected[0];
+    visBig.textContent = `${pol.calibration_locked ? "Cal ✓" : "Cal ○"} · ${pol.targets_detected.length} Box${pol.targets_detected.length > 1 ? "es" : ""}`;
+    visBig.style.color = "#34d399";
+    visSub.textContent = `T1:(${(t0.x*1000).toFixed(0)},${(t0.y*1000).toFixed(0)})mm ${t0.yaw_deg}° (${t0.rows}r)`;
+  } else {
+    visBig.textContent = pol.calibration_locked ? "Cal Locked ✓" : "Ready (RGB)";
+    visBig.style.color = "#a78bfa";
+    visSub.textContent = "Zero simulator ground truth";
+  }
+
+  // Victory banner
+  const vb = document.getElementById("victoryBanner");
+  if (st.status === "success") {
+    const hwTag = hwSpd > 1.05 ? ` · Arm ${hwSpd.toFixed(0)}× Turbo` : " · Official 1× Spec";
+    document.getElementById("victoryTitle").textContent = `✓ TASK COMPLETE · ${totalInTarget}/${targetCap} Cookies Settled${hwTag}`;
+    document.getElementById("victorySub").textContent =
+      `Steps: ${st.step} · Sim: ${st.sim_time.toFixed(1)}s · Total V27 Policy CPU: ${(pol.total_policy_ms || 0).toFixed(0)} ms (${(pol.avg_ms || 0).toFixed(3)} ms/step)`;
+    vb.classList.add("show");
+  } else {
+    vb.classList.remove("show");
+  }
+
+  drawTabletop2D();
+}
+
+// Wire control buttons
+document.querySelectorAll("#modeSeg button").forEach((b) => {
+  b.onclick = () => {
+    spec.mode = b.dataset.mode;
+    if (spec.mode === "two-boxes" || spec.mode === "two-boxes-20") {
+      spec.target_x = 0.095; spec.target_y = 0.140; spec.target_yaw_deg = 0;
+      spec.spare_x = 0.070; spec.spare_y = 0.045; spec.spare_yaw_deg = 0;
+      spec.target_prefill = [];
+    } else {
+      const slots = spec.mode.startsWith("2x10") ? 20 : 10;
+      spec.target_prefill = spec.target_prefill.filter(s => s < slots).slice(0, slots - 1);
+    }
+    syncDesignerControlsFromSpec();
+    pushCustomScene(false);
+  };
+});
+
+document.querySelectorAll("#layoutSeg button").forEach((b) => {
+  b.onclick = () => {
+    spec.source_layout = b.dataset.layout;
+    syncDesignerControlsFromSpec();
+    pushCustomScene(false);
+  };
+});
+
+document.querySelectorAll("#colorSwatches .swatch").forEach((s) => {
+  s.onclick = () => {
+    spec.cookie_color = s.dataset.color;
+    syncDesignerControlsFromSpec();
+    pushCustomScene(false);
+  };
+});
+
+document.querySelectorAll("#brushSeg button").forEach((b) => {
+  b.onclick = () => {
+    brushMode = b.dataset.brush;
+    document.querySelectorAll("#brushSeg button").forEach(x => x.classList.toggle("active", x === b));
+  };
+});
+
+document.querySelectorAll("#speedSeg button").forEach((b) => {
+  b.onclick = () => {
+    sendCmd({ type: "set_speed", speed: b.dataset.speed });
+  };
+});
+
+document.querySelectorAll("#hwSpeedSeg button").forEach((b) => {
+  b.onclick = () => {
+    const hw = parseFloat(b.dataset.hw);
+    sendCmd({ type: "set_options", hw_speed: hw });
+    if (hw > 1) {
+      showToast(`⚡ Arm Hardware Speed ${hw}× (${hw}.0 rad/s) · Cookie physics 100% official`);
+    } else {
+      showToast("Official Robot Spec 1× (1.0 rad/s)");
+    }
+  };
+});
+
+document.getElementById("yawSlider").addEventListener("input", (e) => {
+  spec.target_yaw_deg = parseFloat(e.target.value);
+  document.getElementById("yawVal").textContent = spec.target_yaw_deg.toFixed(1) + "°";
+  drawTabletop2D();
+  pushCustomScene(true);
+});
+document.getElementById("yawSlider").addEventListener("change", () => pushCustomScene(false));
+
+// Keyboard shortcut: Space to Start/Pause
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && !["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+    e.preventDefault();
+    toggleRun();
+  }
+});
+
+// Boot
+initPhaseStrip();
+buildCookieEditor();
+syncDesignerControlsFromSpec();
+loadPresetsList();
+connectWS();
+</script>
+</body>
+</html>
