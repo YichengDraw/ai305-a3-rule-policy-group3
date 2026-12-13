@@ -5,18 +5,31 @@
 
 ---
 
-## Interactive dual-arm demo
+## 双臂交互演示 · mac158
 
-With the course simulator and policy dependencies installed, run the [demo](demo/) from the repository root.
+先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，再从仓库根目录启动。首次需要联网下载 Python 3.12、课程仿真器与推理依赖。启动器使用仓库内的 `.venv_demo`，在本机 CPU 推理，浏览器连接本机随机端口。无需课程服务器或 API 密钥。
+
+| 平台 | 启动方式 |
+|---|---|
+| macOS | 双击 [本机启动.command](本机启动.command)，或在终端执行 `bash 本机启动.command`。Apple Silicon 安装 Xcode 命令行工具后会自动编译可选加速模块。 |
+| Windows 64 位 | 双击 [Start-Windows.cmd](Start-Windows.cmd)。首次使用可在 PowerShell 执行 `winget install --id astral-sh.uv -e` 安装 uv，重新打开终端。 |
+| 通用命令 | `uv run --no-project --python 3.12 python studio.py` |
+
+浏览器打开后，确认左上角为 **mac158**。默认场景 **Berry · fallen cookies · 3×** 有 4 块预放，点 **Start** 开始。可拖动盒子、修改摆放和颜色，按空格暂停。在 **More options → Layout & edits → Save run** 保存当前局。保持终端打开，按 Ctrl+C 结束。
+
+### 本机自检与复现
 
 ```bash
-python -m pip install aiohttp opencv-python-headless
-MUJOCO_GL=osmesa A3_NN_DEVICE=cpu bash demo/launch_demo.sh
+uv run --no-project --python 3.12 python studio.py --check
 ```
 
-The command above uses Linux with OSMesa installed. Open [the local studio](http://127.0.0.1:8785/), load one of the [20 examples](cases.json), and select **Start Inference**. Try U10 for a three-batch transfer or R1 for a 62° target tray. Pause or finish a run to replay it.
+自检从独立端口核对版本、预设、网页资源和 WebSocket，并实际执行一步。出现 `Step passed 1 mac158` 即通过。加 `--install` 可重新检查依赖。无浏览器自动打开时，复制终端中的本机网址。已有本地环境请勿随项目上传。Windows 完成依赖解析，仍需实机验证图形驱动及交互。
 
-The interactive controller passed 48/48 targeted checks after the last two grasp changes. The prior snapshot passed 274/274 regression cases, including previously tuned layouts. The official benchmark results below cover the separate course policies.
+复跑保存的观察记录时，在 macOS 用 `.venv_demo/bin/python -m demo.reproduce evaluation/berry/run.json --finish`，Windows PowerShell 用 `.\.venv_demo\Scripts\python.exe -X utf8 -m demo.reproduce evaluation/berry/run.json --finish`。不同设备和渲染后端可能产生不同抓取轨迹。
+
+[平躺残局实测](evaluation/Studio_mac158.md) · [夹爪开度交互图](evaluation/Berry_grip.html) · [Berry 终局截图](evaluation/berry/final.png) · [完整轨迹数据](evaluation/berry/timeline.json)
+
+参考 Mac 的 Berry 复测在 1,903 步达到 10/10 并稳定 5 步。整盘倒伏和遮挡仍有失败。课程评测使用独立的 [V27 助教包](submit/AI305_A3_v27_Eval.zip)，[种子 283190 的单机 EGL 逐局记录](evaluation/V27_283190_EGL_pro5000.csv) 为 140/140，含 Bonus 20/20。下方历史评测对应各自的策略版本。
 
 ---
 

@@ -1,0 +1,1839 @@
+{
+ "format": "studio-custom-run-v1",
+ "initial": {
+  "spec": {
+   "kind": "custom",
+   "preset_task": "2x5",
+   "mode": "2x5",
+   "source_layout": "wide",
+   "source_x": 0.1423,
+   "source_y": 0.3183,
+   "target_x": 0.0265,
+   "target_y": 0.0918,
+   "target_yaw_deg": -54.5,
+   "spare_x": 0.07,
+   "spare_y": 0.045,
+   "spare_yaw_deg": 0,
+   "source_mask": [
+    [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     1,
+     1
+    ],
+    [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   ],
+   "lean_cols": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "tilted_slots": {
+    "2,19": "mild",
+    "1,17": "mild",
+    "2,14": "mild",
+    "2,13": "mild",
+    "0,13": "mild",
+    "3,9": "mild",
+    "3,10": "fallen",
+    "3,11": "mild",
+    "1,13": "mild",
+    "2,8": "mild",
+    "2,6": "mild",
+    "2,5": "mild"
+   },
+   "target_prefill": [
+    8,
+    5,
+    2,
+    0
+   ],
+   "profile": "basic",
+   "cookie_color": "berry",
+   "cookie_jitter": true,
+   "seed": 100001
+  },
+  "arm_speed": 3,
+  "spacing": true,
+  "controller": "freedrag",
+  "mujoco": "3.17.0",
+  "platform": "Darwin",
+  "engine": "Studio"
+ },
+ "events": [],
+ "attempts": [
+  {
+   "step": 32,
+   "phase": "preclose",
+   "eef": [
+    0.0666,
+    0.3249,
+    0.7851
+   ],
+   "opening": 1,
+   "counts": [
+    4
+   ],
+   "align": [
+    "seam",
+    316,
+    330.7
+   ],
+   "held": []
+  },
+  {
+   "step": 170,
+   "phase": "trial_lift",
+   "eef": [
+    0.0616,
+    0.3325,
+    0.7688
+   ],
+   "opening": 0.02,
+   "counts": [
+    4
+   ],
+   "align": [
+    "regrip",
+    330.7,
+    -1
+   ],
+   "held": [
+    11
+   ]
+  },
+  {
+   "step": 183,
+   "phase": "recover",
+   "eef": [
+    0.0614,
+    0.3324,
+    0.7707
+   ],
+   "opening": 0,
+   "counts": [
+    4
+   ],
+   "align": [
+    "regrip",
+    330.7,
+    -1
+   ],
+   "held": [
+    11
+   ]
+  },
+  {
+   "step": 219,
+   "phase": "descend",
+   "eef": [
+    0.2236,
+    0.2752,
+    0.7873
+   ],
+   "opening": 1,
+   "counts": [
+    4
+   ],
+   "align": [
+    "skip",
+    4.63,
+    94.2
+   ],
+   "held": []
+  },
+  {
+   "step": 220,
+   "phase": "recover",
+   "eef": [
+    0.2248,
+    0.2754,
+    0.7885
+   ],
+   "opening": 0.85,
+   "counts": [
+    4
+   ],
+   "align": [
+    "skip",
+    4.63,
+    94.2
+   ],
+   "held": []
+  },
+  {
+   "step": 252,
+   "phase": "preclose",
+   "eef": [
+    0.1229,
+    0.3052,
+    0.7859
+   ],
+   "opening": 1,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 260,
+   "phase": "descend",
+   "eef": [
+    0.1254,
+    0.3054,
+    0.7873
+   ],
+   "opening": 0.02,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 287,
+   "phase": "trial_lift",
+   "eef": [
+    0.123,
+    0.3052,
+    0.7643
+   ],
+   "opening": 0.01,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": [
+    28
+   ]
+  },
+  {
+   "step": 299,
+   "phase": "transport",
+   "eef": [
+    0.1244,
+    0.3044,
+    0.8514
+   ],
+   "opening": 0.01,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": [
+    28
+   ]
+  },
+  {
+   "step": 334,
+   "phase": "open",
+   "eef": [
+    0.0261,
+    0.0542,
+    0.7663
+   ],
+   "opening": 0.01,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": [
+    28
+   ]
+  },
+  {
+   "step": 352,
+   "phase": "verify",
+   "eef": [
+    0.0289,
+    0.0531,
+    0.852
+   ],
+   "opening": 0.33,
+   "counts": [
+    5
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 369,
+   "phase": "recover",
+   "eef": [
+    0.0236,
+    0.0529,
+    0.8604
+   ],
+   "opening": 1,
+   "counts": [
+    5
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 398,
+   "phase": "descend",
+   "eef": [
+    0.1232,
+    0.3409,
+    0.7861
+   ],
+   "opening": 1,
+   "counts": [
+    5
+   ],
+   "align": [
+    "skip",
+    -0.85,
+    94.4
+   ],
+   "held": []
+  },
+  {
+   "step": 399,
+   "phase": "recover",
+   "eef": [
+    0.1246,
+    0.3408,
+    0.7863
+   ],
+   "opening": 0.85,
+   "counts": [
+    5
+   ],
+   "align": [
+    "skip",
+    -0.85,
+    94.4
+   ],
+   "held": []
+  },
+  {
+   "step": 426,
+   "phase": "preclose",
+   "eef": [
+    0.0678,
+    0.2351,
+    0.7859
+   ],
+   "opening": 1,
+   "counts": [
+    5
+   ],
+   "align": [
+    0,
+    61.4,
+    234.6,
+    6.2
+   ],
+   "held": []
+  },
+  {
+   "step": 441,
+   "phase": "descend",
+   "eef": [
+    0.0627,
+    0.2345,
+    0.7877
+   ],
+   "opening": 0.09,
+   "counts": [
+    5
+   ],
+   "align": [
+    0,
+    61.4,
+    234.6,
+    6.2
+   ],
+   "held": []
+  },
+  {
+   "step": 474,
+   "phase": "trial_lift",
+   "eef": [
+    0.0616,
+    0.2347,
+    0.7638
+   ],
+   "opening": 0.01,
+   "counts": [
+    5
+   ],
+   "align": [
+    0,
+    61.4,
+    234.6,
+    6.2
+   ],
+   "held": [
+    0
+   ]
+  },
+  {
+   "step": 489,
+   "phase": "transport",
+   "eef": [
+    0.0597,
+    0.2339,
+    0.8505
+   ],
+   "opening": 0.01,
+   "counts": [
+    5
+   ],
+   "align": [
+    0,
+    61.4,
+    234.6,
+    6.2
+   ],
+   "held": [
+    0
+   ]
+  },
+  {
+   "step": 516,
+   "phase": "open",
+   "eef": [
+    0.0605,
+    0.0833,
+    0.7663
+   ],
+   "opening": 0.01,
+   "counts": [
+    5
+   ],
+   "align": [
+    0,
+    61.4,
+    234.6,
+    6.2
+   ],
+   "held": [
+    0
+   ]
+  },
+  {
+   "step": 534,
+   "phase": "verify",
+   "eef": [
+    0.0633,
+    0.0826,
+    0.8516
+   ],
+   "opening": 0.33,
+   "counts": [
+    6
+   ],
+   "align": [
+    0,
+    61.4,
+    234.6,
+    6.2
+   ],
+   "held": []
+  },
+  {
+   "step": 565,
+   "phase": "descend",
+   "eef": [
+    0.1789,
+    0.3323,
+    0.7865
+   ],
+   "opening": 1,
+   "counts": [
+    6
+   ],
+   "align": [
+    "skip",
+    15.68,
+    37.9
+   ],
+   "held": []
+  },
+  {
+   "step": 566,
+   "phase": "recover",
+   "eef": [
+    0.1803,
+    0.3329,
+    0.7871
+   ],
+   "opening": 0.85,
+   "counts": [
+    6
+   ],
+   "align": [
+    "skip",
+    15.68,
+    37.9
+   ],
+   "held": []
+  },
+  {
+   "step": 596,
+   "phase": "preclose",
+   "eef": [
+    0.1787,
+    0.3712,
+    0.7865
+   ],
+   "opening": 1,
+   "counts": [
+    6
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 604,
+   "phase": "descend",
+   "eef": [
+    0.181,
+    0.3725,
+    0.7891
+   ],
+   "opening": 0.13,
+   "counts": [
+    6
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 628,
+   "phase": "trial_lift",
+   "eef": [
+    0.1789,
+    0.3718,
+    0.7692
+   ],
+   "opening": 0.07,
+   "counts": [
+    6
+   ],
+   "align": null,
+   "held": [
+    55,
+    58
+   ]
+  },
+  {
+   "step": 642,
+   "phase": "recover",
+   "eef": [
+    0.1783,
+    0.3712,
+    0.7713
+   ],
+   "opening": 0.06,
+   "counts": [
+    6
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 680,
+   "phase": "descend",
+   "eef": [
+    0.2258,
+    0.2878,
+    0.7903
+   ],
+   "opening": 1,
+   "counts": [
+    6
+   ],
+   "align": [
+    "skip",
+    -8.03,
+    94.8
+   ],
+   "held": []
+  },
+  {
+   "step": 681,
+   "phase": "recover",
+   "eef": [
+    0.2259,
+    0.2875,
+    0.7905
+   ],
+   "opening": 0.85,
+   "counts": [
+    6
+   ],
+   "align": [
+    "skip",
+    -8.03,
+    94.8
+   ],
+   "held": []
+  },
+  {
+   "step": 712,
+   "phase": "preclose",
+   "eef": [
+    0.1799,
+    0.3582,
+    0.7894
+   ],
+   "opening": 1,
+   "counts": [
+    6
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -0.7,
+    34,
+    0.92
+   ],
+   "held": []
+  },
+  {
+   "step": 755,
+   "phase": "trial_lift",
+   "eef": [
+    0.1711,
+    0.3563,
+    0.7712
+   ],
+   "opening": 0.01,
+   "counts": [
+    6
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -0.7,
+    34,
+    0.92
+   ],
+   "held": [
+    54,
+    55
+   ]
+  },
+  {
+   "step": 778,
+   "phase": "transport",
+   "eef": [
+    0.168,
+    0.3556,
+    0.8517
+   ],
+   "opening": 0.01,
+   "counts": [
+    6
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -0.7,
+    34,
+    0.92
+   ],
+   "held": [
+    55
+   ]
+  },
+  {
+   "step": 814,
+   "phase": "open",
+   "eef": [
+    0.0127,
+    0.1131,
+    0.7942
+   ],
+   "opening": 0.01,
+   "counts": [
+    6
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -0.7,
+    34,
+    0.92
+   ],
+   "held": [
+    55
+   ]
+  },
+  {
+   "step": 827,
+   "phase": "verify",
+   "eef": [
+    0.0157,
+    0.112,
+    0.8585
+   ],
+   "opening": 0.33,
+   "counts": [
+    7
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -0.7,
+    34,
+    0.92
+   ],
+   "held": []
+  },
+  {
+   "step": 842,
+   "phase": "recover",
+   "eef": [
+    0.0102,
+    0.1119,
+    0.8673
+   ],
+   "opening": 1,
+   "counts": [
+    7
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -0.7,
+    34,
+    0.92
+   ],
+   "held": []
+  },
+  {
+   "step": 873,
+   "phase": "descend",
+   "eef": [
+    0.2245,
+    0.3232,
+    0.7875
+   ],
+   "opening": 1,
+   "counts": [
+    7
+   ],
+   "align": [
+    "skip",
+    16.73,
+    83.4
+   ],
+   "held": []
+  },
+  {
+   "step": 874,
+   "phase": "recover",
+   "eef": [
+    0.2258,
+    0.3237,
+    0.7888
+   ],
+   "opening": 0.85,
+   "counts": [
+    7
+   ],
+   "align": [
+    "skip",
+    16.73,
+    83.4
+   ],
+   "held": []
+  },
+  {
+   "step": 903,
+   "phase": "preclose",
+   "eef": [
+    0.1783,
+    0.3231,
+    0.786
+   ],
+   "opening": 1,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 911,
+   "phase": "descend",
+   "eef": [
+    0.1809,
+    0.3234,
+    0.7883
+   ],
+   "opening": 0.02,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 994,
+   "phase": "recover",
+   "eef": [
+    0.1806,
+    0.3227,
+    0.7666
+   ],
+   "opening": 0.01,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": [
+    53
+   ]
+  },
+  {
+   "step": 1023,
+   "phase": "preclose",
+   "eef": [
+    0.1226,
+    0.3585,
+    0.7858
+   ],
+   "opening": 1,
+   "counts": [
+    7
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    1.9,
+    68.6,
+    0.95
+   ],
+   "held": []
+  },
+  {
+   "step": 1129,
+   "phase": "recover",
+   "eef": [
+    0.119,
+    0.3571,
+    0.7666
+   ],
+   "opening": 0,
+   "counts": [
+    7
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    1.9,
+    68.6,
+    0.95
+   ],
+   "held": []
+  },
+  {
+   "step": 1160,
+   "phase": "preclose",
+   "eef": [
+    0.1247,
+    0.3664,
+    0.7891
+   ],
+   "opening": 1,
+   "counts": [
+    7
+   ],
+   "align": [
+    "guide",
+    69.1,
+    385.13,
+    8.5
+   ],
+   "held": []
+  },
+  {
+   "step": 1273,
+   "phase": "trial_lift",
+   "eef": [
+    0.1186,
+    0.373,
+    0.7711
+   ],
+   "opening": 0.03,
+   "counts": [
+    7
+   ],
+   "align": [
+    "guide",
+    69.1,
+    385.13,
+    8.5
+   ],
+   "held": [
+    37
+   ]
+  },
+  {
+   "step": 1288,
+   "phase": "transport",
+   "eef": [
+    0.1202,
+    0.3731,
+    0.8563
+   ],
+   "opening": 0.01,
+   "counts": [
+    7
+   ],
+   "align": [
+    "guide",
+    69.1,
+    385.13,
+    8.5
+   ],
+   "held": [
+    37
+   ]
+  },
+  {
+   "step": 1326,
+   "phase": "open",
+   "eef": [
+    0.0349,
+    0.0625,
+    0.7734
+   ],
+   "opening": 0.01,
+   "counts": [
+    7
+   ],
+   "align": [
+    "guide",
+    69.1,
+    385.13,
+    8.5
+   ],
+   "held": [
+    37
+   ]
+  },
+  {
+   "step": 1344,
+   "phase": "verify",
+   "eef": [
+    0.0374,
+    0.0614,
+    0.859
+   ],
+   "opening": 0.33,
+   "counts": [
+    8
+   ],
+   "align": [
+    "guide",
+    69.1,
+    385.13,
+    8.5
+   ],
+   "held": []
+  },
+  {
+   "step": 1359,
+   "phase": "recover",
+   "eef": [
+    0.0324,
+    0.0613,
+    0.8675
+   ],
+   "opening": 1,
+   "counts": [
+    8
+   ],
+   "align": [
+    "guide",
+    69.1,
+    385.13,
+    8.5
+   ],
+   "held": []
+  },
+  {
+   "step": 1390,
+   "phase": "descend",
+   "eef": [
+    0.2331,
+    0.2803,
+    0.7908
+   ],
+   "opening": 1,
+   "counts": [
+    8
+   ],
+   "align": [
+    "skip",
+    0.63,
+    94.8
+   ],
+   "held": []
+  },
+  {
+   "step": 1391,
+   "phase": "recover",
+   "eef": [
+    0.2329,
+    0.28,
+    0.7908
+   ],
+   "opening": 0.85,
+   "counts": [
+    8
+   ],
+   "align": [
+    "skip",
+    0.63,
+    94.8
+   ],
+   "held": []
+  },
+  {
+   "step": 1419,
+   "phase": "descend",
+   "eef": [
+    0.2328,
+    0.3319,
+    0.7887
+   ],
+   "opening": 1,
+   "counts": [
+    8
+   ],
+   "align": [
+    "skip",
+    7.39,
+    78.9
+   ],
+   "held": []
+  },
+  {
+   "step": 1420,
+   "phase": "recover",
+   "eef": [
+    0.234,
+    0.3318,
+    0.79
+   ],
+   "opening": 0.85,
+   "counts": [
+    8
+   ],
+   "align": [
+    "skip",
+    7.39,
+    78.9
+   ],
+   "held": []
+  },
+  {
+   "step": 1453,
+   "phase": "preclose",
+   "eef": [
+    0.1231,
+    0.3317,
+    0.786
+   ],
+   "opening": 1,
+   "counts": [
+    8
+   ],
+   "align": [
+    "seam",
+    337.3,
+    352.6
+   ],
+   "held": []
+  },
+  {
+   "step": 1589,
+   "phase": "trial_lift",
+   "eef": [
+    0.1057,
+    0.3521,
+    0.7697
+   ],
+   "opening": 0.03,
+   "counts": [
+    8
+   ],
+   "align": [
+    "regrip",
+    352.6,
+    -1
+   ],
+   "held": [
+    33
+   ]
+  },
+  {
+   "step": 1607,
+   "phase": "transport",
+   "eef": [
+    0.1057,
+    0.3534,
+    0.8536
+   ],
+   "opening": 0.01,
+   "counts": [
+    8
+   ],
+   "align": [
+    "regrip",
+    352.6,
+    -1
+   ],
+   "held": [
+    33
+   ]
+  },
+  {
+   "step": 1641,
+   "phase": "open",
+   "eef": [
+    0.0454,
+    0.0854,
+    0.7934
+   ],
+   "opening": 0.01,
+   "counts": [
+    8
+   ],
+   "align": [
+    "regrip",
+    352.6,
+    -1
+   ],
+   "held": [
+    33
+   ]
+  },
+  {
+   "step": 1654,
+   "phase": "verify",
+   "eef": [
+    0.0484,
+    0.0843,
+    0.8585
+   ],
+   "opening": 0.33,
+   "counts": [
+    9
+   ],
+   "align": [
+    "regrip",
+    352.6,
+    -1
+   ],
+   "held": []
+  },
+  {
+   "step": 1687,
+   "phase": "descend",
+   "eef": [
+    0.2311,
+    0.3063,
+    0.7875
+   ],
+   "opening": 1,
+   "counts": [
+    9
+   ],
+   "align": [
+    "skip",
+    -6.27,
+    88.8
+   ],
+   "held": []
+  },
+  {
+   "step": 1688,
+   "phase": "recover",
+   "eef": [
+    0.2323,
+    0.3065,
+    0.7885
+   ],
+   "opening": 0.85,
+   "counts": [
+    9
+   ],
+   "align": [
+    "skip",
+    -6.27,
+    88.8
+   ],
+   "held": []
+  },
+  {
+   "step": 1711,
+   "phase": "descend",
+   "eef": [
+    0.2308,
+    0.2712,
+    0.787
+   ],
+   "opening": 1,
+   "counts": [
+    9
+   ],
+   "align": [
+    "skip",
+    8.99,
+    94.5
+   ],
+   "held": []
+  },
+  {
+   "step": 1712,
+   "phase": "recover",
+   "eef": [
+    0.2321,
+    0.2718,
+    0.7878
+   ],
+   "opening": 0.85,
+   "counts": [
+    9
+   ],
+   "align": [
+    "skip",
+    8.99,
+    94.5
+   ],
+   "held": []
+  },
+  {
+   "step": 1745,
+   "phase": "preclose",
+   "eef": [
+    0.1766,
+    0.3844,
+    0.7867
+   ],
+   "opening": 1,
+   "counts": [
+    9
+   ],
+   "align": [
+    "guide",
+    68.6,
+    398.34,
+    8.5
+   ],
+   "held": []
+  },
+  {
+   "step": 1765,
+   "phase": "recover",
+   "eef": [
+    0.1711,
+    0.4189,
+    0.7783
+   ],
+   "opening": 0.02,
+   "counts": [
+    9
+   ],
+   "align": [
+    "guide",
+    68.6,
+    398.34,
+    8.5
+   ],
+   "held": []
+  },
+  {
+   "step": 1795,
+   "phase": "preclose",
+   "eef": [
+    0.1756,
+    0.3496,
+    0.7871
+   ],
+   "opening": 1,
+   "counts": [
+    9
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -3.4,
+    55.3,
+    0.93
+   ],
+   "held": []
+  },
+  {
+   "step": 1845,
+   "phase": "trial_lift",
+   "eef": [
+    0.1701,
+    0.3447,
+    0.7695
+   ],
+   "opening": 0.02,
+   "counts": [
+    9
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -3.4,
+    55.3,
+    0.93
+   ],
+   "held": [
+    54
+   ]
+  },
+  {
+   "step": 1863,
+   "phase": "transport",
+   "eef": [
+    0.1685,
+    0.3427,
+    0.85
+   ],
+   "opening": 0.01,
+   "counts": [
+    9
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -3.4,
+    55.3,
+    0.93
+   ],
+   "held": [
+    54
+   ]
+  },
+  {
+   "step": 1897,
+   "phase": "open",
+   "eef": [
+    0.0198,
+    0.1181,
+    0.7947
+   ],
+   "opening": 0.01,
+   "counts": [
+    9
+   ],
+   "align": [
+    "slope",
+    1,
+    1,
+    -3.4,
+    55.3,
+    0.93
+   ],
+   "held": [
+    54
+   ]
+  }
+ ],
+ "grips": [
+  {
+   "step": 32,
+   "phase": "preclose",
+   "action": "Wide approach",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 57,
+   "phase": "preclose",
+   "action": "Lifting flat piece",
+   "gap_mm": 25
+  },
+  {
+   "step": 68,
+   "phase": "preclose",
+   "action": "Bracing on neighbor",
+   "gap_mm": 25
+  },
+  {
+   "step": 99,
+   "phase": "preclose",
+   "action": "Preparing to regrip",
+   "gap_mm": 31.7
+  },
+  {
+   "step": 130,
+   "phase": "preclose",
+   "action": "Regripping",
+   "gap_mm": 13
+  },
+  {
+   "step": 150,
+   "phase": "close",
+   "action": "Regripping",
+   "gap_mm": 12.3
+  },
+  {
+   "step": 170,
+   "phase": "trial_lift",
+   "action": "Regripping",
+   "gap_mm": 7
+  },
+  {
+   "step": 183,
+   "phase": "recover",
+   "action": "Replanning",
+   "gap_mm": 5.4
+  },
+  {
+   "step": 219,
+   "phase": "descend",
+   "action": "No clear grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 220,
+   "phase": "recover",
+   "action": "No clear grip",
+   "gap_mm": 77.4
+  },
+  {
+   "step": 252,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 260,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 7.2
+  },
+  {
+   "step": 280,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 7.8
+  },
+  {
+   "step": 287,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 6.3
+  },
+  {
+   "step": 398,
+   "phase": "descend",
+   "action": "No clear grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 399,
+   "phase": "recover",
+   "action": "No clear grip",
+   "gap_mm": 77.4
+  },
+  {
+   "step": 426,
+   "phase": "preclose",
+   "action": "Aligning to edge",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 441,
+   "phase": "descend",
+   "action": "Aligning to edge",
+   "gap_mm": 13.1
+  },
+  {
+   "step": 461,
+   "phase": "close",
+   "action": "Aligning to edge",
+   "gap_mm": 12.8
+  },
+  {
+   "step": 474,
+   "phase": "trial_lift",
+   "action": "Aligning to edge",
+   "gap_mm": 6.3
+  },
+  {
+   "step": 565,
+   "phase": "descend",
+   "action": "No clear grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 566,
+   "phase": "recover",
+   "action": "No clear grip",
+   "gap_mm": 77.4
+  },
+  {
+   "step": 596,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 604,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 16.7
+  },
+  {
+   "step": 615,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 16.5
+  },
+  {
+   "step": 628,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 11.3
+  },
+  {
+   "step": 680,
+   "phase": "descend",
+   "action": "No clear grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 681,
+   "phase": "recover",
+   "action": "No clear grip",
+   "gap_mm": 77.4
+  },
+  {
+   "step": 712,
+   "phase": "preclose",
+   "action": "Angled grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 741,
+   "phase": "close",
+   "action": "Angled grip",
+   "gap_mm": 9.9
+  },
+  {
+   "step": 755,
+   "phase": "trial_lift",
+   "action": "Angled grip",
+   "gap_mm": 6.5
+  },
+  {
+   "step": 842,
+   "phase": "recover",
+   "action": "Replanning",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 873,
+   "phase": "descend",
+   "action": "No clear grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 874,
+   "phase": "recover",
+   "action": "No clear grip",
+   "gap_mm": 77.4
+  },
+  {
+   "step": 903,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 911,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 7.2
+  },
+  {
+   "step": 931,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 7.5
+  },
+  {
+   "step": 1023,
+   "phase": "preclose",
+   "action": "Angled grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1054,
+   "phase": "close",
+   "action": "Angled grip",
+   "gap_mm": 13
+  },
+  {
+   "step": 1129,
+   "phase": "recover",
+   "action": "Replanning",
+   "gap_mm": 5.4
+  },
+  {
+   "step": 1160,
+   "phase": "preclose",
+   "action": "Tilting to grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1252,
+   "phase": "close",
+   "action": "Tilting to grip",
+   "gap_mm": 12.7
+  },
+  {
+   "step": 1273,
+   "phase": "trial_lift",
+   "action": "Tilting to grip",
+   "gap_mm": 7.8
+  },
+  {
+   "step": 1359,
+   "phase": "recover",
+   "action": "Replanning",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1390,
+   "phase": "descend",
+   "action": "No clear grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1391,
+   "phase": "recover",
+   "action": "No clear grip",
+   "gap_mm": 77.4
+  },
+  {
+   "step": 1419,
+   "phase": "descend",
+   "action": "No clear grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1420,
+   "phase": "recover",
+   "action": "No clear grip",
+   "gap_mm": 77.4
+  },
+  {
+   "step": 1453,
+   "phase": "preclose",
+   "action": "Wide approach",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1483,
+   "phase": "preclose",
+   "action": "Lifting flat piece",
+   "gap_mm": 25
+  },
+  {
+   "step": 1494,
+   "phase": "preclose",
+   "action": "Bracing on neighbor",
+   "gap_mm": 25
+  },
+  {
+   "step": 1523,
+   "phase": "preclose",
+   "action": "Preparing to regrip",
+   "gap_mm": 31.6
+  },
+  {
+   "step": 1554,
+   "phase": "preclose",
+   "action": "Regripping",
+   "gap_mm": 14
+  },
+  {
+   "step": 1567,
+   "phase": "close",
+   "action": "Regripping",
+   "gap_mm": 13.2
+  },
+  {
+   "step": 1589,
+   "phase": "trial_lift",
+   "action": "Regripping",
+   "gap_mm": 8.1
+  },
+  {
+   "step": 1687,
+   "phase": "descend",
+   "action": "No clear grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1688,
+   "phase": "recover",
+   "action": "No clear grip",
+   "gap_mm": 77.4
+  },
+  {
+   "step": 1711,
+   "phase": "descend",
+   "action": "No clear grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1712,
+   "phase": "recover",
+   "action": "No clear grip",
+   "gap_mm": 77.4
+  },
+  {
+   "step": 1745,
+   "phase": "preclose",
+   "action": "Tilting to grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1765,
+   "phase": "recover",
+   "action": "Replanning",
+   "gap_mm": 6.6
+  },
+  {
+   "step": 1795,
+   "phase": "preclose",
+   "action": "Angled grip",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 1827,
+   "phase": "close",
+   "action": "Angled grip",
+   "gap_mm": 13
+  },
+  {
+   "step": 1845,
+   "phase": "trial_lift",
+   "action": "Angled grip",
+   "gap_mm": 6.9
+  }
+ ],
+ "end": {
+  "step": 1903,
+  "status": "success",
+  "stable_steps": 5,
+  "counts": [
+   10
+  ],
+  "pending": false,
+  "next_run": false
+ },
+ "studio_revision": "mac158"
+}

@@ -1,0 +1,42 @@
+{
+ "mode": "archive",
+ "events": [],
+ "errors": [],
+ "revision": "mac158",
+ "changed_fields": [],
+ "wall": 95.175,
+ "identical": true,
+ "end": {
+  "step": 1903,
+  "status": "success",
+  "stable_steps": 5,
+  "counts": [
+   10
+  ],
+  "pending": false,
+  "next_run": false
+ },
+ "runs": 1,
+ "frames": 1903,
+ "fps": 19.99,
+ "hz": 19.99,
+ "actionCounts": {
+  "": 1050,
+  "Wide approach": 55,
+  "Lifting flat piece": 22,
+  "Bracing on neighbor": 60,
+  "Preparing to regrip": 62,
+  "Regripping": 100,
+  "Replanning": 34,
+  "No clear grip": 99,
+  "Aligning to edge": 57,
+  "Angled grip": 222,
+  "Tilting to grip": 142
+ },
+ "pace": {
+  "avg": 49.816,
+  "p50": 49.5,
+  "p95": 56.4,
+  "max": 357.1
+ }
+}

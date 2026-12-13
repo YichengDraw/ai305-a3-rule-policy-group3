@@ -1,0 +1,640 @@
+{
+  "berry": {
+    "baseline": {
+      "build": "mac128",
+      "terminal": {
+        "step": 5734,
+        "status": "failed",
+        "stable_steps": 0,
+        "counts": [
+          8
+        ],
+        "pending": false,
+        "next_run": false
+      },
+      "phase_entries": {
+        "preclose": 43,
+        "descend": 36,
+        "recover": 52,
+        "trial_lift": 12,
+        "transport": 4,
+        "open": 4,
+        "verify": 4
+      },
+      "nearby_narrow_repeats": [
+        {
+          "first": 1136,
+          "again": 1263,
+          "xy_mm": 1.0
+        },
+        {
+          "first": 2440,
+          "again": 2565,
+          "xy_mm": 1.26
+        },
+        {
+          "first": 2565,
+          "again": 2686,
+          "xy_mm": 0.22
+        },
+        {
+          "first": 4271,
+          "again": 4336,
+          "xy_mm": 0.91
+        }
+      ]
+    },
+    "current": {
+      "build": "mac158",
+      "terminal": {
+        "step": 1903,
+        "status": "success",
+        "stable_steps": 5,
+        "counts": [
+          10
+        ],
+        "pending": false,
+        "next_run": false
+      },
+      "phase_entries": {
+        "preclose": 11,
+        "trial_lift": 8,
+        "recover": 17,
+        "descend": 13,
+        "transport": 6,
+        "open": 6,
+        "verify": 5
+      },
+      "nearby_narrow_repeats": []
+    },
+    "same_input": true,
+    "timeline": [
+      {
+        "step": 335,
+        "phase": "open",
+        "method": "",
+        "mm": 8.6,
+        "count": 5
+      },
+      {
+        "step": 517,
+        "phase": "open",
+        "method": "",
+        "mm": 8.6,
+        "count": 6
+      },
+      {
+        "step": 816,
+        "phase": "open",
+        "method": "",
+        "mm": 7.8,
+        "count": 7
+      },
+      {
+        "step": 1337,
+        "phase": "retract",
+        "method": "",
+        "mm": 7.8,
+        "count": 8
+      },
+      {
+        "step": 1464,
+        "phase": "preclose",
+        "method": "Wide approach",
+        "mm": 27.8,
+        "count": 8
+      },
+      {
+        "step": 1478,
+        "phase": "preclose",
+        "method": "Wide approach",
+        "mm": 27.8,
+        "count": 8
+      },
+      {
+        "step": 1485,
+        "phase": "preclose",
+        "method": "Lifting flat piece",
+        "mm": 25,
+        "count": 8
+      },
+      {
+        "step": 1523,
+        "phase": "preclose",
+        "method": "Preparing to regrip",
+        "mm": 31.6,
+        "count": 8
+      },
+      {
+        "step": 1567,
+        "phase": "close",
+        "method": "Regripping",
+        "mm": 13.2,
+        "count": 8
+      },
+      {
+        "step": 1589,
+        "phase": "trial_lift",
+        "method": "Regripping",
+        "mm": 8.1,
+        "count": 8
+      },
+      {
+        "step": 1607,
+        "phase": "transport",
+        "method": "",
+        "mm": 6.3,
+        "count": 8
+      },
+      {
+        "step": 1643,
+        "phase": "open",
+        "method": "",
+        "mm": 7.8,
+        "count": 9
+      },
+      {
+        "step": 1899,
+        "phase": "open",
+        "method": "",
+        "mm": 7.8,
+        "count": 10
+      },
+      {
+        "step": 1903,
+        "phase": "open",
+        "method": "",
+        "mm": 7.7,
+        "count": 10
+      }
+    ],
+    "live": {
+      "mode": "archive",
+      "events": [],
+      "errors": [],
+      "revision": "mac158",
+      "changed_fields": [],
+      "wall": 95.175,
+      "identical": true,
+      "end": {
+        "step": 1903,
+        "status": "success",
+        "stable_steps": 5,
+        "counts": [
+          10
+        ],
+        "pending": false,
+        "next_run": false
+      },
+      "runs": 1,
+      "frames": 1903,
+      "fps": 19.99,
+      "hz": 19.99,
+      "actionCounts": {
+        "": 1050,
+        "Wide approach": 55,
+        "Lifting flat piece": 22,
+        "Bracing on neighbor": 60,
+        "Preparing to regrip": 62,
+        "Regripping": 100,
+        "Replanning": 34,
+        "No clear grip": 99,
+        "Aligning to edge": 57,
+        "Angled grip": 222,
+        "Tilting to grip": 142
+      },
+      "pace": {
+        "avg": 49.816,
+        "p50": 49.5,
+        "p95": 56.4,
+        "max": 357.1
+      }
+    }
+  },
+  "edit": {
+    "run": {
+      "id": "35d82e8e71acec1f8787421e-2",
+      "step": 350,
+      "status": "success",
+      "r": 13,
+      "score": [
+        10
+      ],
+      "pre": [
+        8,
+        5,
+        2,
+        0
+      ],
+      "sel": "auto",
+      "color": "golden",
+      "grid": "rgb(230, 158, 31)",
+      "pending": false,
+      "xy": [
+        0.0156,
+        0.0287
+      ],
+      "last": {
+        "step": 45,
+        "phase": 5,
+        "revision": 10,
+        "source": false,
+        "targets": [
+          "target"
+        ],
+        "stock": 0,
+        "objects": 4,
+        "elapsed_ms": 83.7
+      }
+    },
+    "stats": {
+      "dt": 17.597,
+      "hz": 19.89,
+      "nFrames": 350,
+      "frames": 356,
+      "ids": 1,
+      "gaps": {
+        "avg": 48.489,
+        "p50": 49.4,
+        "p95": 59.9,
+        "max": 285.8
+      },
+      "policy": {
+        "avg": 3.48,
+        "p50": 0.0148,
+        "p95": 3.6858,
+        "max": 278.329
+      },
+      "physicsAndPolicy": {
+        "avg": 39.417,
+        "p50": 32.6,
+        "p95": 56.8,
+        "max": 366.8
+      },
+      "render": {
+        "avg": 6.196,
+        "p50": 6.2,
+        "p95": 7.4,
+        "max": 14.5
+      },
+      "minPre": 4,
+      "last": {
+        "t": 18182.200000047684,
+        "step": 350,
+        "seq": 362,
+        "run": "35d82e8e71acec1f8787421e-2",
+        "st": "success",
+        "ph": "open",
+        "policy": 0.0185,
+        "sim": 32.6,
+        "hd": 6.2,
+        "speed": 3,
+        "rev": 13,
+        "hold": 5,
+        "score": [
+          10
+        ],
+        "out": 0,
+        "pre": 4
+      }
+    },
+    "gestures": [
+      [
+        "color",
+        0,
+        "cocoa"
+      ],
+      [
+        "color",
+        0,
+        "matcha"
+      ],
+      [
+        "color",
+        0,
+        "berry"
+      ],
+      [
+        "color",
+        0,
+        "golden"
+      ],
+      [
+        "color",
+        0,
+        "auto"
+      ],
+      [
+        "color",
+        20,
+        "berry"
+      ],
+      [
+        "edit",
+        42,
+        null
+      ],
+      [
+        "applied",
+        42,
+        null
+      ],
+      [
+        "edit",
+        45,
+        null
+      ],
+      [
+        "applied",
+        45,
+        null
+      ],
+      [
+        "color",
+        48,
+        "matcha"
+      ],
+      [
+        "color",
+        87,
+        "cocoa"
+      ],
+      [
+        "color",
+        141,
+        "auto"
+      ]
+    ]
+  },
+  "one_try": {
+    "seed": 571028662,
+    "total": {
+      "n": 160,
+      "old": 68,
+      "new": 111,
+      "gains": 46,
+      "losses": [
+        "P035",
+        "P058",
+        "P091"
+      ],
+      "both": 65,
+      "steps_on_shared": [
+        193.05,
+        187.63
+      ]
+    },
+    "by_tier": {
+      "0": {
+        "n": 32,
+        "old": 12,
+        "new": 21,
+        "gains": 9,
+        "losses": [],
+        "both": 12,
+        "steps_on_shared": [
+          227.5,
+          223.5
+        ]
+      },
+      "1": {
+        "n": 32,
+        "old": 12,
+        "new": 16,
+        "gains": 6,
+        "losses": [
+          "P035",
+          "P058"
+        ],
+        "both": 10,
+        "steps_on_shared": [
+          190,
+          189.5
+        ]
+      },
+      "2": {
+        "n": 32,
+        "old": 23,
+        "new": 25,
+        "gains": 3,
+        "losses": [
+          "P091"
+        ],
+        "both": 22,
+        "steps_on_shared": [
+          157.05,
+          153.77
+        ]
+      },
+      "3": {
+        "n": 32,
+        "old": 21,
+        "new": 22,
+        "gains": 1,
+        "losses": [],
+        "both": 21,
+        "steps_on_shared": [
+          212.52,
+          201.71
+        ]
+      },
+      "4": {
+        "n": 32,
+        "old": 0,
+        "new": 27,
+        "gains": 27,
+        "losses": [],
+        "both": 0,
+        "steps_on_shared": null
+      }
+    }
+  },
+  "progress": {
+    "seed": 837204191,
+    "horizon": 1600,
+    "total": {
+      "n": 48,
+      "required": 720,
+      "old": {
+        "score": 295,
+        "success": 4,
+        "requested": 24,
+        "applied": 24,
+        "planned": 24,
+        "steps": 73713,
+        "continuous": 24,
+        "fulfilled": 4
+      },
+      "new": {
+        "score": 298,
+        "success": 3,
+        "requested": 24,
+        "applied": 24,
+        "planned": 24,
+        "steps": 74256,
+        "continuous": 24,
+        "fulfilled": 3
+      },
+      "ahead": 11,
+      "behind": 9
+    },
+    "static": {
+      "n": 24,
+      "required": 360,
+      "old": {
+        "score": 91,
+        "success": 0,
+        "requested": 0,
+        "applied": 0,
+        "planned": 0,
+        "steps": 38124,
+        "continuous": 0,
+        "fulfilled": 0
+      },
+      "new": {
+        "score": 90,
+        "success": 0,
+        "requested": 0,
+        "applied": 0,
+        "planned": 0,
+        "steps": 38124,
+        "continuous": 0,
+        "fulfilled": 0
+      },
+      "ahead": 5,
+      "behind": 7
+    },
+    "live": {
+      "n": 24,
+      "required": 360,
+      "old": {
+        "score": 204,
+        "success": 4,
+        "requested": 24,
+        "applied": 24,
+        "planned": 24,
+        "steps": 35589,
+        "continuous": 24,
+        "fulfilled": 4
+      },
+      "new": {
+        "score": 208,
+        "success": 3,
+        "requested": 24,
+        "applied": 24,
+        "planned": 24,
+        "steps": 36132,
+        "continuous": 24,
+        "fulfilled": 3
+      },
+      "ahead": 6,
+      "behind": 2
+    },
+    "by_difficulty": {
+      "collapsed": {
+        "n": 12,
+        "required": 180,
+        "old": {
+          "score": 50,
+          "success": 1,
+          "requested": 6,
+          "applied": 6,
+          "planned": 6,
+          "steps": 18918,
+          "continuous": 6,
+          "fulfilled": 1
+        },
+        "new": {
+          "score": 43,
+          "success": 0,
+          "requested": 6,
+          "applied": 6,
+          "planned": 6,
+          "steps": 19200,
+          "continuous": 6,
+          "fulfilled": 0
+        },
+        "ahead": 3,
+        "behind": 5
+      },
+      "many": {
+        "n": 12,
+        "required": 180,
+        "old": {
+          "score": 78,
+          "success": 0,
+          "requested": 6,
+          "applied": 6,
+          "planned": 6,
+          "steps": 19036,
+          "continuous": 6,
+          "fulfilled": 0
+        },
+        "new": {
+          "score": 80,
+          "success": 0,
+          "requested": 6,
+          "applied": 6,
+          "planned": 6,
+          "steps": 19036,
+          "continuous": 6,
+          "fulfilled": 0
+        },
+        "ahead": 3,
+        "behind": 3
+      },
+      "mixed": {
+        "n": 12,
+        "required": 180,
+        "old": {
+          "score": 66,
+          "success": 1,
+          "requested": 6,
+          "applied": 6,
+          "planned": 6,
+          "steps": 18621,
+          "continuous": 6,
+          "fulfilled": 1
+        },
+        "new": {
+          "score": 72,
+          "success": 1,
+          "requested": 6,
+          "applied": 6,
+          "planned": 6,
+          "steps": 18759,
+          "continuous": 6,
+          "fulfilled": 1
+        },
+        "ahead": 3,
+        "behind": 0
+      },
+      "moderate": {
+        "n": 12,
+        "required": 180,
+        "old": {
+          "score": 101,
+          "success": 2,
+          "requested": 6,
+          "applied": 6,
+          "planned": 6,
+          "steps": 17138,
+          "continuous": 6,
+          "fulfilled": 2
+        },
+        "new": {
+          "score": 103,
+          "success": 2,
+          "requested": 6,
+          "applied": 6,
+          "planned": 6,
+          "steps": 17261,
+          "continuous": 6,
+          "fulfilled": 2
+        },
+        "ahead": 2,
+        "behind": 1
+      }
+    }
+  }
+}

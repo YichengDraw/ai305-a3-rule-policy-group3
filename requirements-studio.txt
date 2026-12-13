@@ -1,0 +1,6 @@
+https://github.com/Eter0109/a3_dual_arm_sim/archive/2c36be484fe4f3eb5abc1c73c03597a887ef68fd.zip
+mujoco==3.17.0
+numpy==2.5.5
+torch==2.15.0
+opencv-python==4.14.0.94
+aiohttp==3.14.5

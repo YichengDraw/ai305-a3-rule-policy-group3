@@ -1,0 +1,49 @@
+﻿id,mode,live,stock,requested_tilt,flat,family,old_score,old_goal,old_steps,old_success,old_state,old_boxes,old_requested,old_applied,old_planned,old_continuous,old_fulfilled,old_outside,new_score,new_goal,new_steps,new_success,new_state,new_boxes,new_requested,new_applied,new_planned,new_continuous,new_fulfilled,new_outside
+QS000,2x10-sparse,0,48,16,4,moderate,6,20,1600,0,design,[6],0,0,0,,,2,6,20,1600,0,design,[6],0,0,0,,,2
+QL000,2x10-sparse,1,48,16,4,moderate,16,20,1600,0,running,[16],1,1,1,True,False,0,16,20,1600,0,running,[16],1,1,1,True,False,0
+QS001,two-boxes-20,0,48,16,4,moderate,11,20,1600,0,design,"[3, 8]",0,0,0,,,2,11,20,1600,0,design,"[3, 8]",0,0,0,,,2
+QL001,two-boxes-20,1,48,16,4,moderate,14,20,1600,0,running,"[5, 9]",1,1,1,True,False,0,14,20,1600,0,running,"[5, 9]",1,1,1,True,False,0
+QS002,2x5,0,48,16,4,moderate,2,10,1600,0,design,[2],0,0,0,,,4,4,10,1600,0,design,[4],0,0,0,,,8
+QL002,2x5,1,48,16,4,moderate,8,10,1173,0,failed,[8],1,1,1,True,False,0,8,10,1173,0,failed,[8],1,1,1,True,False,0
+QS003,2x10,0,48,16,4,moderate,6,20,1600,0,design,[6],0,0,0,,,1,6,20,1600,0,design,[6],0,0,0,,,1
+QL003,2x10,1,48,16,4,moderate,11,20,1600,0,running,[11],1,1,1,True,False,0,12,20,1600,0,running,[12],1,1,1,True,False,0
+QS004,two-boxes,0,48,16,4,moderate,2,10,1600,0,design,"[0, 2]",0,0,0,,,0,1,10,1600,0,design,"[0, 1]",0,0,0,,,0
+QL004,two-boxes,1,48,16,4,moderate,10,10,963,1,success,"[5, 5]",1,1,1,True,True,0,10,10,1086,1,success,"[5, 5]",1,1,1,True,True,0
+QS005,2x5-sparse,0,48,16,4,moderate,5,10,1324,0,failed,[5],0,0,0,,,2,5,10,1324,0,failed,[5],0,0,0,,,2
+QL005,2x5-sparse,1,48,16,4,moderate,10,10,878,1,success,[10],1,1,1,True,True,0,10,10,878,1,success,[10],1,1,1,True,True,0
+QS006,2x10-sparse,0,40,28,8,many,1,20,1600,0,design,[1],0,0,0,,,3,4,20,1600,0,design,[4],0,0,0,,,3
+QL006,2x10-sparse,1,40,28,8,many,8,20,1600,0,running,[8],1,1,1,True,False,0,8,20,1600,0,running,[8],1,1,1,True,False,0
+QS007,two-boxes-20,0,40,28,8,many,3,20,1600,0,design,"[3, 0]",0,0,0,,,0,2,20,1600,0,design,"[0, 2]",0,0,0,,,0
+QL007,two-boxes-20,1,40,28,8,many,10,20,1600,0,running,"[1, 9]",1,1,1,True,False,0,11,20,1600,0,running,"[1, 10]",1,1,1,True,False,0
+QS008,2x5,0,40,28,8,many,6,10,1600,0,design,[6],0,0,0,,,0,5,10,1600,0,design,[5],0,0,0,,,0
+QL008,2x5,1,40,28,8,many,9,10,1600,0,running,[9],1,1,1,True,False,1,9,10,1600,0,running,[9],1,1,1,True,False,1
+QS009,2x10,0,40,28,8,many,8,20,1600,0,design,[8],0,0,0,,,0,8,20,1600,0,design,[8],0,0,0,,,1
+QL009,2x10,1,40,28,8,many,12,20,1600,0,running,[12],1,1,1,True,False,0,15,20,1600,0,running,[15],1,1,1,True,False,1
+QS010,two-boxes,0,40,28,8,many,3,10,1600,0,design,"[3, 0]",0,0,0,,,0,3,10,1600,0,design,"[2, 1]",0,0,0,,,0
+QL010,two-boxes,1,40,28,8,many,5,10,1600,0,running,"[4, 1]",1,1,1,True,False,0,5,10,1600,0,running,"[5, 0]",1,1,1,True,False,0
+QS011,2x5-sparse,0,40,28,8,many,4,10,1600,0,design,[4],0,0,0,,,3,1,10,1600,0,design,[1],0,0,0,,,1
+QL011,2x5-sparse,1,40,28,8,many,9,10,1436,0,failed,[9],1,1,1,True,False,0,9,10,1436,0,failed,[9],1,1,1,True,False,0
+QS012,2x10-sparse,0,36,24,12,mixed,0,20,1600,0,design,[0],0,0,0,,,0,3,20,1600,0,design,[3],0,0,0,,,0
+QL012,2x10-sparse,1,36,24,12,mixed,6,20,1600,0,running,[6],1,1,1,True,False,0,6,20,1600,0,running,[6],1,1,1,True,False,2
+QS013,two-boxes-20,0,36,24,12,mixed,3,20,1600,0,design,"[0, 3]",0,0,0,,,0,4,20,1600,0,design,"[0, 4]",0,0,0,,,2
+QL013,two-boxes-20,1,36,24,12,mixed,7,20,1600,0,running,"[3, 4]",1,1,1,True,False,0,7,20,1600,0,running,"[3, 4]",1,1,1,True,False,0
+QS014,2x5,0,36,24,12,mixed,5,10,1600,0,design,[5],0,0,0,,,1,5,10,1600,0,design,[5],0,0,0,,,1
+QL014,2x5,1,36,24,12,mixed,9,10,1600,0,running,[9],1,1,1,True,False,0,9,10,1600,0,running,[9],1,1,1,True,False,0
+QS015,2x10,0,36,24,12,mixed,8,20,1600,0,design,[8],0,0,0,,,1,10,20,1600,0,design,[10],0,0,0,,,1
+QL015,2x10,1,36,24,12,mixed,7,20,1600,0,running,[7],1,1,1,True,False,2,7,20,1600,0,running,[7],1,1,1,True,False,1
+QS016,two-boxes,0,36,24,12,mixed,4,10,1600,0,design,"[1, 3]",0,0,0,,,1,4,10,1600,0,design,"[1, 3]",0,0,0,,,2
+QL016,two-boxes,1,36,24,12,mixed,10,10,1150,1,success,"[5, 5]",1,1,1,True,True,0,10,10,1288,1,success,"[5, 5]",1,1,1,True,True,0
+QS017,2x5-sparse,0,36,24,12,mixed,1,10,1600,0,design,[1],0,0,0,,,2,1,10,1600,0,design,[1],0,0,0,,,2
+QL017,2x5-sparse,1,36,24,12,mixed,6,10,1471,0,failed,[6],1,1,1,True,False,0,6,10,1471,0,failed,[6],1,1,1,True,False,0
+QS018,2x10-sparse,0,32,28,20,collapsed,1,20,1600,0,design,[1],0,0,0,,,2,1,20,1600,0,design,[1],0,0,0,,,2
+QL018,2x10-sparse,1,32,28,20,collapsed,6,20,1600,0,running,[6],1,1,1,True,False,0,3,20,1600,0,running,[3],1,1,1,True,False,0
+QS019,two-boxes-20,0,32,28,20,collapsed,2,20,1600,0,design,"[0, 2]",0,0,0,,,0,0,20,1600,0,design,"[0, 0]",0,0,0,,,0
+QL019,two-boxes-20,1,32,28,20,collapsed,4,20,1600,0,running,"[0, 4]",1,1,1,True,False,0,5,20,1600,0,running,"[0, 5]",1,1,1,True,False,1
+QS020,2x5,0,32,28,20,collapsed,2,10,1600,0,design,[2],0,0,0,,,0,2,10,1600,0,design,[2],0,0,0,,,2
+QL020,2x5,1,32,28,20,collapsed,4,10,1600,0,running,[4],1,1,1,True,False,1,5,10,1600,0,running,[5],1,1,1,True,False,1
+QS021,2x10,0,32,28,20,collapsed,2,20,1600,0,design,[2],0,0,0,,,3,0,20,1600,0,design,[0],0,0,0,,,1
+QL021,2x10,1,32,28,20,collapsed,6,20,1600,0,running,[6],1,1,1,True,False,1,6,20,1600,0,running,[6],1,1,1,True,False,1
+QS022,two-boxes,0,32,28,20,collapsed,2,10,1600,0,design,"[1, 1]",0,0,0,,,2,2,10,1600,0,design,"[0, 2]",0,0,0,,,1
+QL022,two-boxes,1,32,28,20,collapsed,7,10,1600,0,running,"[2, 5]",1,1,1,True,False,0,8,10,1600,0,running,"[3, 5]",1,1,1,True,False,0
+QS023,2x5-sparse,0,32,28,20,collapsed,4,10,1600,0,design,[4],0,0,0,,,0,2,10,1600,0,design,[2],0,0,0,,,1
+QL023,2x5-sparse,1,32,28,20,collapsed,10,10,1318,1,success,[10],1,1,1,True,True,0,9,10,1600,0,running,[9],1,1,1,True,False,0

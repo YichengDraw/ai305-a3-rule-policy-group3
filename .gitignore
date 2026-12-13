@@ -13,3 +13,4 @@ __pycache__/
 # Interactive demo
 .venv_demo/
 demo/recordings/
+demo/mac/*.dylib

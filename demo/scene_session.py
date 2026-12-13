@@ -9,9 +9,12 @@ import base64
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 import math
+import os
 from pathlib import Path
+import threading
 import time
 from typing import Any
+import weakref
 
 try:
     import cv2
@@ -36,6 +39,9 @@ from a3_dual_arm_sim.workflows.course_protocol import (
     course_max_steps,
 )
 
+from . import live_scene
+from . import source_spacing as _source_spacing
+from .layout_constraints import project, valid
 from .demo_policy import (
     make_demo_policy,
     policy_needs_vision_cameras,
@@ -172,7 +178,7 @@ class CustomSceneSpec:
             source_mask=[[1 if v else 0 for v in col] for col in mask],
             lean_cols=[int(np.clip(int(v), -1, 1)) for v in lean],
             tilted_slots={str(k): str(v) for k, v in dict(d.get("tilted_slots") or {}).items()},
-            target_prefill=sorted({int(i) for i in (d.get("target_prefill") or [])}),
+            target_prefill=list(dict.fromkeys(int(i) for i in (d.get("target_prefill") or []))),
             profile=str(d.get("profile", "basic")),
             cookie_color=str(d.get("cookie_color", "auto")),
             cookie_jitter=bool(d.get("cookie_jitter", True)),
@@ -180,32 +186,193 @@ class CustomSceneSpec:
         )
 
 
+_BGR_SCRATCH = threading.local()
+_RENDERER_RINGS: weakref.WeakKeyDictionary[Any, dict[str, Any]] = weakref.WeakKeyDictionary()
+_MESH_GEOM_TYPE = int(mujoco.mjtGeom.mjGEOM_MESH)
+
+
+def _rgb_to_bgr_scratch(rgb: np.ndarray) -> np.ndarray:
+    """Convert RGB uint8 image to BGR reusing a per-thread scratch buffer (zero per-frame mmap)."""
+    if (
+        isinstance(rgb, np.ndarray)
+        and rgb.ndim == 3
+        and rgb.shape[2] == 3
+        and rgb.dtype == np.uint8
+    ):
+        cache = getattr(_BGR_SCRATCH, "bufs", None)
+        if cache is None:
+            cache = {}
+            _BGR_SCRATCH.bufs = cache
+        key = rgb.shape
+        bgr = cache.get(key)
+        if bgr is None:
+            if len(cache) >= 4:
+                cache.clear()
+            bgr = np.empty(key, dtype=np.uint8)
+            cache[key] = bgr
+        cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR, dst=bgr)
+        return bgr
+    return cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+
+
 def _encode_jpeg_b64(rgb: np.ndarray, quality: int = 82) -> str:
     if cv2 is None:
         return ""
-    bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+    bgr = _rgb_to_bgr_scratch(rgb)
     ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), int(quality)])
     if not ok:
         return ""
-    return base64.b64encode(buf.tobytes()).decode("ascii")
+    return base64.b64encode(buf).decode("ascii")
+
+
+# Display-only viewport quality. Policy cameras use the env's own renderer and are unaffected.
+HD_JPEG_QUALITY = int(os.environ.get("A3_VIEW_JPEG", "88"))
+PIP_JPEG_QUALITY = int(os.environ.get("A3_PIP_JPEG", "92"))
+HD_MSAA = int(os.environ.get("A3_VIEW_MSAA", "4"))
 
 
 def create_hd_renderer(model: mujoco.MjModel, *, width: int, height: int) -> mujoco.Renderer | None:
-    """Create the HD 3D viewport renderer with offsamples=0 while leaving model.vis untouched."""
+    """Create the HD 3D viewport renderer (display-only MSAA/FBO) while leaving model.vis untouched."""
     if width <= 0 or height <= 0:
         return None
+    w, h = int(width), int(height)
     orig_offsamples = int(model.vis.quality.offsamples)
-    model.vis.quality.offsamples = 0
+    orig_offwidth = int(model.vis.global_.offwidth)
+    orig_offheight = int(model.vis.global_.offheight)
+    model.vis.quality.offsamples = HD_MSAA
+    model.vis.global_.offwidth = w
+    model.vis.global_.offheight = h
     try:
-        return mujoco.Renderer(model, height=int(height), width=int(width))
+        return mujoco.Renderer(model, height=h, width=w)
     finally:
         model.vis.quality.offsamples = orig_offsamples
+        model.vis.global_.offwidth = orig_offwidth
+        model.vis.global_.offheight = orig_offheight
+
+
+def _render_into_ring(renderer: mujoco.Renderer) -> np.ndarray:
+    """Render into a reusable 4-slot uint8 ring buffer to avoid per-frame mmap/page-fault churn."""
+    try:
+        state = _RENDERER_RINGS.get(renderer)
+    except TypeError:
+        state = None
+    if state is None:
+        h = int(getattr(renderer, "height", 0))
+        w = int(getattr(renderer, "width", 0))
+        if h <= 0 or w <= 0:
+            return np.ascontiguousarray(renderer.render(), dtype=np.uint8)
+        state = {
+            "raw": [np.empty((h, w, 3), dtype=np.uint8) for _ in range(4)],
+            "flip": None,
+            "idx": 0,
+            "has_out": None,
+        }
+        try:
+            _RENDERER_RINGS[renderer] = state
+        except TypeError:
+            return np.ascontiguousarray(renderer.render(), dtype=np.uint8)
+
+    idx = state["idx"]
+    raw_buf = state["raw"][idx]
+    state["idx"] = (idx + 1) & 3
+
+    if state["has_out"] is not False:
+        try:
+            rgb = renderer.render(out=raw_buf)
+            if state["has_out"] is None:
+                state["has_out"] = True
+            if rgb.dtype == np.uint8 and rgb.flags.c_contiguous:
+                return rgb
+            # Older MuJoCo returns np.flipud(raw_buf) (negative row stride); flip into reusable buffer.
+            if (
+                cv2 is not None
+                and rgb.dtype == np.uint8
+                and rgb.base is raw_buf
+                and rgb.shape == raw_buf.shape
+                and rgb.strides == (-raw_buf.strides[0], raw_buf.strides[1], raw_buf.strides[2])
+            ):
+                flip_ring = state["flip"]
+                if flip_ring is None:
+                    flip_ring = [np.empty_like(raw_buf) for _ in range(4)]
+                    state["flip"] = flip_ring
+                dst = flip_ring[idx]
+                cv2.flip(raw_buf, 0, dst=dst)
+                return dst
+            return np.ascontiguousarray(rgb, dtype=np.uint8)
+        except TypeError:
+            state["has_out"] = False
+    return np.ascontiguousarray(renderer.render(), dtype=np.uint8)
+
+
+def _skip_offscreen_meshes(renderer: mujoco.Renderer) -> None:
+    """Cull meshes outside the fast preview only, where shadows and reflections are off."""
+    scene = renderer.scene
+    ngeom = int(scene.ngeom)
+    if ngeom <= 0:
+        return
+    cam = mujoco.mjv_averageCamera(*scene.camera)
+    if scene.stereo or cam.orthographic or cam.frustum_center or cam.frustum_width:
+        return
+    # A sphere entirely outside any side plane cannot contribute visible triangles.
+    near = float(cam.frustum_near)
+    height = max(abs(float(cam.frustum_top)), abs(float(cam.frustum_bottom)))
+    width = height * renderer.width / renderer.height
+    f = cam.forward
+    up = cam.up
+    fx, fy, fz = float(f[0]), float(f[1]), float(f[2])
+    ux, uy, uz = float(up[0]), float(up[1]), float(up[2])
+    rx = fy * uz - fz * uy
+    ry = fz * ux - fx * uz
+    rz = fx * uy - fy * ux
+
+    def _unit(x: float, y: float, z: float) -> tuple[float, float, float] | None:
+        n = math.sqrt(x * x + y * y + z * z)
+        if n <= 0.0:
+            return None
+        inv = 1.0 / n
+        return x * inv, y * inv, z * inv
+
+    u0 = _unit(width * fx + near * rx, width * fy + near * ry, width * fz + near * rz)
+    u1 = _unit(width * fx - near * rx, width * fy - near * ry, width * fz - near * rz)
+    u2 = _unit(height * fx + near * ux, height * fy + near * uy, height * fz + near * uz)
+    u3 = _unit(height * fx - near * ux, height * fy - near * uy, height * fz - near * uz)
+    if u0 is None or u1 is None or u2 is None or u3 is None:
+        return
+    p0x, p0y, p0z = u0
+    p1x, p1y, p1z = u1
+    p2x, p2y, p2z = u2
+    p3x, p3y, p3z = u3
+
+    cpos = cam.pos
+    cx, cy, cz = float(cpos[0]), float(cpos[1]), float(cpos[2])
+    mesh_type = _MESH_GEOM_TYPE
+    geoms = scene.geoms
+    for i in range(ngeom):
+        geom = geoms[i]
+        if geom.type != mesh_type:
+            continue
+        rbound = float(geom.modelrbound)
+        if rbound <= 0.0:
+            continue
+        gpos = geom.pos
+        dx = float(gpos[0]) - cx
+        dy = float(gpos[1]) - cy
+        dz = float(gpos[2]) - cz
+        thresh = -rbound - 1e-4
+        if (
+            p0x * dx + p0y * dy + p0z * dz < thresh
+            or p1x * dx + p1y * dy + p1z * dz < thresh
+            or p2x * dx + p2y * dy + p2z * dz < thresh
+            or p3x * dx + p3y * dy + p3z * dz < thresh
+        ):
+            # update_scene reconstructs this display list on every frame.
+            geom.dataid = -1
 
 
 def render_hd_frame(
     renderer: mujoco.Renderer,
     data: mujoco.MjData,
-    camera: mujoco.MjvCamera,
+    camera: mujoco.MjvCamera | str,
     scene_opt: mujoco.MjvOption,
     *,
     fast_view: bool,
@@ -214,7 +381,7 @@ def render_hd_frame(
     """Render HD 3D viewport; when fast_view and not recording, disable costly shading passes."""
     renderer.update_scene(data, camera=camera, scene_option=scene_opt)
     if not fast_view or recording:
-        return np.ascontiguousarray(renderer.render(), dtype=np.uint8)
+        return _render_into_ring(renderer)
     flags = renderer.scene.flags
     saved = flags.copy()
     try:
@@ -222,7 +389,8 @@ def render_hd_frame(
         flags[mujoco.mjtRndFlag.mjRND_REFLECTION] = False
         flags[mujoco.mjtRndFlag.mjRND_SKYBOX] = False
         flags[mujoco.mjtRndFlag.mjRND_FOG] = False
-        return np.ascontiguousarray(renderer.render(), dtype=np.uint8)
+        _skip_offscreen_meshes(renderer)
+        return _render_into_ring(renderer)
     finally:
         flags[:] = saved
 
@@ -237,13 +405,18 @@ class InteractiveCookieSession:
         *,
         fast_view: bool = True,
         own_hd_renderer: bool = True,
+        defer_design_cameras: bool = False,
+        source_spacing: bool | None = None,
     ) -> None:
         torch.set_num_threads(1)
         self.width = int(width)
         self.height = int(height)
         self.fast_view: bool = bool(fast_view)
         self._own_hd_renderer: bool = bool(own_hd_renderer)
+        self._defer_design_cameras = defer_design_cameras
+        self._reach_cache: dict[tuple[float, float, float], tuple[float, float]] = {}
         self._before_env_close_cb: Any = None
+        self._before_model_edit_cb: Any = None
 
         self.env: Any = None
         self.env_key: tuple[str, ...] | None = None
@@ -259,11 +432,15 @@ class InteractiveCookieSession:
         self._base_env_cfg: Any = None
         self.policy = make_demo_policy(self.policy_mode, dual_quota_two_boxes=False, hw_speed=1.0)
         self.strict_3cam: bool = False  # False = Smart Lazy 2-cam (exact same policy decisions, 3x faster!)
+        self.source_spacing: bool = _source_spacing.source_spacing_enabled(source_spacing)
+        self.source_spacing_report: dict[str, Any] | None = None
+        self._last_spacing_clamp: dict[str, Any] | None = None
         self.last_eef_speed_m_s: float = 0.0
         self._prev_eef_pos: np.ndarray | None = None
 
         self.spec = CustomSceneSpec()
         self.spec_version: int = 0
+        self.scene_epoch: int = 0
         self._spec_dict: dict[str, Any] = self.spec.to_dict()
         self.obs: dict[str, Any] | None = None
         self.info: dict[str, Any] = {}
@@ -317,7 +494,57 @@ class InteractiveCookieSession:
         self.last_left_rgb = rgb
         self._left_dirty = True
 
+    def _refresh_slot_states(self, *, include_markers: bool = False) -> None:
+        env = self.env
+        if env is None or self.spec.kind != "custom":
+            return
+        if self._source_indices is None:
+            self._source_indices = np.asarray(env._source_columns(), dtype=np.intp).reshape(-1)
+        metrics = self.info.get("scenario_metrics")
+        if not metrics:
+            metrics = env._scenario_metrics()
+        snap = live_scene.inventory_snapshot(env, source_indices=self._source_indices, metrics=metrics)
+        self._last_inventory_snap = snap
+        self._prefill_ids = snap["prefill_ids"]
+        self._locked_slots = snap["locked_slots"]
+        self._taken_slots = snap["taken_slots"]
+        self._dropped_slots = snap["dropped_slots"]
+        self._held_slots = snap["held_slots"]
+        self._inactive_slots = snap["inactive_slots"]
+        self._physical_tilts = snap["physical_tilts"]
+        self._held_in_source = snap["held_in_source"]
+        self._held_in_transit = snap["held_in_transit"]
+        self._editable_in_source = snap["editable_in_source"]
+        self._viable_stock = snap["viable_stock"]
+        if include_markers and self.step_count > 0:
+            ids = self._source_indices
+            self._markers = live_scene.tray_markers(env, ids[self._locked_slots + self._prefill_ids])
+
     def _bump_spec_version(self) -> None:
+        if getattr(self,"journal",None) is not None:
+            self.journal.begin(self)
+        self.pending_edit = None
+        self.next_scene = None
+        self.edit_block = None
+        self._last_inventory_snap = None
+        self.edit_revision = 0
+        self.last_edit = None
+        self._locked_slots = []
+        self._taken_slots = []
+        self._dropped_slots = []
+        self._held_slots = []
+        self._inactive_slots = []
+        self._physical_tilts = {}
+        self._held_in_source = 0
+        self._held_in_transit = 0
+        self._editable_in_source = 0
+        self._viable_stock = 0
+        self._source_indices = None
+        self._prefill_ids = []
+        self._markers = {}
+        if self.env is not None and self.spec.kind == "custom":
+            self._source_indices = np.asarray(self.env._source_columns(), dtype=np.intp).reshape(-1)
+            self._refresh_slot_states(include_markers=False)
         self.spec_version += 1
         self._spec_dict = self.spec.to_dict()
 
@@ -375,6 +602,15 @@ class InteractiveCookieSession:
     # ------------------------------------------------------------------
     # Policy mode
     # ------------------------------------------------------------------
+    def set_source_spacing(self, enabled: bool) -> None:
+        """Toggle versioned non-overlapping source-column layout (custom scenes only)."""
+        self.source_spacing = bool(enabled)
+        if getattr(self,"journal",None) is not None:
+            self.journal.record(self,"spacing",value=bool(enabled))
+        if not self.source_spacing:
+            self.source_spacing_report = None
+            self._last_spacing_clamp = None
+
     def set_policy_mode(self, mode: str) -> None:
         mode = "frozen" if mode == "frozen" else "freedrag"
         if mode == "frozen" and self.hw_speed != 1.0:
@@ -385,6 +621,8 @@ class InteractiveCookieSession:
             self._policy_dual_quota = want_dual
             self.policy = make_demo_policy(mode, dual_quota_two_boxes=want_dual, hw_speed=self.hw_speed)
         self.policy.reset()
+        if getattr(self,"journal",None) is not None and self.step_count==0:
+            self.journal.begin(self)
 
     def set_hw_speed(self, hw_speed: float) -> None:
         """Set Hardware Speed Tier (1.0=Official, 2.0=Turbo, 3.0=Industrial).
@@ -399,6 +637,8 @@ class InteractiveCookieSession:
         if self.policy_mode == "frozen":
             s = 1.0
         self.hw_speed = s
+        if getattr(self,"journal",None) is not None:
+            self.journal.record(self,"speed",value=s)
         if hasattr(self.policy, "set_hw_speed"):
             self.policy.set_hw_speed(s)
         self._apply_hw_speed_to_env()
@@ -423,6 +663,10 @@ class InteractiveCookieSession:
     # Environment construction & caching
     # ------------------------------------------------------------------
     def _close_env(self) -> None:
+        self._reach_cache.clear()
+        self._landing_trial = None
+        self._landing_model = None
+        self._last_inventory_snap = None
         if self._before_env_close_cb is not None:
             try:
                 self._before_env_close_cb()
@@ -457,8 +701,6 @@ class InteractiveCookieSession:
         bench = make_cookie_benchmark(task, protocol="course-v1", profile=prof)
         self.max_steps = course_max_steps(task)
         env = bench.create_env(render_cameras=False)
-        env.model.vis.global_.offwidth = max(int(env.model.vis.global_.offwidth), self.width)
-        env.model.vis.global_.offheight = max(int(env.model.vis.global_.offheight), self.height)
         self.env = env
         self._base_env_cfg = env.config
         self._apply_hw_speed_to_env()
@@ -516,7 +758,11 @@ class InteractiveCookieSession:
         is_2x10 = mode in ("2x10", "2x10-sparse")
         task_cls = Cookie2x10TaskConfig if is_2x10 else CookieTransferTaskConfig
         self.max_steps = 12000 if is_2x10 else 6000
-        env = A3CookieScenarioEnv(
+        cls = A3CookieScenarioEnv
+        if os.environ.get("A3_MAC_LOCAL") == "1":
+            from demo.fast_local import custom_env_class
+            cls = custom_env_class()
+        env = cls(
             cfg,
             scenario=scen,
             box_quota=10 if mode == "two-boxes-20" else (5 if mode == "two-boxes" else None),
@@ -533,11 +779,11 @@ class InteractiveCookieSession:
             render_mode=None,
             render_cameras=False,
         )
-        env.model.vis.global_.offwidth = max(int(env.model.vis.global_.offwidth), self.width)
-        env.model.vis.global_.offheight = max(int(env.model.vis.global_.offheight), self.height)
         if source_layout == "narrow":
             # Narrow layout has 0.4mm physical inter-column gap (vs 4.4mm wide); match official narrow tolerance
             env.MIN_SOURCE_COLUMN_CLEARANCE_M = 0.0001
+        if hasattr(env, "open_studio_cameras"):
+            env.open_studio_cameras()
         self.env = env
         self._base_env_cfg = env.config
         self._apply_hw_speed_to_env()
@@ -570,6 +816,8 @@ class InteractiveCookieSession:
         self.success = False
         self.status = "design"
         self.overlap_warning = None
+        self.source_spacing_report = None
+        self._last_spacing_clamp = None
         self._prev_eef_pos = None
         self.last_eef_speed_m_s = 0.0
         self._apply_hw_speed_to_env()
@@ -659,27 +907,44 @@ class InteractiveCookieSession:
             seed=int(seed),
         )
 
+        self.scene_epoch += 1
         self._bump_spec_version()
         self.policy.reset()
         self._evaluate_reachability()
         self._refresh_all_views()
         return self.build_state_payload(include_images=True)
 
-    def apply_scene(self, spec: CustomSceneSpec, *, quick_preview: bool = False) -> dict[str, Any]:
+    def apply_scene(self, spec: CustomSceneSpec, *, quick_preview: bool = False, keep_epoch: bool = False) -> dict[str, Any]:
         """Build & settle a custom user-designed scene (or reload preset if spec.kind=='preset')."""
         self.stop_recording()
         self._fresh_cams.clear()
         if spec.kind == "preset":
             return self.load_official_preset(spec.preset_task, spec.profile, spec.seed)
+        if not keep_epoch:
+            self.scene_epoch += 1
 
+        self._ensure_env_for_custom(spec.mode, spec.source_layout)
+        clamp_rep: dict[str, Any] | None = None
+        if self.source_spacing:
+            clamp_rep = self._last_spacing_clamp
+            self._last_spacing_clamp = None
+            proj_dict, direct_clamp = _source_spacing.project_source_spec(
+                None,
+                spec.to_dict(),
+                inner_half_y=_source_spacing.env_inner_half_y(self.env),
+                in_episode=False,
+            )
+            if direct_clamp.get("clamped"):
+                spec = CustomSceneSpec.from_dict(proj_dict)
+                clamp_rep = direct_clamp
+        else:
+            self._last_spacing_clamp = None
         self.spec = spec
-        self._bump_spec_version()
         # Keep policy dual-quota setting synced when switching between 2-Box (5+5) and 2-Box (10+10)
         want_dual = (spec.mode == "two-boxes-20") and (self.policy_mode == "freedrag")
         if want_dual != self._policy_dual_quota:
             self._policy_dual_quota = want_dual
             self.policy = make_demo_policy(self.policy_mode, dual_quota_two_boxes=want_dual, hw_speed=self.hw_speed)
-        self._ensure_env_for_custom(spec.mode, spec.source_layout)
         self._apply_hw_speed_to_env()
         self._prev_eef_pos = None
         self.last_eef_speed_m_s = 0.0
@@ -704,6 +969,9 @@ class InteractiveCookieSession:
             },
         )
 
+        # The automatic appearance can include differently shaded surfaces.
+        # Restore the exact sample on Auto, without drawing a new scene.
+        self._auto_rgba = env.model.geom_rgba[env._appearance_randomizer.cookie_geoms].copy()
         # Optional manual cookie flavor color override
         if spec.cookie_color in COOKIE_PALETTE:
             env.model.geom_rgba[env._appearance_randomizer.cookie_geoms] = COOKIE_PALETTE[spec.cookie_color]
@@ -838,6 +1106,27 @@ class InteractiveCookieSession:
 
         # 6. Settle physics
         mujoco.mj_forward(env.model, env.data)
+        self.source_spacing_report = None
+        if self.source_spacing:
+            self.source_spacing_report = _source_spacing.resolve_env_source_spacing(
+                env,
+                spec=spec,
+                zero_velocities=True,
+                allow_jitter_yaw_attenuation=True,
+            )
+            if clamp_rep and clamp_rep.get("clamped"):
+                self.source_spacing_report["clamped"] = True
+                self.source_spacing_report["clamped_columns"] = clamp_rep.get("columns", [])
+                self.source_spacing_report["clamp_notice"] = clamp_rep.get("notice")
+            else:
+                self.source_spacing_report["clamped"] = False
+                self.source_spacing_report["clamped_columns"] = []
+                self.source_spacing_report["clamp_notice"] = None
+            if (
+                self.source_spacing_report.get("moved_total", 0) > 0
+                or self.source_spacing_report.get("written_total", 0) > 0
+            ):
+                mujoco.mj_forward(env.model, env.data)
         settle_substeps = 30 if quick_preview else 160
         for _ in range(settle_substeps):
             mujoco.mj_step(env.model, env.data)
@@ -881,6 +1170,7 @@ class InteractiveCookieSession:
         self.success = False
         self.status = "design"
 
+        self._bump_spec_version()
         self.policy.reset()
         self._evaluate_reachability()
         self._refresh_all_views()
@@ -904,6 +1194,9 @@ class InteractiveCookieSession:
         env = self.env
         if env is None:
             return 0.0, 0.0
+        key = (cx, cy, yaw_deg)
+        if key in self._reach_cache:
+            return self._reach_cache[key]
         saved_qpos = env.data.qpos.copy()
         saved_qvel = env.data.qvel.copy()
         q_home = env.DEPLOYMENT_HOME[:7]
@@ -932,7 +1225,10 @@ class InteractiveCookieSession:
             env.data.qpos[:] = saved_qpos
             env.data.qvel[:] = saved_qvel
             mujoco.mj_forward(env.model, env.data)
-        return worst_pos, worst_rot
+        if len(self._reach_cache) >= 64:
+            self._reach_cache.clear()
+        self._reach_cache[key] = worst_pos, worst_rot
+        return self._reach_cache[key]
 
     def _evaluate_reachability(self) -> None:
         """Compute exact URDF IK reachability for current target box(es) + live X safe bounds."""
@@ -943,23 +1239,15 @@ class InteractiveCookieSession:
 
         ty = float(self.spec.target_y)
         yaw = float(self.spec.target_yaw_deg)
-        ok_xs: list[float] = []
-        for x_mm in range(-45, 146, 15):
-            pe, re = self._ik_box_error(x_mm / 1000.0, ty, yaw)
-            if pe <= 2.2 and re <= 2.5:
-                ok_xs.append(x_mm / 1000.0)
-        if ok_xs:
-            self.reachable_x_bounds = (min(ok_xs), max(ok_xs))
-        else:
-            self.reachable_x_bounds = (-0.040, 0.030)
-
+        # Per-position reach is checked by the browser while dragging.
+        self.reachable_x_bounds = (-.045, .155)
         pe1, re1 = self._ik_box_error(float(self.spec.target_x), ty, yaw)
         warnings: list[str] = []
         if pe1 > 2.5 or re1 > 3.0:
             self.reachable_ok = False
             warnings.append(
                 f"TGT1 ({self.spec.target_x*1000:.0f},{ty*1000:.0f})mm {yaw:+.0f}° 超出左臂机械关节极限 "
-                f"(IK误差 {pe1:.1f}mm / {re1:.1f}°；当前角度安全 X 范围 [{self.reachable_x_bounds[0]*1000:.0f}, {self.reachable_x_bounds[1]*1000:.0f}]mm)"
+                f"(IK误差 {pe1:.1f}mm / {re1:.1f}°)"
             )
         if self.spec.mode in ("two-boxes", "two-boxes-20"):
             pe2, re2 = self._ik_box_error(
@@ -984,7 +1272,7 @@ class InteractiveCookieSession:
                 proj_d = abs(ax * dx_b + ay * dy_b)
                 e1 = abs(ax * u1[0] + ay * u1[1]) * hx_b + abs(ax * v1[0] + ay * v1[1]) * hy_b
                 e2 = abs(ax * u2[0] + ay * u2[1]) * hx_b + abs(ax * v2[0] + ay * v2[1]) * hy_b
-                if proj_d >= (e1 + e2 + 0.002):
+                if proj_d >= (e1 + e2 + 0.002 - 1e-12):
                     separated = True
                     break
             if not separated:
@@ -1000,7 +1288,7 @@ class InteractiveCookieSession:
 
     def autofit_reachable(self) -> dict[str, Any]:
         """Slide target box(es) to the nearest 7-DoF IK-reachable & non-overlapping pose(s)."""
-        spec = CustomSceneSpec.from_dict(self.spec.to_dict())
+        spec = CustomSceneSpec.from_dict((self.next_scene or self.spec).to_dict())
         spec.kind = "custom"
 
         def _fit_one(cur_x: float, cur_y: float, yaw: float, other_box: tuple[float, float, float, float, float] | None = None):
@@ -1052,11 +1340,121 @@ class InteractiveCookieSession:
             )
             if xy2 is not None:
                 spec.spare_x, spec.spare_y = xy2
-        return self.apply_scene(spec, quick_preview=False)
+        return self.apply_scene(spec, quick_preview=False, keep_epoch=True)
 
     # ------------------------------------------------------------------
     # Mid-episode live perturbation (for fun interactive testing!)
     # ------------------------------------------------------------------
+    def constrain_design(self, spec: CustomSceneSpec) -> CustomSceneSpec:
+        """Apply the same placement bounds as the drag surface, then verify IK and source spacing."""
+        base = self.next_scene or self.spec
+        proj_dict = project(base.to_dict(), spec.to_dict(), ik=self._ik_box_error)
+        if self.source_spacing and proj_dict.get("kind", "custom") == "custom":
+            prev_dict = base.to_dict() if getattr(base, "kind", "custom") == "custom" else None
+            proj_dict, clamp_rep = _source_spacing.project_source_spec(
+                prev_dict,
+                proj_dict,
+                inner_half_y=_source_spacing.env_inner_half_y(self.env),
+                in_episode=False,
+            )
+            self._last_spacing_clamp = clamp_rep if clamp_rep.get("clamped") else None
+        else:
+            self._last_spacing_clamp = None
+        return CustomSceneSpec.from_dict(proj_dict)
+
+    def set_cookie_color(self, color: str) -> dict[str, Any]:
+        """Display and policy cameras share the same material. Keep all poses and progress."""
+        if self.spec.kind != "custom" or (self.status in ("running", "paused") and self.policy_mode != "freedrag"):
+            raise ValueError("Choose a custom scene in Adaptive mode to change colors.")
+        if color != "auto" and color not in COOKIE_PALETTE:
+            raise ValueError("Unknown cookie color")
+        env = self.env
+        rgba = self._auto_rgba if color == "auto" else COOKIE_PALETTE[color]
+        env.model.geom_rgba[env._appearance_randomizer.cookie_geoms] = rgba
+        for spec in (self.spec, self.pending_edit, self.next_scene):
+            if spec is not None:
+                spec.cookie_color = color
+        self._spec_dict = self.spec.to_dict()
+        if getattr(self,"journal",None) is not None:
+            self.journal.record(self,"color",value=color)
+        self.edit_revision += 1
+        self._cached_front_jpg = self._cached_left_jpg = ""
+        self._refresh_all_views()
+        return self.build_state_payload(include_images=True)
+
+    def perturb_from_ui(self, kind: str, *, seed: int | None = None) -> dict[str, Any]:
+        """Use editor accounting on clicks. Standalone stress perturbations stay independent."""
+        if self.spec.kind != "custom" or self.policy_mode != "freedrag" or self.status in ("success", "failed"):
+            return self.perturb_live(kind, seed=seed)
+        env = self.env
+        rng = np.random.default_rng(seed)
+        want = CustomSceneSpec.from_dict((self.pending_edit or self.spec).to_dict())
+        changes: dict[str, Any]
+        if kind == "remove_cookie":
+            snap = live_scene.inventory_snapshot(env)
+            held = snap["held_body_ids"]
+            columns = env._source_columns()
+            choices = [
+                (c, r)
+                for c, col in enumerate(columns)
+                for r, i in enumerate(col)
+                if env._active[i]
+                and i not in env._prefilled
+                and i not in held
+                and env._cookie_inside_source(i)
+                and want.source_mask[c][r]
+            ]
+            pending_delta = 0
+            if self.pending_edit is not None:
+                for c, col in enumerate(columns):
+                    for r, i in enumerate(col):
+                        if i in env._prefilled or i in held or (env._active[i] and not env._cookie_inside_source(i)):
+                            continue
+                        want_on = bool(want.source_mask[c][r])
+                        if want_on and not env._active[i]:
+                            pending_delta += 1
+                        elif not want_on and env._active[i]:
+                            pending_delta -= 1
+            effective_viable = snap["viable_stock"] + pending_delta
+            if not choices or effective_viable <= env.goal_count:
+                payload = self.build_state_payload(include_images=False)
+                payload["notice"] = "All remaining cookies are needed"
+                return payload
+            if self.status == "design":
+                # Keep tail prefilled cookies absent when removing from a Full+prefill mask.
+                for c, col in enumerate(columns):
+                    for r, i in enumerate(col):
+                        if i in env._prefilled and want.source_mask[c][r]:
+                            want.source_mask[c][r] = 0
+                            want.tilted_slots.pop(f"{c},{r}", None)
+            c, r = choices[int(rng.integers(len(choices)))]
+            want.source_mask[c][r] = 0
+            want.tilted_slots.pop(f"{c},{r}", None)
+            changes = {"stock": {f"{c},{r}": {"on": 0, "tilt": None}}}
+        elif kind == "nudge_target":
+            dx, dy = rng.uniform(-.006, .006, size=2)
+            want.target_x += float(dx)
+            want.target_y += float(dy)
+            changes = {"target_x": want.target_x, "target_y": want.target_y}
+        else:
+            raise ValueError("Unknown gesture")
+        if self.status == "design":
+            return self.apply_scene(self.constrain_design(want), keep_epoch=True)
+        return self.edit_live(want, changes=changes)
+
+    def edit_live(self, spec: CustomSceneSpec, *, changes: dict[str, Any] | None = None) -> dict[str, Any]:
+        """Record an in-episode edit without rebuilding the simulator or controller."""
+        journal = getattr(self,"journal",None)
+        if journal is not None:
+            from dataclasses import asdict
+            requested = asdict(spec)
+        live_scene.submit(self, spec, changes=changes)
+        payload = self.build_state_payload(include_images=True)
+        if journal is not None:
+            journal.record(self,"edit",spec=requested,changes=changes)
+            journal.update(self,payload)
+        return payload
+
     def perturb_live(self, kind: str, *, seed: int | None = None) -> dict[str, Any]:
         """Inject a live physical perturbation without resetting the episode."""
         env = self.env
@@ -1074,20 +1472,35 @@ class InteractiveCookieSession:
         elif kind == "remove_cookie":
             active = getattr(env, "_active", None)
             if active is not None:
+                prefilled = getattr(env, "_prefilled", set())
+                held = live_scene.held_cookies(env)
                 in_src = [
                     i for i in np.flatnonzero(active).tolist()
-                    if env._cookie_inside_source(i)
+                    if i not in prefilled and i not in held and env._cookie_inside_source(i)
                 ]
                 if in_src:
                     pick = int(rng.choice(in_src))
                     env._remove_cookie(pick)
                     mujoco.mj_forward(env.model, env.data)
+        if hasattr(env, "_scenario_metrics"):
+            metrics = env._scenario_metrics()
+            self.info.update(
+                scenario_metrics=metrics,
+                cookies_in_source=metrics["cookies_in_source"],
+                cookies_in_target=metrics["new_correct_cookies"],
+            )
         self._refresh_all_views()
         return self.build_state_payload(include_images=True)
 
     # ------------------------------------------------------------------
     # Single Simulation + Inference Step (100% Public Observations Only!)
     # ------------------------------------------------------------------
+    def next_step_needs_vision(self) -> bool:
+        """Return True when the upcoming step_once() will render/run policy vision."""
+        if self.obs is None:
+            return False
+        return bool(self.strict_3cam or policy_needs_vision_cameras(self.policy, self.obs))
+
     def step_once(self, *, render_ui: bool = True, render_hd: bool = True) -> dict[str, Any]:
         """Run one control step: public RGB (lazy/phase-split/strict) -> V27Policy.act() -> env.step() -> 3D render."""
         env = self.env
@@ -1096,27 +1509,54 @@ class InteractiveCookieSession:
 
         t0 = time.perf_counter()
 
+        if self.pending_edit is not None:
+            live_scene.commit_if_clear(self)
+
         # Render policy cameras ONLY if needed (or always in strict_3cam mode).
         # - V27Policy NEVER reads right_wrist, and NEVER reads any image in Tier-1 motion phases.
         # - Step-0 (and immediately after scene edits) reuses already-rendered _fresh_cams unless strict_3cam.
         # - Once locked (source_geometry_known, initial_target_known, calibration_locked), V27FastVision
         #   skips front on ph in (1, 2) and skips left_wrist on ph in (12, 14): exact action equivalence.
-        needs_vis = self.strict_3cam or policy_needs_vision_cameras(self.policy)
+        needs_vis = self.next_step_needs_vision()
         if needs_vis:
             want_front = True
             want_left = True
             if not self.strict_3cam:
                 state = self.policy.state
-                if (
+                mc = getattr(self.policy, "_motion_cache", None)
+                view = getattr(self.policy, "_tray_check", None)
+                if view and not view["done"]:
+                    # The inspection step already holds the unobstructed
+                    # front view. Only the wrist image will be consumed.
+                    want_front = False
+                if mc is not None and mc.valid:
+                    from .packet_alignment import needs_wrist
+                    want_left = needs_wrist(mc)
+                    want_front = not want_left or bool(getattr(self.policy, "_recheck_moved_target", None))
+                elif (
                     float(state["source_geometry_known"][0, 0].item()) > 0.5
                     and float(state["initial_target_known"][0, 0].item()) > 0.5
                     and float(state["calibration_locked"][0, 0].item()) > 0.5
                 ):
                     ph = int(state["phase"][0].argmax().item())
                     if ph in (1, 2):
-                        want_front = False
+                        need_clear_front = (
+                            ph == 1
+                            and bool(getattr(self.policy, "_recheck_moved_target", None))
+                            and float(self.obs["observation.eef_pose"][1]) >= 0.22
+                        )
+                        if not need_clear_front:
+                            want_front = False
                     elif ph in (12, 14):
                         want_left = False
+                    scan=getattr(self.policy,"_survey",None)
+                    if scan is not None and scan.view is not None and scan.view['capture']:
+                        want_left=True
+                        want_front=False
+                    audit=getattr(self.policy, "_stocktake", None)
+                    if audit and audit.get("active") and audit.get("capture"):
+                        want_left=True
+                        want_front=False
 
             need_front = want_front and (
                 self.strict_3cam
@@ -1160,7 +1600,7 @@ class InteractiveCookieSession:
         # Refresh robot-eye PiP thumbnails periodically during Tier-1 motion only when fast_view=False
         self.pip_refresh_counter += 1
         if render_ui:
-            if (not self.fast_view) and (not needs_vis) and (self.pip_refresh_counter % 6 == 0):
+            if self._own_hd_renderer and (not self.fast_view) and (not needs_vis) and (self.pip_refresh_counter % 6 == 0):
                 env.render_cameras = True
                 self._set_front_rgb(env._render_camera("front"))
                 self._set_left_rgb(env._render_camera("left_wrist"))
@@ -1186,7 +1626,16 @@ class InteractiveCookieSession:
             # Policy requested halt after exhausting retries
             self.status = "failed"
 
-        return self.build_state_payload(include_images=render_ui, include_hd=render_hd)
+        # The environment may award the fifth stable step before the fingers
+        # clear a queued destination. Keep the achieved state and the request.
+        if self.pending_edit is not None and self.status in ("success", "failed"):
+            self.next_scene, self.pending_edit = self.pending_edit, None
+            self.edit_block = None
+            self.edit_revision += 1
+        payload = self.build_state_payload(include_images=render_ui, include_hd=render_hd)
+        if getattr(self,"journal",None) is not None:
+            self.journal.update(self,payload)
+        return payload
 
     # ------------------------------------------------------------------
     # Rendering helpers
@@ -1204,6 +1653,13 @@ class InteractiveCookieSession:
 
     def _refresh_all_views(self) -> None:
         if self.env is None:
+            return
+        # The web renderer already supplies both display cameras. Only compute
+        # the policy images for a settled scene that is actually stepped.
+        if self._defer_design_cameras and not self._own_hd_renderer:
+            self._fresh_cams.clear()
+            self.last_front_rgb = self.last_left_rgb = None
+            self._front_dirty = self._left_dirty = False
             return
         self.env.render_cameras = True
         front = self.env._render_camera("front")
@@ -1226,7 +1682,7 @@ class InteractiveCookieSession:
         if self.hd_renderer is not None:
             self.last_hd_rgb = self._render_hd()
         self.last_render_ms = (time.perf_counter() - t0) * 1000.0
-        hd_jpg = _encode_jpeg_b64(self.last_hd_rgb, quality=82) if self.last_hd_rgb is not None else ""
+        hd_jpg = _encode_jpeg_b64(self.last_hd_rgb, quality=HD_JPEG_QUALITY) if self.last_hd_rgb is not None else ""
         if hd_jpg:
             self._cached_hd_jpg = hd_jpg
         return {
@@ -1240,7 +1696,7 @@ class InteractiveCookieSession:
     # ------------------------------------------------------------------
     def write_video_frame(self, rgb: np.ndarray) -> None:
         if self.recording and self._video_writer is not None and cv2 is not None:
-            bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
+            bgr = _rgb_to_bgr_scratch(rgb)
             self._video_writer.write(bgr)
             self.recorded_frames += 1
 
@@ -1284,6 +1740,38 @@ class InteractiveCookieSession:
         force_all_images: bool = False,
     ) -> dict[str, Any]:
         pol_tel = read_policy_telemetry(self.policy)
+        # All of this is one-way telemetry, sampled after the action.
+        phase = pol_tel.get("phase_idx")
+        reading = getattr(self.policy, "_grasp_reading", None)
+        brace = getattr(self.policy, "_bracing", None)
+        scan = getattr(self.policy, "_survey", None)
+        method = ""
+        if scan is not None and scan.view is not None:
+            method = "Checking column " + str(scan.view["c"] + 1)
+        elif phase in (3, 4, 5, 6, 13) and reading:
+            code = reading[0]
+            if phase == 13 and code not in ("change", "skip"):
+                method = "Replanning"
+            elif brace is not None:
+                idx = min(brace["n"], len(brace["tasks"]) - 1)
+                n = brace["tasks"][idx][0]
+                if n < 3:
+                    method = "Wide approach"
+                elif n <= 4:
+                    method = "Lifting flat piece"
+                elif n < 9:
+                    method = "Bracing on rim" if brace.get("rail") else "Bracing on neighbor"
+                else:
+                    method = "Preparing to regrip"
+            elif isinstance(code, str):
+                method = {
+                    "slope": "Angled grip", "guide": "Tilting to grip", "center": "Realigning",
+                    "tilt": "Angled grip", "regrip": "Regripping", "skip": "No clear grip",
+                    "change": "Changing approach", "group": "Group grip"
+                }.get(code, "")
+            else:
+                method = "Aligning to edge"
+        pol_tel["grip_action"] = method
         env = self.env
         eef_left = [0.0, 0.0, 0.0]
         eef_right = [0.0, 0.0, 0.0]
@@ -1318,6 +1806,28 @@ class InteractiveCookieSession:
         stable_steps = int(self.info.get("success_hold_count", 0))
         stable_required = int(self.info.get("required_success_hold_steps", 5))
 
+        if self.spec.kind == "custom" and env is not None:
+            self._refresh_slot_states(include_markers=include_images)
+        desired_spec = self.pending_edit or self.next_scene
+        live_poses = None
+        if desired_spec is not None:
+            d = self._spec_dict
+            live_poses = {
+                "source_x": d["source_x"],
+                "source_y": d["source_y"],
+                "target_x": d["target_x"],
+                "target_y": d["target_y"],
+                "target_yaw_deg": d["target_yaw_deg"],
+                "spare_x": d["spare_x"],
+                "spare_y": d["spare_y"],
+                "spare_yaw_deg": d["spare_yaw_deg"],
+            }
+        pending_added_slots: list[int] = []
+        if self.pending_edit is not None and self.spec.kind == "custom":
+            for ci in range(4):
+                for ri in range(20):
+                    if bool(self.pending_edit.source_mask[ci][ri]) and not bool(self.spec.source_mask[ci][ri]):
+                        pending_added_slots.append(ci * 20 + ri)
         payload: dict[str, Any] = {
             "type": "state",
             "status": self.status,
@@ -1354,28 +1864,71 @@ class InteractiveCookieSession:
                 "r_inner": round(force_r_in, 2),
                 "r_outer": round(force_r_out, 2),
             },
-            "grippers": {"left": round(grip_l, 2), "right": round(grip_r, 2)},
+            "grippers": {"left": round(grip_l, 2), "right": round(grip_r, 2),
+                         "left_mm": round(5.3616 + 85.0 * grip_l, 1)},
             "recording": bool(self.recording),
             "recorded_frames": int(self.recorded_frames),
             "last_video": self._video_path.name if (not self.recording and self._video_path) else None,
             "spec_version": int(self.spec_version),
-            "spec": self._spec_dict,
+            "scene_epoch": int(self.scene_epoch),
+            "spec": desired_spec.to_dict() if desired_spec is not None else self._spec_dict,
+            "live_poses": live_poses,
+            "live_palette": True,
+            "auto_color": (getattr(env, "randomization_metadata", None) or {}).get("cookie_color") or "golden",
+            "perturb_ack": True,
+            "edit_revision": self.edit_revision,
+            "edit_pending": self.pending_edit is not None,
+            "edit_next_run": self.next_scene is not None,
+            "edit_block": dict(self.edit_block) if (self.pending_edit is not None and self.edit_block) else None,
+            "gripper_guard": live_scene.gripper_guard(self, snap=getattr(self, "_last_inventory_snap", None)),
+            "locked_slots": self._locked_slots,
+            "taken_slots": self._taken_slots,
+            "dropped_slots": self._dropped_slots,
+            "held_slots": self._held_slots,
+            "inactive_slots": self._inactive_slots,
+            "pending_added_slots": pending_added_slots,
+            "physical_tilts": self._physical_tilts,
+            "editable_in_source": int(self._editable_in_source if self.spec.kind == "custom" else in_source),
+            "held_in_source": int(self._held_in_source),
+            "held_in_transit": int(self._held_in_transit),
+            "viable_stock": int(self._viable_stock if self.spec.kind == "custom" else (in_source + score)),
+            "prefill_ids": self._prefill_ids,
+            "tray_markers": self._markers,
+            "last_edit": self.last_edit,
+            "live_edit": self.spec.kind == "custom" and self.policy_mode == "freedrag",
+            "source_spacing": bool(self.source_spacing),
+            "source_spacing_version": _source_spacing.source_spacing_version(self.source_spacing),
+            "source_spacing_report": self.source_spacing_report,
+            "source_spacing_context": (
+                _source_spacing.build_ui_spacing_context(
+                    env,
+                    in_episode=(self.status in ("running", "paused")),
+                    snap=getattr(self, "_last_inventory_snap", None),
+                    spec=(desired_spec if desired_spec is not None else self.spec),
+                    committed_spec=self.spec,
+                )
+                if (self.source_spacing and self.spec.kind == "custom" and env is not None)
+                else None
+            ),
         }
         if include_images:
             if include_hd:
                 if self.last_hd_rgb is not None:
-                    self._cached_hd_jpg = _encode_jpeg_b64(self.last_hd_rgb, quality=82)
+                    self._cached_hd_jpg = _encode_jpeg_b64(self.last_hd_rgb, quality=HD_JPEG_QUALITY)
                     payload["hd_jpg"] = self._cached_hd_jpg
                 elif force_all_images and self._cached_hd_jpg:
                     payload["hd_jpg"] = self._cached_hd_jpg
+            # The async viewer supplies synchronized high-resolution frames separately.
+            if not self._own_hd_renderer:
+                return payload
             if self._front_dirty and self.last_front_rgb is not None:
-                self._cached_front_jpg = _encode_jpeg_b64(self.last_front_rgb, quality=74)
+                self._cached_front_jpg = _encode_jpeg_b64(self.last_front_rgb, quality=PIP_JPEG_QUALITY)
                 self._front_dirty = False
                 payload["front_jpg"] = self._cached_front_jpg
             elif force_all_images and self._cached_front_jpg:
                 payload["front_jpg"] = self._cached_front_jpg
             if self._left_dirty and self.last_left_rgb is not None:
-                self._cached_left_jpg = _encode_jpeg_b64(self.last_left_rgb, quality=74)
+                self._cached_left_jpg = _encode_jpeg_b64(self.last_left_rgb, quality=PIP_JPEG_QUALITY)
                 self._left_dirty = False
                 payload["left_jpg"] = self._cached_left_jpg
             elif force_all_images and self._cached_left_jpg:
