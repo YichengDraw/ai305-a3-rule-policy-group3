@@ -43,6 +43,10 @@ if windows_x64 and "--software-gl" in sys.argv:
     prepare(mesa)
     activate(mesa)
 
+if sys.platform == "darwin":
+    from demo.mac_gl import allow_software_surface
+    allow_software_surface()
+
 import asyncio, webbrowser
 from aiohttp import web, ClientSession
 from demo.server import DemoServer
