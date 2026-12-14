@@ -11,3 +11,7 @@ The platform downloads include the uv executable from [Astral uv 0.13.15](https:
 ## Browser build
 
 The two compact scene files and initial states in `website/runtime/` derive from the MIT-licensed [A3 simulator at 2c36be4](https://github.com/Eter0109/a3_dual_arm_sim/tree/2c36be484fe4f3eb5abc1c73c03597a887ef68fd) and Studio scene definitions. The generator simplifies visual meshes and preserves the collision geometry. The web build includes the MuJoCo 3.17.0 WebAssembly package and Three.js 0.180.0. Licenses are included under `runtime/` in the site and accessible via Licenses in the self-contained HTML.
+
+## Camera-based browser edition
+
+The optional browser controller loads [Pyodide 0.29.3](https://github.com/pyodide/pyodide/tree/0.29.3), CPython, NumPy, SciPy, OpenBLAS and OpenCV. The unmodified runtime downloads are pinned in `website/vision/deps.sha256`. Pyodide, CPython and OpenBLAS notices are in `website/vision/notices/`. The NumPy, SciPy and OpenCV packages contain their own licenses. The `website/vision/torch/` adapter is a NumPy implementation of the subset of tensor operations used by Studio. The website does not ship a PyTorch binary.

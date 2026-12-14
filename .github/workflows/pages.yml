@@ -31,10 +31,43 @@ jobs:
           path: _site/A3-Studio.html
           if-no-files-found: error
           retention-days: 30
+      - name: Save the two-preset standalone edition
+        uses: actions/upload-artifact@v4
+        with:
+          name: A3-Studio-Lite
+          path: _site/A3-Studio-Lite.html
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-pages-artifact@v4
         if: inputs.deploy && github.event.repository.private == false && github.ref == 'refs/heads/main'
         with:
           path: _site
+  offline-start:
+    if: inputs.deploy == false
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: A3-Studio-offline
+          path: portable
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install the headless test browser
+        run: |
+          python -m pip install playwright==1.56.0
+          python -m playwright install chromium --only-shell
+      - name: Open the portable file with network disabled
+        run: python website/check_portable.py portable/A3-Studio.html
   deploy:
     needs: build
     if: inputs.deploy && github.event.repository.private == false && github.ref == 'refs/heads/main'

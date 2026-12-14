@@ -54,5 +54,6 @@ export function score(meta,m,d) {
     counts[j]++
     cols[x>0?1:0]++
   }
-  return {counts,cols,ok:(bins.length===1?cols:counts).every(c=>c===5)}
+  const quota=meta.mode==='two-boxes-20'||meta.slots?.length===20?10:5
+  return {counts,cols,capacity:quota*2,ok:(bins.length===1?cols:counts).every(c=>c===quota)}
 }

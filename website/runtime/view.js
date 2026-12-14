@@ -36,7 +36,7 @@ function shape(g,i) {
   }
 }
 export class StudioView {
-  constructor(g) {
+  constructor(g, sensor=false) {
     this.scene=new T.Scene()
     this.scene.background=new T.Color(0x172534)
     this.orbit=[...cameraPresets.overview]
@@ -46,8 +46,8 @@ export class StudioView {
       c.matrixAutoUpdate=false
       return c
     })
-    this.renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
-    this.renderer.setSize(800,600,false)
+    this.renderer=new T.WebGLRenderer({...(sensor?{canvas:new OffscreenCanvas(256,256)}:{}),antialias:true,preserveDrawingBuffer:true})
+    this.renderer.setSize(sensor?256:800,sensor?256:600,false)
     this.renderer.shadowMap.enabled=true
     this.renderer.shadowMap.type=T.PCFSoftShadowMap
     this.renderer.shadowMap.autoUpdate=false
@@ -65,6 +65,27 @@ export class StudioView {
     const rim=new T.DirectionalLight(0xcbe6ff,.75)
     rim.position.set(.4,1.1,1)
     this.scene.add(sun,sun.target,sky,rim)
+    if(sensor){
+      // Match the two 45° spotlights and camera headlight used by the course model.
+      this.renderer.outputColorSpace=T.LinearSRGBColorSpace
+      this.renderer.shadowMap.type=T.BasicShadowMap
+      this.scene.remove(sun,sun.target,sky,rim)
+      this.scene.background=new T.Color(.35,.4,.48)
+      this.head=new T.DirectionalLight(0xffffff,.4*Math.PI)
+      this.scene.add(new T.AmbientLight(0xffffff,.1*Math.PI),this.head,this.head.target)
+      for(const [x,y,z,dx,dy,k] of [[.4,-.8,2.4,-.2,.3,.9],[-.6,.8,1.8,.2,-.3,.45]]){
+        const lamp=new T.SpotLight(0xffffff,k*Math.PI,0,Math.PI/4,1,0)
+        lamp.position.set(x,y,z)
+        lamp.target.position.set(x+dx,y+dy,z-1)
+        lamp.castShadow=true
+        lamp.shadow.mapSize.set(1536,1536)
+        lamp.shadow.bias=-.00018
+        lamp.shadow.normalBias=.0005
+        lamp.shadow.camera.near=.4
+        lamp.shadow.camera.far=4
+        this.scene.add(lamp,lamp.target)
+      }
+    }
     const shapes=new Map(),materials=new Map()
     this.parts=[]
     for(let i=0;i<g.geom_type.length;i++){
@@ -75,6 +96,16 @@ export class StudioView {
       if(!shapes.has(key))shapes.set(key,shape(g,i))
       const color=new T.Color(...rgb).convertSRGBToLinear()
       const materialKey=color.getHexString()+'-'+(g.geom_bodyid[i]<=38)
+      if(sensor&&!materials.has(materialKey)){
+        const mat=new T.MeshPhongMaterial({color:new T.Color(...rgb),specular:new T.Color(.035,.035,.035),shininess:64,side:T.DoubleSide,shadowSide:T.BackSide})
+        mat.onBeforeCompile=shader=>{
+          const lights=T.ShaderChunk.lights_pars_begin.replace(
+            /return smoothstep\( coneCosine, penumbraCosine, angleCosine \);/,
+            "return angleCosine<coneCosine ? 0.0 : pow(max(angleCosine,0.0),10.0);")
+          shader.fragmentShader=shader.fragmentShader.replace("#include <lights_pars_begin>",lights)
+        }
+        materials.set(materialKey,mat)
+      }
       if(!materials.has(materialKey))materials.set(materialKey,new T.MeshStandardMaterial({
         color,roughness:g.geom_bodyid[i]>41?.68:.53,metalness:g.geom_bodyid[i]<38?.17:.04,side:T.DoubleSide
       }))
@@ -84,6 +115,7 @@ export class StudioView {
       this.parts.push([i,part])
     }
     this.sun=sun
+    if(sensor)return
     this.originals=['hdViewport','frontPip','leftPip'].map(id=>document.getElementById(id))
     this.pips=this.originals.slice(1).map(()=>{
       const canvas=document.createElement('canvas')
@@ -95,6 +127,25 @@ export class StudioView {
     canvas.id='wasmView'
     this.originals[0].after(canvas)
     this.originals[0].style.opacity='0'
+  }
+  capture(data) {
+    for(const [i,obj] of this.parts) rotate(obj,data.geom_xpos,data.geom_xmat,i)
+    this.renderer.shadowMap.needsUpdate=true
+    const gl=this.renderer.getContext()
+    return this.eyes.map((cam,i)=>{
+      rotate(cam,data.cam_xpos,data.cam_xmat,i)
+      this.head.position.setFromMatrixColumn(cam.matrix,2)
+      this.head.target.position.set(0,0,0)
+      this.renderer.render(this.scene,cam)
+      const rgba=new Uint8Array(256*256*4), rgb=new Uint8Array(256*256*3)
+      gl.readPixels(0,0,256,256,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
+      let k=0
+      for(let y=255;y>=0;y--)for(let x=0;x<256;x++){
+        const j=(y*256+x)*4
+        rgb[k++]=rgba[j];rgb[k++]=rgba[j+1];rgb[k++]=rgba[j+2]
+      }
+      return rgb
+    })
   }
   adjust(cmd) {
     if(cmd.preset)this.orbit=[...cameraPresets[cmd.preset]||cameraPresets.overview]
