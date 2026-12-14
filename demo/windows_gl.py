@@ -18,17 +18,18 @@ def prepare(directory):
     print("Preparing the Studio Windows software renderer (Mesa)",flush=True)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder)/"mesa.7z"
-        subprocess.run(["curl.exe","-fLsS","--retry","2","-o",str(path),URL],check=True)
+        subprocess.run(["curl.exe","-fLsS","--connect-timeout","15","--max-time","180","--retry","1","-o",str(path),URL],check=True)
         with path.open("rb") as f:
             if hashlib.file_digest(f,"sha256").hexdigest()!=SHA256:
                 raise RuntimeError("Unexpected Mesa archive digest")
         members = ["x64/"+name for name in FILES]
-        result = subprocess.run(["tar.exe","-xf",str(path),"-C",folder,*members])
+        print("Verified Mesa archive, extracting Windows x64 libraries",flush=True)
+        if shutil.which("7z"):
+            result = subprocess.run(["7z","x","-y",str(path),"-o"+folder,*members],timeout=75)
+        else:
+            result = subprocess.run(["tar.exe","-xf",str(path),"-C",folder,*members],timeout=75)
         if result.returncode or not all((Path(folder)/item).is_file() for item in members):
-            if shutil.which("7z"):
-                subprocess.run(["7z","x","-y",str(path),"-o"+folder,*members],check=True)
-            else:
-                subprocess.run(["uv","run","--no-project","--with","py7zr","python","-c",
+            subprocess.run(["uv","run","--no-project","--with","py7zr","python","-c",
                     "import sys,py7zr; py7zr.SevenZipFile(sys.argv[1]).extract(path=sys.argv[2], targets=sys.argv[3:])",
                     str(path),folder,*members],check=True)
         directory.mkdir(parents=True,exist_ok=True)
@@ -37,6 +38,7 @@ def prepare(directory):
 
 def activate(directory):
     global _search_path, _driver
+    os.environ.setdefault("GALLIUM_DRIVER","llvmpipe")
     _search_path = os.add_dll_directory(str(directory))
     _driver = ctypes.WinDLL(str(directory/"opengl32.dll"))
     print("Using Mesa software rendering for this Studio process.",flush=True)

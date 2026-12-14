@@ -38,6 +38,10 @@ if "--serve" not in sys.argv:
         rc = subprocess.call([*launch, "--software-gl"])
     raise SystemExit(rc)
 
+if "--check" in sys.argv and os.environ.get("GITHUB_ACTIONS")=="true":
+    import faulthandler
+    faulthandler.dump_traceback_later(100, repeat=False)
+
 if windows_x64 and "--software-gl" in sys.argv:
     from demo.windows_gl import prepare, activate
     prepare(mesa)
