@@ -21,4 +21,16 @@ for target, entry in [("Mac-Apple-Silicon","本机启动.command"), ("Windows-x6
         assert z.read("A3-Studio/studio-version").decode().strip()==config["studioRevisionName"]
         assert z.read("A3-Studio/"+entry)
         assert not any(set(name.split("/")) & {"report","submit","results",".git",".venv_demo",".env"} for name in z.namelist())
-print("Verified the shared editor, preset views, replay and both Studio downloads.")
+runtime = site/"runtime"
+assert (runtime/"mujoco.wasm").read_bytes()[:4] == b"\0asm"
+for key in ("DUO", "CORNER"):
+    model = runtime/(key+".mjb")
+    assert model.stat().st_size > 0
+    assert not any(prefix in model.read_bytes() for prefix in (b"/Users/", b"/home/", b"/tmp/"))
+    assert len(json.loads((runtime/(key+".state")).read_text())["ctrl"]) == 18
+    size = (runtime/(key+".rbf")).stat().st_size
+    assert size > 0 and size % (33 * 8) == 0
+offline = (site/"A3-Studio.html").read_text(encoding="utf-8")
+assert "<script src=" not in offline and "window.studioWorkerURL =" in offline
+assert "window.studioBinary =" in offline and "window.studioViewURL =" in offline
+print("Verified editor, preset views, browser runtime, portable HTML, replay and both Studio downloads.")

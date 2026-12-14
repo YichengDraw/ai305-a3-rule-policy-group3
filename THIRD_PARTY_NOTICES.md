@@ -7,3 +7,7 @@
 ## Studio launch packages
 
 The platform downloads include the uv executable from [Astral uv 0.13.15](https://github.com/astral-sh/uv/tree/0.13.15). Its MIT and Apache-2.0 notices are shipped alongside it in `bin/`. The [MuJoCo](https://github.com/google-deepmind/mujoco) code used for the optional Mac accelerator retains its [license](demo/mac/LICENSE-MuJoCo). The Windows launcher can fetch [Mesa 26.3.1](https://github.com/pal1000/mesa-dist-win/releases/tag/26.3.1) as an application-local software rendering fallback. The Windows archive contains no Mesa binaries. The Studio simulator dependency and Python packages are specified in `requirements-studio.txt`.
+
+## Browser build
+
+The two compact scene files and initial states in `website/runtime/` derive from the MIT-licensed [A3 simulator at 2c36be4](https://github.com/Eter0109/a3_dual_arm_sim/tree/2c36be484fe4f3eb5abc1c73c03597a887ef68fd) and Studio scene definitions. The generator simplifies visual meshes and preserves the collision geometry. The web build includes the MuJoCo 3.17.0 WebAssembly package and Three.js 0.180.0. Licenses are included under `runtime/` in the site and accessible via Licenses in the self-contained HTML.

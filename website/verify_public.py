@@ -20,6 +20,11 @@ for attempt in range(6):
         for name in data["studioInstallers"].values():
             assert fetch(name,4)==b'PK\x03\x04'
         assert fetch("views/DUO-hd.jpg",2)==b'\xff\xd8'
+        assert fetch("runtime/mujoco.wasm",4)==b"\0asm"
+        assert b"<!doctype html" in fetch("A3-Studio.html",100).lower()
+        for name in ("DUO","CORNER"):
+            assert fetch("runtime/"+name+".mjb",4)
+            assert fetch("runtime/"+name+".rbf",4)
         assert b'const shots=' in fetch("replay.html")
         print("Live Studio verified:", url)
         break

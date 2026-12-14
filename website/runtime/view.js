@@ -1,0 +1,141 @@
+import * as T from './three.module.min.js'
+
+const cameraPresets={
+  overview:[.135,.195,.785,.78,135,-34],
+  front:[.15,.23,.77,.72,130,-40],
+  side:[.13,.195,.79,.68,0,-18],
+  top:[.135,.2,.77,.68,90,-88],
+  closeup:[.095,.1,.775,.42,140,-42]
+}
+
+function rotate(object,xyz,mat,i) {
+  const r=9*i
+  object.matrix.set(mat[r],mat[r+1],mat[r+2],xyz[3*i],
+    mat[r+3],mat[r+4],mat[r+5],xyz[3*i+1],
+    mat[r+6],mat[r+7],mat[r+8],xyz[3*i+2],0,0,0,1)
+  object.matrixWorldNeedsUpdate=true
+}
+function shape(g,i) {
+  const [x,y,z]=g.geom_size.slice(i*3,i*3+3)
+  switch (g.geom_type[i]) {
+    case 0:return new T.PlaneGeometry(6,6)
+    case 2:return new T.SphereGeometry(x,16,12)
+    case 3:return new T.CapsuleGeometry(x,2*y,4,12).rotateX(Math.PI/2)
+    case 5:return new T.CylinderGeometry(x,x,2*y,24).rotateX(Math.PI/2)
+    case 6:return new T.BoxGeometry(2*x,2*y,2*z)
+    case 7:{
+      const m=g.geom_dataid[i], start=g.mesh_vertadr[m], face=g.mesh_faceadr[m]
+      const mesh=new T.BufferGeometry()
+      mesh.setAttribute('position',new T.Float32BufferAttribute(g.mesh_vert.slice(3*start,3*(start+g.mesh_vertnum[m])),3))
+      mesh.setIndex(new T.BufferAttribute(new Uint32Array(g.mesh_face.slice(3*face,3*(face+g.mesh_facenum[m]))),1))
+      const flat=mesh.toNonIndexed()
+      flat.computeVertexNormals()
+      return flat
+    }
+    default:throw Error("Unknown scene geometry "+g.geom_type[i])
+  }
+}
+export class StudioView {
+  constructor(g) {
+    this.scene=new T.Scene()
+    this.scene.background=new T.Color(0x172534)
+    this.orbit=[...cameraPresets.overview]
+    this.cam=new T.PerspectiveCamera(44,4/3,.006,6)
+    this.eyes=[0,1].map(i=>{
+      const c=new T.PerspectiveCamera(g.cam_fovy[i],1,.004,6)
+      c.matrixAutoUpdate=false
+      return c
+    })
+    this.renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
+    this.renderer.setSize(800,600,false)
+    this.renderer.shadowMap.enabled=true
+    this.renderer.shadowMap.type=T.PCFSoftShadowMap
+    this.renderer.shadowMap.autoUpdate=false
+    this.renderer.shadowMap.needsUpdate=true
+    const sun=new T.DirectionalLight(0xfff3dd,2.15)
+    sun.position.set(.45,-.42,1.9)
+    sun.target.position.set(.125,.2,.75)
+    sun.castShadow=true
+    Object.assign(sun.shadow.camera,{left:-.52,right:.52,bottom:-.52,top:.52,near:.08,far:2.5})
+    sun.shadow.mapSize.set(1024,1024)
+    sun.shadow.bias=-.00015
+    sun.shadow.normalBias=.00065
+    const sky=new T.HemisphereLight(0xf5f9ff,0xffefdf,1.55)
+    sky.position.set(0,0,1)
+    const rim=new T.DirectionalLight(0xcbe6ff,.75)
+    rim.position.set(.4,1.1,1)
+    this.scene.add(sun,sun.target,sky,rim)
+    const shapes=new Map(),materials=new Map()
+    this.parts=[]
+    for(let i=0;i<g.geom_type.length;i++){
+      if(g.geom_group[i]===3||g.geom_rgba[i*4+3]<.01)continue
+      const mat=g.geom_matid[i], geo=g.geom_dataid[i]
+      const rgb=mat>=0?g.mat_rgba.slice(4*mat,4*mat+3):g.geom_rgba.slice(4*i,4*i+3)
+      const key=geo>=0?'mesh'+geo:'g'+i
+      if(!shapes.has(key))shapes.set(key,shape(g,i))
+      const color=new T.Color(...rgb).convertSRGBToLinear()
+      const materialKey=color.getHexString()+'-'+(g.geom_bodyid[i]<=38)
+      if(!materials.has(materialKey))materials.set(materialKey,new T.MeshStandardMaterial({
+        color,roughness:g.geom_bodyid[i]>41?.68:.53,metalness:g.geom_bodyid[i]<38?.17:.04,side:T.DoubleSide
+      }))
+      const part=new T.Mesh(shapes.get(key),materials.get(materialKey))
+      part.matrixAutoUpdate=false;part.receiveShadow=true;part.castShadow=i>1
+      this.scene.add(part)
+      this.parts.push([i,part])
+    }
+    this.sun=sun
+    this.originals=['hdViewport','frontPip','leftPip'].map(id=>document.getElementById(id))
+    this.pips=this.originals.slice(1).map(()=>{
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=260
+      return canvas
+    })
+    const canvas=this.renderer.domElement
+    canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none'
+    canvas.id='wasmView'
+    this.originals[0].after(canvas)
+    this.originals[0].style.opacity='0'
+  }
+  adjust(cmd) {
+    if(cmd.preset)this.orbit=[...cameraPresets[cmd.preset]||cameraPresets.overview]
+    else {
+      let [x,y,z,d,a,e]=this.orbit
+      a+=cmd.d_az||0
+      e=Math.min(-5,Math.max(-89,e+(cmd.d_el||0)))
+      d=Math.max(.25,Math.min(2.2,d*(1+(cmd.d_dist||0))))
+      const theta=a*Math.PI/180,dx=(cmd.pan_dx||0)*d*.0018,dy=(cmd.pan_dy||0)*d*.0018
+      this.orbit=[x+dx*Math.sin(theta)+dy*Math.cos(theta),y-dx*Math.cos(theta)+dy*Math.sin(theta),z,d,a,e]
+    }
+    this.render()
+  }
+  render(){
+    const [x,y,z,d,a,e]=this.orbit, az=a*Math.PI/180,el=e*Math.PI/180
+    this.cam.up.set(0,0,1)
+    this.cam.position.set(x-d*Math.cos(el)*Math.cos(az),y-d*Math.cos(el)*Math.sin(az),z-d*Math.sin(el))
+    this.cam.lookAt(x,y,z)
+    this.renderer.setViewport(0,0,800,600)
+    this.renderer.render(this.scene,this.cam)
+  }
+  update(state){
+    for(const [i,obj] of this.parts) rotate(obj,state.position,state.rotation,i)
+    this.renderer.shadowMap.needsUpdate=true
+    if(state.step%6===0||state.finished){
+      for(const [i,c] of this.eyes.entries()){
+        rotate(c,state.eyes,state.orient,i)
+        this.renderer.setViewport(0,0,260,260)
+        this.renderer.render(this.scene,c)
+        this.pips[i].getContext('2d').drawImage(this.renderer.domElement,0,340,260,260,0,0,260,260)
+        this.originals[i+1].src=this.pips[i].toDataURL('image/jpeg',.87)
+      }
+    }
+    this.render()
+  }
+  close(){
+    this.originals[0].style.opacity=''
+    this.renderer.domElement.remove()
+    for(const [,p] of this.parts){p.geometry.dispose();p.material.dispose()}
+    this.sun.shadow.dispose()
+    this.renderer.dispose()
+    this.renderer.forceContextLoss()
+  }
+}

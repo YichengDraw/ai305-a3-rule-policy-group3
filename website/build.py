@@ -7,6 +7,9 @@ import shutil
 import sys
 from pathlib import Path
 
+from browser_build import build_runtime
+from offline import bundle
+
 root = Path(__file__).resolve().parents[1]
 source = root / "evaluation"
 out = root / "_site"
@@ -24,6 +27,7 @@ if out.exists():
     shutil.rmtree(out)
 out.mkdir()
 (out / ".nojekyll").touch()
+build_runtime(root, out)
 for sample in shots:
     case = Path("mac390") / (sample["key"] + "390")
     (out / case).mkdir(parents=True)
@@ -73,4 +77,5 @@ studio = studio.replace(tag,tag+'\n<script src="./preview.js"></script>')
 for path in out.rglob("*"):
     if path.suffix in (".html",".csv",".json"):
         assert not re.search(r"/Users/|/home/|/tmp/|127\.0\.0\.1|localhost|github_pat_|ghp_",path.read_text(encoding="utf-8")),path
+bundle(out)
 print("Built Studio with 23 scene presets and four traces:",out / "index.html")

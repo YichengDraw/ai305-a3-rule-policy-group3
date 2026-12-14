@@ -7,7 +7,9 @@
 
 ## 双臂交互演示 · mac390
 
-[四局实测与操作说明](evaluation/Studio_placement.md) · [网页预览与发布](website/README.md) · [提速记录](evaluation/Studio_speed.md)
+[四局实测与操作说明](evaluation/Studio_placement.md) · [浏览器版与发布](website/README.md) · [提速记录](evaluation/Studio_speed.md)
+
+**免安装体验**　从 [GitHub Actions](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/workflows/pages.yml) 最近一次成功构建下载 A3-Studio-offline，解压打开 `A3-Studio.html`，选择 DUO 或 CORNER，保留 3×，点 Start。浏览器使用专门为这两局拟合的轻量策略。任意布局和视觉重规划请使用下方完整版。
 
 **`mac390` 是 Windows 和 Mac 共用的版本号。** 想先试一局，打开本机版，左上方选 DUO，选 3×，点击 Start。目标是两个盒子各装 5 块。
 

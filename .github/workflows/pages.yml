@@ -24,6 +24,13 @@ jobs:
         run: python3 website/build.py --downloads
       - name: Check project-relative assets and local launch packages
         run: python3 website/verify.py
+      - name: Save the portable demo for the team
+        uses: actions/upload-artifact@v4
+        with:
+          name: A3-Studio-offline
+          path: _site/A3-Studio.html
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-pages-artifact@v4
         if: inputs.deploy && github.event.repository.private == false && github.ref == 'refs/heads/main'
         with:
