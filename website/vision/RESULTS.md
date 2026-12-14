@@ -12,14 +12,19 @@
 | CORNER | 角落单盒，预填 4 块 | 10 | 366 |
 | BERRY | 莓色饼干，斜放目标盒 | 10 | 1,435 |
 | N12 | 每盒 10 块 | 10 + 10 | 584 |
+| U10 | 稀疏 20 块，按场景上限 2,200 步执行 | 20 | 2,021 |
 | DUO | 主目标盒向 x 正方向移 5 毫米，转 5° | 5 + 5 | 243 |
 | CORNER | 同样的位移和旋转 | 10 | 374 |
 | E04 | 同样的位移和旋转 | 10 | 241 |
 | DUO | 滑杆增加 0.1°，第一步后点 Nudge 和 Remove 1 | 5 + 5 | 247 |
 
-U10 的第一轮限步检查在 1,500 步时装入 17/20。它是较难的稀疏布局。所有 23 个预设均已实际执行首次推理与一个控制步。上表仅列完成的指定样例，包含调试时用过的场景，不宜由此估计未知布局的成功率。
+U10 的第一轮限步检查在 1,500 步时装入 17/20。随后用完整的 2,200 步预算从头重跑，1,960 步时为 19/20，第 2,021 步装满并满足连续 5 步稳定。所有 23 个预设均已实际执行首次推理与一个控制步。上表仅列完成的指定样例，包含调试时用过的场景，不宜由此估计未知布局的成功率。
 
 在断网 Chromium 里，单文件 Vision 的 DUO 用了 243 步，Quick 的 DUO 用了 239 步。网页 Vision 的 CORNER 用了 366 步。另测了暂停、单步、镜头切换、恢复、重新运行、切换预设和布局导出。主界面相机用于展示，策略相机按课程模型的两个聚光灯和头灯单独渲染。
+
+## 跨平台启动
+
+[私有构建 96055fb](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/runs/49227154748) 的 Windows Server 2025 与 macOS 15 均从构建产物解压完整版，断网打开，完成 Python 环境初始化、MuJoCo 模型加载与初始帧渲染。两项验收均在执行策略动作之前结束。以上完整抓放和动态编辑使用 Linux Chromium。仓库保持私有，Pages 部署跳过。
 
 ## 原生输入上的动作对照
 
@@ -41,7 +46,7 @@ SHIFT 来自 BERRY，主目标盒 x 增加 5 毫米，角度从 −54.5° 改为
 python3 website/build.py
 python -m website.vision.check DUO CORNER BERRY N12
 python -m website.vision.check --move DUO CORNER E04
-python -m website.vision.check --steps 1500 U10
+python -m website.vision.check U10
 python -m website.vision.capture cases.json /path/to/new-observations
 python -m website.vision.check --records /path/to/new-observations DUO CORNER SHIFT
 ```
