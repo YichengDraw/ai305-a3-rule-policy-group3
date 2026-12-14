@@ -21,3 +21,18 @@ jobs:
         working-directory: dist/A3-Studio
         shell: cmd
         run: call Start-Windows.cmd --check < NUL
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and unpack the Apple Silicon download
+        run: |
+          test "$(uname -m)" = arm64
+          python3 website/desktop.py Mac-Apple-Silicon dist
+          unzip -q dist/A3-Studio-Mac-Apple-Silicon.zip -d dist
+      - name: Check Mac launcher from an empty environment
+        working-directory: dist/A3-Studio
+        run: bash 本机启动.command --check

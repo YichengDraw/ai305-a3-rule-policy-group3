@@ -1,14 +1,36 @@
 name: Publish A3 Studio
 on:
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to Pages only after the repository is public
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  publish:
-    if: github.event.repository.private == false && github.ref == 'refs/heads/main'
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Assemble shared editor and both downloads
+        run: python3 website/build.py --downloads
+      - name: Check project-relative assets and local launch packages
+        run: python3 website/verify.py
+      - uses: actions/upload-pages-artifact@v4
+        if: inputs.deploy && github.event.repository.private == false && github.ref == 'refs/heads/main'
+        with:
+          path: _site
+  deploy:
+    needs: build
+    if: inputs.deploy && github.event.repository.private == false && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -18,14 +40,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - run: python3 website/build.py
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: _site
       - name: Deploy Pages
         id: deploy
         uses: actions/deploy-pages@v4

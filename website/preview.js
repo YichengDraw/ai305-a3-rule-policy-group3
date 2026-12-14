@@ -84,7 +84,12 @@ window.studioPreview = (() => {
       a.textContent = text; a.href = href; a.style.textDecoration = "none"; toolbar.append(a);
     };
     link("Run traces","replay.html");
-    link("Local Studio ↓",window.studioRepo+"/archive/refs/heads/main.zip",true);
+    if (window.studioInstallers) {
+      link("Windows x64 ↓",window.studioInstallers["Windows-x64"],true);
+      link("Mac M-series ↓",window.studioInstallers["Mac-Apple-Silicon"],true);
+    } else {
+      link("Local Studio ↓",window.studioRepo+"/archive/refs/heads/main.zip",true);
+    }
     const tip = document.querySelector(".vp-overlay-bl");
     tip.replaceChildren("Save layout → drag JSON into local Studio → Start · ");
     const help = document.createElement("a");

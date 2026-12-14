@@ -6,12 +6,14 @@
 - 点 **Save layout** 下载 JSON。启动[本机 Studio](../README.md)，把文件拖进空闲的 Studio 页面，确认布局后点 **Start**。物理仿真和实时推理由本机 Python 运行。
 - **Run traces** 打开单独的实测曲线页面，可分享 `replay.html#duo`、`replay.html#corner`、`replay.html#berry` 或 `replay.html#nb103Mac`。
 
-## 公开获准后发布
+## 发布与验收
 
-私有阶段可以本地构建，推送代码不会部署。仓库的公开权限由团队单独处理。公开前确认课程代码、历史记录和依赖的发布许可。公开仓库会暴露整个仓库和提交历史，网站构建只会复制白名单里的素材。
+`python3 website/build.py --downloads` 构建与上线相同的站点，包含 Windows x64 和 Apple Silicon 下载包。首次构建从 PyPI 下载固定版本的 uv，检查摘要后提取启动程序和许可文件。下载包首次运行仍需联网获取 Python、仿真器和依赖。用 `python3 website/verify.py` 核验页面及打包内容。
 
-1. 确认目标仓库已公开、默认分支为 main，并使用有管理 Pages 权限的账号登录 GitHub CLI。
-2. 在该仓库根目录执行 `bash website/publish.sh`。脚本只在仓库已公开时启用 Pages 的 GitHub Actions 来源，并触发手动发布工作流。它不会更改仓库可见性。
-3. 在 Actions → Publish A3 Studio 查看部署给出的实际地址。打开四个场景并验证下载和启动指南。后续更新可从同一工作流点击 Run workflow。
+在 GitHub CLI 已登录、有仓库管理权限、main 分支与远端一致的环境运行。直接推送不发布。
 
-如需保留团队仓库私有，可将获准发布的文件另建公开仓库。构建脚本会按 GitHub Actions 的 GITHUB_REPOSITORY 生成链接。如果只公开回放，先将下载、指南和测试记录链接改为获准公开的地址。
+1. 私有演练用 `bash website/publish.sh --check`。只运行构建测试，部署任务保持跳过。另可手动运行 Actions → Studio launch check，分别在 Windows x64 与 Apple Silicon 环境解压、启动并执行一步。
+2. **仅在团队明确同意公开整个仓库和历史之后**，运行 `bash website/publish.sh --publish`。该命令会将 YichengDraw/ai305-a3-rule-policy-v10 设为公开，启用 Pages，触发部署并匿名检查站点首页、两份下载、初始图和回放。若网络中断，先检查工作流状态，可用 `python3 website/verify_public.py <站点地址>` 单独检查成品。
+3. 默认地址为 https://yichengdraw.github.io/ai305-a3-rule-policy-v10/ ，实际链接以 GitHub Pages 返回值为准。
+
+仓库历史包含课程报告、成员署名、提交者邮箱和旧实验路径。仓库变为公开后这些内容也会公开。只想发布编辑器时，保留本仓库私有并另建获准的公开仓库。

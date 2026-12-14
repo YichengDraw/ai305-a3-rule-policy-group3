@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
@@ -60,6 +61,9 @@ for key in labels:
         shutil.copyfile(root/"website"/"views"/name,out/"views"/name)
 config = {"studioCases":cases,"studioLabels":labels,"studioRepo":base,
           "studioRevisionName":(root/"studio-version").read_text().strip()}
+if "--downloads" in sys.argv:
+    from desktop import build, WHEELS
+    config["studioInstallers"] = {target:build(target,out) for target in WHEELS}
 settings = "Object.assign(window," + json.dumps(config).replace("<",r"\u003c") + ");\n"
 (out/"preview.js").write_text(settings+(root/"website/preview.js").read_text(encoding="utf-8"),encoding="utf-8")
 tag = '<script src="./source_spacing.js"></script>'
