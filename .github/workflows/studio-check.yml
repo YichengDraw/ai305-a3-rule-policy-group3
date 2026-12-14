@@ -1,10 +1,17 @@
 name: Studio launch check
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform to check
+        type: choice
+        options: [both, windows, mac]
+        default: both
 permissions:
   contents: read
 jobs:
   windows:
+    if: inputs.platform != 'mac'
     runs-on: windows-2025
     timeout-minutes: 12
     env:
@@ -22,6 +29,7 @@ jobs:
         shell: cmd
         run: call Start-Windows.cmd --check < NUL
   mac:
+    if: inputs.platform != 'windows'
     runs-on: macos-15
     timeout-minutes: 10
     steps:
