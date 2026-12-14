@@ -805,8 +805,8 @@
   <img id="cameraDetailImage" alt="" draggable="false" />
 </dialog>
 
-<script src="/layout_constraints.js"></script>
-<script src="/source_spacing.js"></script>
+<script src="./layout_constraints.js"></script>
+<script src="./source_spacing.js"></script>
 <script>
 const PHASE_NAMES = [
   "observe", "approach", "align", "preclose", "descend", "close",
@@ -1603,6 +1603,7 @@ function flushPendingScene(force = false) {
   if (!force && activeGesture()) return;
   const next = pendingScene;
   cancelPendingScene();
+  if (window.studioPreview) return window.studioPreview.edited(next.snapshot);
   if (ws && ws.readyState === WebSocket.OPEN) {
     awaitingEdit = next.id;
     baseSpec = next.snapshot;
@@ -1612,6 +1613,7 @@ function flushPendingScene(force = false) {
 }
 
 function sendCmd(obj) {
+  if (window.studioPreview) return window.studioPreview.command(obj);
   if (ws && ws.readyState === WebSocket.OPEN) {
     // Commit any pending local designer edit before starting, stepping, or changing settings.
     if (["start", "step", "pause"].includes(obj.type)) {
@@ -1701,9 +1703,8 @@ function pushCustomScene(quickPreview = false, touched = null, replace = false, 
 // ------------------------------------------------------------------
 // Presets loading
 // ------------------------------------------------------------------
-async function loadPresetsList() {
-  const res = await fetch("/api/presets");
-  const data = await res.json();
+async function loadPresetsList(data) {
+  if (!data) data = await (await fetch("/api/presets")).json();
   const brand = document.querySelector(".brand-sub");
   if (data.studio_revision) {
     const revision = data.studio_revision;
@@ -3190,7 +3191,7 @@ document.querySelectorAll("#layoutSeg button").forEach((b) => {
 
 document.querySelectorAll("#colorSwatches .swatch").forEach((s) => {
   s.onclick = () => {
-    if (s.disabled || !appState || activeGesture() || !canEdit() || ws?.readyState !== WebSocket.OPEN) return;
+    if (s.disabled || !appState || activeGesture() || !canEdit() || (!window.studioPreview && ws?.readyState !== WebSocket.OPEN)) return;
     if (spec.cookie_color === s.dataset.color) return;
     const direct = appState.live_palette && spec.kind === "custom" && !pendingEpochBump;
     spec.cookie_color = s.dataset.color;
@@ -3284,8 +3285,31 @@ document.querySelectorAll("details.pop").forEach(d => d.addEventListener("toggle
 initPhaseStrip();
 buildCookieEditor();
 syncDesignerControlsFromSpec();
-loadPresetsList();
-connectWS();
+if (window.studioPreview) {
+  window.studioPreview.init();
+} else {
+  loadPresetsList();
+  connectWS();
+  // A Pages layout is data only. A drop never starts the simulation.
+  window.addEventListener("dragover", e => { if (e.dataTransfer.types.includes("Files")) e.preventDefault(); });
+  window.addEventListener("drop", async e => {
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    e.preventDefault();
+    try {
+      if (file.size > 65536) throw Error();
+      const scene = JSON.parse(await file.text());
+      if (scene.format !== "a3-layout-v1" || scene.spec?.kind !== "custom" ||
+          ![1,2,3,5,10].includes(scene.arm) || !["eco","smooth","realtime","max","sprint"].includes(scene.speed)) throw Error();
+      if (ws?.readyState !== WebSocket.OPEN || !appState) return showToast("Wait for Studio to connect");
+      if (inEpisode() || dirtyEditor() || pendingRun || pendingReset) return showToast("Finish or reset the current scene first");
+      sendCmd({type:"set_policy_mode",mode:"freedrag"});
+      sendCmd({type:"apply_scene",spec:scene.spec,quick_preview:false});
+      sendCmd({type:"set_options",hw_speed:scene.arm});
+      sendCmd({type:"set_speed",speed:scene.speed});
+    } catch { showToast("Choose a layout JSON saved from A3 Studio"); }
+  });
+}
 </script>
 </body>
 </html>

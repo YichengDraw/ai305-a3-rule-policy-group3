@@ -1,8 +1,10 @@
 # 双臂装盒实验室
 
-在仓库根目录运行 `python3 website/build.py`，打开 `_site/index.html` 即可离线预览。页面会显示 mac390 四次真实运行的曲线、终局截图和逐步记录。分享单局可以在网址后附加 `#duo`、`#corner`、`#berry` 或 `#nb103Mac`。页面的下载按钮指向同仓库 main 分支的压缩包。
+运行 `python3 website/build.py`，直接打开 `_site/index.html`。首页使用本机 Studio 的 [同一份 HTML](../demo/static/index.html)、布局约束和饼干间距脚本。构建时只插入 `preview.js`，接管本机版原来通过 WebSocket 处理的操作。23 个预设均来自 `cases.json`。需要更新预设的初始相机画面时，在 Studio 环境执行 `python -m website.capture` 后再构建。
 
-自定义场景、实时推理和物理仿真使用 [本机 Studio](../README.md)，浏览器通过本机 WebSocket 与 Python 通信。静态站点只回放记录。以后接入浏览器内推理时，可用这四局的起始布局、动作与入盒轨迹对照原生版本。
+- 在网页切换预设，拖动盒子、调整角度、颜色和库存，选好机械臂与显示速度。左边编辑器随操作更新，右边三张相机画面显示所选预设的初始状态。
+- 点 **Save layout** 下载 JSON。启动[本机 Studio](../README.md)，把文件拖进空闲的 Studio 页面，确认布局后点 **Start**。物理仿真和实时推理由本机 Python 运行。
+- **Run traces** 打开单独的实测曲线页面，可分享 `replay.html#duo`、`replay.html#corner`、`replay.html#berry` 或 `replay.html#nb103Mac`。
 
 ## 公开获准后发布
 

@@ -21,6 +21,8 @@
 
 浏览器打开后，确认版本为 **mac390**。默认场景 **Corner · 3×** 有 4 块预放，点 **Start** 开始。可拖动盒子、修改摆放和颜色，按空格暂停。在 **More options → Layout & edits → Save run** 保存当前局。保持终端打开，按 Ctrl+C 结束。
 
+网页版点 **Save layout** 保存的 JSON 可拖进空闲的本机 Studio 页面。确认新布局后点 **Start**。
+
 ### 本机自检与复现
 
 ```bash
@@ -37,7 +39,7 @@ uv run --no-project --python 3.12 python studio.py --check
 
 | 下载 | 入口与用途 |
 |---|---|
-| [mac390 自适应策略](submit/AI305_A3_mac390_Eval.zip) | `demo.demo_policy:make_demo_policy`，来自 Studio 最新版，使用官方 1× 环境。独立计分。 |
+| [mac390 自适应策略](submit/AI305_A3_mac390_Eval.zip) | `demo.demo_policy:make_demo_policy`，来自 Studio 最新版，使用官方 1× 环境。[单局验证](evaluation/mac390/official_basic_283190.json) 在官方 2×5 basic、种子 283190 下 350 步装满 10 块，完整 140 局待测。 |
 | [V27 官方基线](submit/AI305_A3_v27_Eval.zip) | `native_nn.v27_policy:make_v27_policy`，[种子 283190 的单机 EGL 记录](evaluation/V27_283190_EGL_pro5000.csv) 为 140/140，含 Bonus 20/20。 |
 
 任选一个包，在装好课程仿真器的 Python 3.12 环境解压并进入包目录，按包内 README 安装依赖，然后运行 `bash run_benchmark.sh`。可用 `python tools/package390.py` 重新生成 mac390 包。下方历史评测对应各自的策略版本。
