@@ -1,6 +1,6 @@
 # AI305 A3 Dual-Arm Cookie Transfer — Unified Public-Observation Policy (`V27` / `V26` / `V25`)
 
-> **Repository Status**: Private team repository (`YichengDraw`, `dove667`, `Gao-Ruilin`) targeting the official AI305 **`course-v1`** benchmark (`a3_dual_arm_sim`, commit `2c36be484fe4f3eb5abc1c73c03597a887ef68fd`).  
+> This team project targets the official AI305 **`course-v1`** benchmark (`a3_dual_arm_sim`, commit `2c36be484fe4f3eb5abc1c73c03597a887ef68fd`).
 > Legacy `0729068` V10 code & paper remain preserved intact in `frozen_policy_v10/`, `history/`, `report/`, `README_LEGACY_V10.md`, and git tag `archive-legacy-v10`.
 
 ---
@@ -9,9 +9,12 @@
 
 [四局实测与操作说明](evaluation/Studio_placement.md) · [网页预览与发布](website/README.md) · [提速记录](evaluation/Studio_speed.md)
 
-已安装过的队友先在仓库执行 `git pull --ff-only`，继续用原启动器。依赖清单没有变化时，启动器会复用原环境。
+**`mac390` 是 Windows 和 Mac 共用的版本号。** 想先试一局，打开本机版，左上方选 DUO，选 3×，点击 Start。目标是两个盒子各装 5 块。
 
-先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，再从仓库根目录启动。首次需要联网下载 Python 3.12、课程仿真器与推理依赖。启动器使用仓库内的 `.venv_demo`，在本机 CPU 推理，浏览器连接本机随机端口。无需课程服务器或 API 密钥。
+- 从网页下载的 Windows x64 和 Apple Silicon 版已带 uv。先完整解压，再双击对应启动器。首次启动需要联网，后续会复用原环境。
+- 从 GitHub 获取源代码时，首次使用先克隆仓库。已有本地仓库时，保留自己的修改并在 main 分支执行 `git pull --ff-only`。
+
+从源码启动时先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，再从仓库根目录启动。首次需要联网下载 Python 3.12、课程仿真器与推理依赖。启动器使用仓库内的 `.venv_demo`，在本机 CPU 推理，浏览器连接本机随机端口。无需课程服务器或 API 密钥。
 
 | 平台 | 启动方式 |
 |---|---|
@@ -29,7 +32,7 @@
 uv run --no-project --python 3.12 python studio.py --check
 ```
 
-自检从独立端口核对版本、预设、网页资源和 WebSocket，并实际执行一步。出现 `Step passed 1 mac390` 即通过。加 `--install` 可重新检查依赖。无浏览器自动打开时，复制终端中的本机网址。已有本地环境请勿随项目上传。Windows 完成依赖解析，仍需实机验证图形驱动及交互。
+自检从独立端口核对版本、预设、网页资源和 WebSocket，并实际执行一步。出现 `Step passed 1 mac390` 即通过。加 `--install` 可重新检查依赖。无浏览器自动打开时，复制终端中的本机网址。已有本地环境请勿随项目上传。Windows x64 在系统 OpenGL 初始化失败时会尝试下载校验过的 Mesa 软件渲染组件，保存在本项目的虚拟环境中。Apple Silicon 版在缺少加速图形上下文时会申请兼容的离屏渲染环境。
 
 复跑保存的观察记录时，在 macOS 用 `.venv_demo/bin/python -m demo.reproduce evaluation/mac390/duo390/run.json --finish`，Windows PowerShell 用 `.\.venv_demo\Scripts\python.exe -X utf8 -m demo.reproduce evaluation/mac390/duo390/run.json --finish`。不同设备和渲染后端可能产生不同抓取轨迹。
 

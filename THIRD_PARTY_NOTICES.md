@@ -2,4 +2,8 @@
 
 - **A3 Dual-Arm Simulation** by Eter0109, [upstream](https://github.com/Eter0109/a3_dual_arm_sim), source revision `0729068ee1e75a562cfbc4f2c83ab9539cf75081`.
 - The upstream simulator is MIT licensed. Its full copyright and license text is preserved at `third_party/A3_SIM_LICENSE.txt`. The full simulator, assets, and datasets are **not** vendored into this submission; install the upstream repository separately. Three unmodified source files from the pinned revision are included under `results/a1_regression_20261110/upstream_mode_evidence/` for the fixed/random mode audit, under the same MIT license.
-- The frozen rule-policy code is preserved without refactoring. This public repository is published for course evaluation; no separate reuse license has been selected for original student-authored components.
+- The frozen rule-policy code is preserved without refactoring. The repository is prepared for course evaluation; no separate reuse license has been selected for original student-authored components.
+
+## Studio launch packages
+
+The platform downloads include the uv executable from [Astral uv 0.13.15](https://github.com/astral-sh/uv/tree/0.13.15). Its MIT and Apache-2.0 notices are shipped alongside it in `bin/`. The [MuJoCo](https://github.com/google-deepmind/mujoco) code used for the optional Mac accelerator retains its [license](demo/mac/LICENSE-MuJoCo). The Windows launcher can fetch [Mesa 26.3.1](https://github.com/pal1000/mesa-dist-win/releases/tag/26.3.1) as an application-local software rendering fallback. The Windows archive contains no Mesa binaries. The Studio simulator dependency and Python packages are specified in `requirements-studio.txt`.
