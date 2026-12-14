@@ -2,4 +2,7 @@
 cd /d "%~dp0"
 where uv >nul 2>&1 || (echo Install uv with winget install --id astral-sh.uv -e and reopen this window & pause & exit /b 1)
 uv run --no-project --python 3.12 python studio.py %*
-if errorlevel 1 pause
+if errorlevel 1 (
+  if not defined CI pause
+  exit /b 1
+)
