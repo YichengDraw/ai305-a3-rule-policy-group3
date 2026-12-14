@@ -1,4 +1,4 @@
-"""Start the private team demo using the repository's isolated environment."""
+"""Launch Live Studio in its own Python environment."""
 import os, platform, subprocess, sys
 from pathlib import Path
 
@@ -6,6 +6,8 @@ ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
 venv = ROOT / ".venv_demo"
 py = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+windows_x64 = sys.platform=="win32" and platform.machine().lower() in ("amd64","x86_64")
+mesa = venv / "studio-mesa-26.3.1"
 if "--serve" not in sys.argv:
     if not py.exists():
         subprocess.run(["uv","venv","--python","3.12",str(venv)],check=True)
@@ -29,7 +31,17 @@ if "--serve" not in sys.argv:
     if sys.platform in ("darwin","win32"):
         for k in ("MUJOCO_GL","PYOPENGL_PLATFORM","LIBGL_ALWAYS_SOFTWARE"):
             os.environ.pop(k,None)
-    raise SystemExit(subprocess.call([str(py),"-u",__file__,"--serve",*sys.argv[1:]]))
+    launch = [str(py),"-u",__file__,"--serve",*sys.argv[1:]]
+    rc = subprocess.call(launch)
+    if windows_x64 and rc == 86:
+        print("OpenGL unavailable. Retrying with a local software renderer.", flush=True)
+        rc = subprocess.call([*launch, "--software-gl"])
+    raise SystemExit(rc)
+
+if windows_x64 and "--software-gl" in sys.argv:
+    from demo.windows_gl import prepare, activate
+    prepare(mesa)
+    activate(mesa)
 
 import asyncio, webbrowser
 from aiohttp import web, ClientSession
@@ -78,3 +90,9 @@ try:
     asyncio.run(main())
 except KeyboardInterrupt:
     pass
+except Exception as exc:
+    if (windows_x64 and "--software-gl" not in sys.argv
+            and any(reason in str(exc) for reason in ("gladLoadGL", "OpenGL platform library", "WGL:"))):
+        print("Windows OpenGL startup:", exc, flush=True)
+        raise SystemExit(86)
+    raise

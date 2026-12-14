@@ -1,0 +1,42 @@
+"""Per-environment OpenGL fallback for Windows x64 machines with no usable driver."""
+import ctypes
+import hashlib
+import os
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+VERSION = "26.3.1"
+URL = f"https://github.com/pal1000/mesa-dist-win/releases/download/{VERSION}/mesa3d-{VERSION}-release-msvc.7z"
+SHA256 = "64e84cf13d67dd354640bf443ed0445e6a83afd06a5729f0750b3744d633b3f1"
+FILES = ["opengl32.dll","libgallium_wgl.dll"]
+
+def prepare(directory):
+    if all((directory/f).is_file() for f in FILES):
+        return
+    print("Preparing the Studio Windows software renderer (Mesa)",flush=True)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder)/"mesa.7z"
+        subprocess.run(["curl.exe","-fLsS","--retry","2","-o",str(path),URL],check=True)
+        with path.open("rb") as f:
+            if hashlib.file_digest(f,"sha256").hexdigest()!=SHA256:
+                raise RuntimeError("Unexpected Mesa archive digest")
+        members = ["x64/"+name for name in FILES]
+        result = subprocess.run(["tar.exe","-xf",str(path),"-C",folder,*members])
+        if result.returncode or not all((Path(folder)/item).is_file() for item in members):
+            if shutil.which("7z"):
+                subprocess.run(["7z","x","-y",str(path),"-o"+folder,*members],check=True)
+            else:
+                subprocess.run(["uv","run","--no-project","--with","py7zr","python","-c",
+                    "import sys,py7zr; py7zr.SevenZipFile(sys.argv[1]).extract(path=sys.argv[2], targets=sys.argv[3:])",
+                    str(path),folder,*members],check=True)
+        directory.mkdir(parents=True,exist_ok=True)
+        for member in members:
+            shutil.copy2(Path(folder)/member,directory/Path(member).name)
+
+def activate(directory):
+    global _search_path, _driver
+    _search_path = os.add_dll_directory(str(directory))
+    _driver = ctypes.WinDLL(str(directory/"opengl32.dll"))
+    print("Using Mesa software rendering for this Studio process.",flush=True)
