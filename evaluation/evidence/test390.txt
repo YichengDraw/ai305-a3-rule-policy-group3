@@ -1,0 +1,17 @@
+--- mac390/tests/test_public_contract.py
+ALL PUBLIC CONTRACT TESTS PASSED
+--- mac390/tests/test_v26_steep_yaw.py
+V26 STEEP-YAW INVARIANTS PASSED
+--- mac390/tests/test_v27_fixes.py
+ALL V27 UNIT TESTS PASSED
+--- night/test_two_boxes_stale_cache.py
+ALL PASS
+--- night/test_stock_survey.py
+test_stock_survey PASS
+--- night/test_bundle_group.py
+ALL BUNDLE GROUP TESTS PASSED
+PASS test_goal_yaw_kinematics
+PASS test_extract_diag_fits_and_rejections
+PASS test_wall_clearance_shift
+PASS test_diagonal_rail_gating_and_planning
+ALL TESTS PASSED

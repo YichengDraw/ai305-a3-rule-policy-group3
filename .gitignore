@@ -14,3 +14,6 @@ __pycache__/
 .venv_demo/
 demo/recordings/
 demo/mac/*.dylib
+
+# Generated Pages preview
+/_site/

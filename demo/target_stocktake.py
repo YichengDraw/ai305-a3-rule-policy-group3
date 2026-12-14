@@ -21,9 +21,11 @@ try:
 except ImportError:
     cv2 = None
 
-from native_nn.v27_fast_actor import _qerr_local_np, _qmul_np
+from native_nn.v27_fast_actor import _qerr_local_np, _qmul_np, _qrot_np
 from native_nn.vision import COOKIE_CENTER_Z, COOKIE_TOP_Z, TARGET_RIM_Z, WALL_HALF
 from .angled_source import inverse_plane
+from .stand import attitude, reach
+from .transport_geometry import _eval_7dof_descent
 
 _CANONICAL = np.array([0.5, -0.5, 0.5, -0.5], dtype=np.float64)
 _COOKIE_THICK = 0.019 / 3.0
@@ -369,7 +371,18 @@ def _reconcile_box(
         est_count = min(cap, int(col_res["est_count"]))
         fit_cap = int(col_res["fit_cap"])
         protected = int(round(float(init[b, c, :rows_b].sum())))
-        missing = min(max(0, believed - max(protected, est_count)), fit_cap)
+        eff_protected = protected
+        if (
+            protected > est_count
+            and bool((qm.sum(axis=(1,2)) > 0).all())
+            and float(col_res["vis"]) >= 0.90
+            and float(meas["rim_frac"]) >= 0.60
+            and ((protected - est_count) >= 2 or (est_count == 0 and fit_cap >= cap))
+        ):
+            # Unobstructed overhead wrist view refutes a gross initial prefill overcount
+            # (or phantom prefill on an empty column), avoiding repeated 1-slot bisection.
+            eff_protected = est_count
+        missing = min(max(0, believed - max(eff_protected, est_count)), fit_cap)
         if missing <= 0:
             continue
         new_count = max(0, believed - missing)
@@ -382,10 +395,10 @@ def _reconcile_box(
             comm[b, c, :new_count] = 1.0
             resv[b, c, :new_count] = 1.0
         if protected:
-            # Preserve pre-filled inventory even if the inspection angle
-            # obscures one of its members. Physical footprints stay in clusters.
+            # Preserve valid pre-filled inventory while dropping refuted phantom slots.
             init[b, c].zero_()
-            init[b, c, :protected] = 1.0
+            if eff_protected > 0:
+                init[b, c, :eff_protected] = 1.0
         miss[b, c].zero_()
 
         clusters = list(col_res["clusters"])
@@ -472,6 +485,8 @@ def step(policy: Any, observation: dict[str, Any]) -> np.ndarray | None:
     if not isinstance(state, dict) or "blocked_age" not in state:
         return None
     st = _get_state(policy)
+    if st.get("sweep"):
+        return _advance_sweep(policy, observation, st)
 
     if not st["active"]:
         blk = float(state["blocked_age"][0, 0].item())
@@ -523,6 +538,8 @@ def step(policy: Any, observation: dict[str, Any]) -> np.ndarray | None:
         b0 = boxes.pop(0)
         st["active"] = True
         st["capture"] = False
+        st["rim"] = []
+        st["straighten"] = []
         st["queue"] = boxes
         st["box"] = b0
         st["steps"] = 0
@@ -557,6 +574,20 @@ def step(policy: Any, observation: dict[str, Any]) -> np.ndarray | None:
         policy._stocktake_note = f"reconciled_{desc}"
         return None
 
+    if meas is not None and meas["rim_frac"] >= .55:
+        for strength, side, taps in _rim_lanes(rgb, eef, state, tg[b]):
+            st["rim"].append((strength, b, side, taps))
+        if (st["rounds"] and st.get("done_batches")==int(round(float(state["batches"][0,0])))
+                and meas["rows"]==5 and not st.get("squared")):
+            for col,side in zip(meas["cols"],(-1,1)):
+                intervals=col["clusters"]
+                if not intervals or col["est_count"]<5 or not col["reliable"]:continue
+                lo=intervals[0][0]
+                hi=intervals[-1][1]
+                width=sum(v-u for u,v in intervals)
+                if width>.041 and hi-lo>.046:
+                    st.setdefault("straighten",[]).append((width,b,side))
+
     if st["queue"]:
         b_next = st["queue"].pop(0)
         st["box"] = b_next
@@ -571,5 +602,169 @@ def step(policy: Any, observation: dict[str, Any]) -> np.ndarray | None:
     st["rounds"] += 1
     st["done_batches"] = int(round(float(state["batches"][0, 0].item())))
     st["next_blk"] = int(round(float(state["blocked_age"][0, 0].item()))) + _COOLDOWN_BLOCKED_STEP
+    if st["rim"] and st.get("rim_batch") != st["done_batches"]:
+        if _begin_sweep(st, eef, tg):
+            return _advance_sweep(policy, observation, st)
+    if st.get("straighten"):
+        _,box,side=max(st["straighten"])
+        plan=list(_straighten_row(tg[box],side))
+        st.update(squared=True, straightening=True, sweep=plan, tick=0, active=True,
+                  rim_geometry=tg.copy(),straighten=[])
+        return _advance_sweep(policy, observation, st)
     policy._stocktake_note = "verified_full"
+    return None
+
+
+def _rim_lanes(rgb, eef, state, pose):
+    """Look for cookie colour reaching the rim in the settled audit image.
+
+    The camera looks obliquely across the tray. Even a seated cookie can
+    project across the near wall, so a possible contact is checked only
+    after a full audit has failed to reveal a missing item. Only fingers
+    higher than an upright cookie pass over that column.
+    """
+
+    view = inverse_plane(state, eef, .781)
+    if view is None:
+        return []
+    axis = np.array([math.cos(pose[2]), math.sin(pose[2])])
+    across = np.array([-axis[1], axis[0]])
+    span = pose[4] * 1000. - 6.
+    y = np.arange(.5 - span, span, 1.)
+    x = np.arange(36., 62., .5)
+    h = np.linalg.inv(view[0])
+    lanes = []
+    for side in (-1, 1):
+        xy = pose[:2] * 1000. + y[:, None, None] * across + side * x[:, None] * axis
+        uv, ok = _project_mm(h, xy)
+        values = _sample_rgb(rgb, uv)
+        hi = values.max(-1)
+        mask = ok & (hi > 33.) & ((hi - values.min(-1)) > .30 * hi)
+        edge = (x * mask).max(-1)
+        evidence = (edge >= 56.) & (mask[:, :34].mean(-1) > .65)
+        idx = np.where(evidence)[0]
+        if len(idx) < 3:
+            continue
+        for run in np.split(idx, np.where(np.diff(idx) > 6)[0] + 1):
+            if len(run) < 3:
+                continue
+            left, right = float(y[run[0]]), float(y[run[-1]])
+            mid = round((left + right) * .5)
+            # The wide pads cover about 20 mm along a row. Work from
+            # the middle out so the group can settle without twisting.
+            taps = [mid]
+            for j in range(1, 4):
+                if mid - left > j * 18. - 7. and mid - j * 18. > -span + 2.:
+                    taps.append(mid - j * 18.)
+                if right - mid > j * 18. - 7. and mid + j * 18. < span - 2.:
+                    taps.append(mid + j * 18.)
+            strength = float(np.mean(edge[run])) + .02 * len(run)
+            lanes.append((strength, side, taps))
+    return lanes
+
+
+def _sweep_path(pose, side, taps, hand):
+    """Return Cartesian waypoints with the pad 4 mm above seated pieces."""
+    axis = np.array([math.cos(pose[2]), math.sin(pose[2])])
+    across = np.array([-axis[1], axis[0]])
+
+    def point(x, y, z):
+        xy = pose[:2] + .001 * (axis * side * x + across * y)
+        return np.array([xy[0], xy[1], z * .001])
+
+    def quality(quat):
+        tip = point(50., taps[0], 787.07)
+        a, b, *_ = _eval_7dof_descent(tip, quat)
+        return 1.5 * min(.12, a) + .3 * min(.4, b) + abs(quat @ hand)
+
+    options = []
+    for angle in (pose[2] + math.pi * .5, pose[2] + math.pi * 1.5):
+        quat = _qmul_np(np.array([math.cos(.5 * angle), 0., 0., math.sin(.5 * angle)]), attitude(0.))
+        options.append(quat if quat @ hand >= 0. else -quat)
+    q = max(options, key=quality)
+    offset = _qrot_np(q, np.array([0., .002074, 0.]))
+
+    def waypoint(x, y, z, velocity, tolerance, limit):
+        return (point(x, y, z) - offset, q, (6. - 5.3616) / 85.), velocity, tolerance, limit
+
+    yield waypoint(68., taps[0], 839., 7.5, .004, 43)
+    for i, y in enumerate(taps):
+        if i:
+            yield waypoint(68., y, 801., 5., .002, 12)
+        yield waypoint(68., y, 785., 4., .0012, 22)
+        yield waypoint(50., y, 785., 1.4, .00075, 16)
+        yield waypoint(68., y, 785.4, 2.8, .0013, 10)
+        if i + 1 < len(taps):
+            yield waypoint(68., y, 801., 4., .002, 10)
+    yield waypoint(68., taps[-1], 845., 5., .003, 17)
+
+
+
+def _straighten_row(pose,side):
+    """Gently gather a five-piece row spread across both ends of the tray."""
+    yaw=float(pose[2])
+    pitch=-10. if pose[0]>.12 else 0.
+    axis=np.array([math.cos(yaw),math.sin(yaw)])
+    center=pose[:2]+.028*side*axis
+    def point(height,gap,tilt,v,limit,tol=-1.):
+        q=_qmul_np(np.array([math.cos(.5*yaw),0.,0.,math.sin(.5*yaw)]),attitude(tilt,pitch))
+        if q[0]<0:q=-q
+        contact=_qrot_np(q,np.array([0.,.002074,-.010 if pitch else 0.]))
+        xyz=np.array([center[0],center[1],height*.001])-contact
+        return (xyz,q,(gap-5.3616)/85.),v,tol,limit
+    yield point(845.,60.,-9.,8.,45,.004)
+    yield point(793.,60.,-9.,5.,22,.0015)
+    yield point(764.,60.,-9.,.70,48,.0005)
+    # Rotate toward vertical as the pads close around the full width.
+    for u in np.linspace(0.,1.,41)[1:]:
+        yield point(764.+2.*u,60.-27.*u,-9.*(1.-u),1.,1)
+    yield point(766.,33.,0.,.95,5)
+    yield point(766.,38.,0.,1.,8)
+    yield point(796.,40.,0.,1.7,20,.0012)
+    yield point(853.,60.,0.,5.,16,.003)
+
+
+def _begin_sweep(st, eef, tg):
+    queue = []
+    hand = eef[3:7]
+    for _, b, side, taps in sorted(st['rim'], reverse=True):
+        path = list(_sweep_path(tg[b], side, taps, hand))
+        queue.extend(path)
+        hand = path[-1][0][1]
+    if queue:
+        st.update(active=True, sweep=queue, tick=0, rim_geometry=tg.copy(),
+                  rim_batch=st['done_batches'])
+        return True
+    return False
+
+
+def _advance_sweep(policy, obs, st):
+    plan = st['sweep']
+    eef = np.asarray(obs['observation.eef_pose'])
+    tg = policy.state['target_geometry'][0].detach().cpu().numpy().reshape(2, 7)
+    force = np.asarray(obs['observation.force'])
+    straightening=st.get("straightening",False)
+    limit_force=9. if straightening else 7.
+    if (not st.get('backing_out') and
+            (np.max(force[12:14]) > limit_force or
+             np.max(np.abs(tg[:, :2] - st['rim_geometry'][:, :2])) > .008 or
+             np.max(np.abs(tg[:, 2] - st['rim_geometry'][:, 2])) > .10)):
+        up = eef[:3].copy()
+        up[2] = max(.86, up[2])
+        gap=max(.01,float(obs['observation.state'][7])) if straightening else .01
+        plan[:] = [((up, eef[3:7].copy(), gap), 5., .002, 24)]
+        st.update(tick=0, backing_out=True)
+    while plan:
+        pose, vel, tol, limit = plan[0]
+        cmd, err, ang = reach(obs, pose, policy._hw_speed, vel, omega=.088)
+        if st['tick'] >= limit or (err < tol and ang < .025):
+            plan.pop(0)
+            st['tick'] = 0
+            continue
+        st['tick'] += 1
+        policy._stocktake_note = 'seating_rim'
+        policy.forward_count += 1
+        return cmd
+    st.update(active=False, backing_out=False, straightening=False)
+    policy._stocktake_note = 'seated_check'
     return None

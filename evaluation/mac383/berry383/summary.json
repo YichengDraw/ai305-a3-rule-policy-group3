@@ -1,0 +1,53 @@
+{
+ "mode": "berry",
+ "events": [
+  {
+   "wall": 85.31,
+   "frames": 1705,
+   "fps": 20,
+   "stepsPerS": 20,
+   "frameMs": {
+    "avg": 49.828,
+    "p50": 49.200000047683716,
+    "p95": 61.90000009536743,
+    "max": 291.80000019073486
+   },
+   "policyMs": {
+    "avg": 3.245,
+    "p50": 2.9151,
+    "p95": 4.073,
+    "max": 278.1849
+   },
+   "end": {
+    "step": 1705,
+    "status": "success",
+    "stable_steps": 5,
+    "counts": [
+     10
+    ],
+    "pending": false,
+    "next_run": false
+   },
+   "final": "done",
+   "planSizes": [
+    3,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "premature": 0,
+   "errors": []
+  }
+ ],
+ "errors": [],
+ "revision": "mac383"
+}

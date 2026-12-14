@@ -1,0 +1,50 @@
+{
+ "mode": "corner",
+ "events": [
+  {
+   "wall": 81.435,
+   "frames": 883,
+   "fps": 10.8,
+   "stepsPerS": 10.8,
+   "frameMs": {
+    "avg": 91.775,
+    "p50": 94.10000014305115,
+    "p95": 139.79999995231628,
+    "max": 307.5
+   },
+   "policyMs": {
+    "avg": 2.547,
+    "p50": 0.0147,
+    "p95": 7.1242,
+    "max": 331.2795
+   },
+   "end": {
+    "step": 883,
+    "status": "success",
+    "stable_steps": 5,
+    "counts": [
+     10,
+     10
+    ],
+    "pending": false,
+    "next_run": false
+   },
+   "final": "done",
+   "planSizes": [
+    5,
+    5,
+    5,
+    4,
+    5,
+    4,
+    4,
+    1,
+    1
+   ],
+   "premature": 0,
+   "errors": []
+  }
+ ],
+ "errors": [],
+ "revision": "mac390"
+}

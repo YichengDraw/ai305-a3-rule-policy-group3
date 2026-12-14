@@ -96,6 +96,7 @@ def update_source(policy, before, after):
     policy._pending_source_view = None
     if hasattr(policy,'_survey'):
         policy._survey.refresh()
+        policy._aborted_windows.clear()
         policy._braced_at.clear()
     wide = int(s["source_layout"][0].argmax().item())
     raw = torch.from_numpy(np.ascontiguousarray(after)).permute(2, 0, 1).float()[None]

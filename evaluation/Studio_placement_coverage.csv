@@ -1,0 +1,800 @@
+﻿run,layout,host,mode,status,source,coverage
+first375,B000,l40s,two-boxes,pass,mac375 unchanged,outside
+second375,B005,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,B013,l40s,two-boxes-20,pass,mac375 unchanged,outside
+retest380,B040,l40s,two-boxes,pass,mac380,outside
+first375,B043,l40s,two-boxes-20,pass,mac375 unchanged,speed
+retest380,B044,l40s,2x5-sparse,pass,mac380,single_box
+first375,B052,l40s,2x10,pass,mac375 unchanged,single_box
+second375,B063,l40s,two-boxes-20,pass,mac375 unchanged,outside
+first375,B065,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,B070,l40s,two-boxes,pass,mac375 unchanged,speed
+first375,B083,l40s,two-boxes-20,pass,mac375 unchanged,speed
+second375,B085,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,B105,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,B112,l40s,2x10,pass,mac375 unchanged,single_box
+second375,B114,l40s,2x5-sparse,pass,mac375 unchanged,single_box
+first375,B132,l40s,2x10,pass,mac375 unchanged,single_box
+first375,B135,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,B145,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,B162,l40s,2x10,pass,mac375 unchanged,single_box
+first375,D003,l40s,two-boxes-20,pass,mac375 unchanged,speed
+first375,D012,l40s,2x10,pass,mac375 unchanged,single_box
+second375,D023,l40s,two-boxes-20,pass,mac375 unchanged,outside
+first375,D025,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,D030,l40s,two-boxes,pass,mac375 unchanged,speed
+first375,D043,l40s,two-boxes-20,pass,mac375 unchanged,speed
+second375,D045,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,D065,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,D072,l40s,2x10,pass,mac375 unchanged,single_box
+second375,D074,l40s,2x5-sparse,pass,mac375 unchanged,single_box
+first375,F003,l40s,two-boxes-20,pass,mac375 unchanged,speed
+first375,F012,l40s,2x10,pass,mac375 unchanged,single_box
+first375,F015,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,F022,l40s,2x10,pass,mac375 unchanged,single_box
+first375,F032,l40s,2x10,pass,mac375 unchanged,single_box
+first375,F052,l40s,2x10,pass,mac375 unchanged,single_box
+first375,FB053,l40s,two-boxes-20,pass,mac375 unchanged,outside
+first375,FB055,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,FB065,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,FB072,l40s,2x10,pass,mac375 unchanged,single_box
+first375,FB092,l40s,2x10,pass,mac375 unchanged,single_box
+first375,FB112,l40s,2x10,pass,mac375 unchanged,single_box
+first375,FB132,l40s,2x10,pass,mac375 unchanged,single_box
+first375,FB135,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,J003,l40s,two-boxes-20,pass,mac375 unchanged,speed
+first375,J012,l40s,2x10,pass,mac375 unchanged,single_box
+first375,J015,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,J034,l40s,2x5-sparse,pass,mac375 unchanged,single_box
+first375,J043,l40s,two-boxes-20,pass,mac375 unchanged,speed
+second375,J050,l40s,two-boxes,pass,mac375 unchanged,outside
+first375,J052,l40s,2x10,pass,mac375 unchanged,single_box
+first375,J065,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,J092,l40s,2x10,pass,mac375 unchanged,single_box
+first375,J112,l40s,2x10,pass,mac375 unchanged,single_box
+first375,M003,l40s,two-boxes-20,pass,mac375 unchanged,speed
+first375,M012,l40s,2x10,pass,mac375 unchanged,single_box
+first375,M015,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,M032,l40s,2x10,pass,mac375 unchanged,single_box
+second375,M034,l40s,2x5-sparse,pass,mac375 unchanged,single_box
+first375,M043,l40s,two-boxes-20,pass,mac375 unchanged,speed
+first375,M052,l40s,2x10,pass,mac375 unchanged,single_box
+first375,M065,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,M071,l40s,2x5,pass,mac375 unchanged,single_box
+first375,M072,l40s,2x10,pass,mac375 unchanged,single_box
+first375,M092,l40s,2x10,pass,mac375 unchanged,single_box
+second375,M105,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,M112,l40s,2x10,pass,mac375 unchanged,single_box
+first375,R002,l40s,2x10,pass,mac375 unchanged,single_box
+first375,R003,l40s,two-boxes-20,pass,mac375 unchanged,speed
+second375,R023,l40s,two-boxes-20,pass,mac375 unchanged,outside
+first375,R025,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,R032,l40s,2x10,pass,mac375 unchanged,single_box
+first375,R042,l40s,2x10,pass,mac375 unchanged,single_box
+first375,R043,l40s,two-boxes-20,pass,mac375 unchanged,speed
+first375,R055,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+retest380,R065,l40s,2x10-sparse,pass,mac380,single_box
+first375,R075,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,R092,l40s,2x10,pass,mac375 unchanged,single_box
+retest380,R095,l40s,2x10-sparse,pass,mac380,single_box
+first375,R111,l40s,2x5,pass,mac375 unchanged,single_box
+first375,RB042,l40s,2x10,pass,mac375 unchanged,single_box
+first375,RB055,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,RB074,l40s,2x5-sparse,pass,mac375 unchanged,single_box
+second375,RB080,l40s,two-boxes,pass,mac375 unchanged,outside
+first375,RB102,l40s,2x10,pass,mac375 unchanged,single_box
+first375,RB115,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,RB132,l40s,2x10,pass,mac375 unchanged,single_box
+second375,RB142,l40s,2x10,pass,mac375 unchanged,single_box
+first375,RB152,l40s,2x10,pass,mac375 unchanged,single_box
+retest380,RB161,l40s,2x5,pass,mac380,single_box
+second375,RB165,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,RB175,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,XB065,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,XB074,l40s,2x5-sparse,pass,mac375 unchanged,single_box
+first375,XB112,l40s,2x10,pass,mac375 unchanged,single_box
+second375,XB123,l40s,two-boxes-20,pass,mac375 unchanged,outside
+first375,XB135,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+retest380,XB141,l40s,2x5,pass,mac380,single_box
+retest380,XB155,l40s,2x10-sparse,pass,mac380,single_box
+first375,XB165,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,XB175,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,XB183,l40s,two-boxes-20,pass,mac375 unchanged,outside
+second375,XB214,l40s,2x5-sparse,pass,mac375 unchanged,single_box
+first375,XB232,l40s,2x10,pass,mac375 unchanged,single_box
+first375,XB253,l40s,two-boxes-20,pass,mac375 unchanged,outside
+first375,XD002,l40s,2x10,pass,mac375 unchanged,single_box
+first375,XD003,l40s,two-boxes-20,pass,mac375 unchanged,speed
+first375,XD012,l40s,2x10,pass,mac375 unchanged,single_box
+second375,XD023,l40s,two-boxes-20,pass,mac375 unchanged,outside
+second375,XD034,l40s,2x5-sparse,pass,mac375 unchanged,single_box
+first375,XD043,l40s,two-boxes-20,pass,mac375 unchanged,speed
+first375,XD065,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,XD072,l40s,2x10,pass,mac375 unchanged,single_box
+first375,XD092,l40s,2x10,pass,mac375 unchanged,single_box
+first375,XD112,l40s,2x10,pass,mac375 unchanged,single_box
+second375,YB042,l40s,2x10,pass,mac375 unchanged,single_box
+first375,YB055,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,YB123,l40s,two-boxes-20,pass,mac375 unchanged,outside
+second375,YB132,l40s,2x10,pass,mac375 unchanged,single_box
+retest380,YB133,l40s,two-boxes-20,pass,mac380,outside
+second375,YB143,l40s,two-boxes-20,pass,mac375 unchanged,outside
+first375,YB175,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,YB202,l40s,2x10,pass,mac375 unchanged,single_box
+retest380,YB203,l40s,two-boxes-20,pass,mac380,outside
+first375,YB212,l40s,2x10,pass,mac375 unchanged,single_box
+retest380,YB213,l40s,two-boxes-20,pass,mac380,outside
+first375,YB235,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,YB252,l40s,2x10,pass,mac375 unchanged,single_box
+second375,YB253,l40s,two-boxes-20,pass,mac375 unchanged,outside
+second375,YB265,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,YB302,l40s,2x10,pass,mac375 unchanged,single_box
+second375,YB314,l40s,2x5-sparse,pass,mac375 unchanged,single_box
+first375,YB332,l40s,2x10,pass,mac375 unchanged,single_box
+first375,YB335,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+second375,YB342,l40s,2x10,pass,mac375 unchanged,single_box
+first375,YB353,l40s,two-boxes-20,pass,mac375 unchanged,outside
+first375,YB355,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,ZB043,l40s,two-boxes-20,pass,mac375 unchanged,outside
+first375,ZB065,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,ZB072,l40s,2x10,pass,mac375 unchanged,single_box
+first375,ZB112,l40s,2x10,pass,mac375 unchanged,single_box
+second375,ZB162,l40s,2x10,pass,mac375 unchanged,single_box
+second375,ZB163,l40s,two-boxes-20,pass,mac375 unchanged,outside
+second375,ZB242,l40s,2x10,pass,mac375 unchanged,single_box
+first375,ZB272,l40s,2x10,pass,mac375 unchanged,single_box
+second375,ZB291,l40s,2x5,pass,mac375 unchanged,single_box
+second375,ZB292,l40s,2x10,pass,mac375 unchanged,single_box
+first375,ZB295,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+first375,ZB312,l40s,2x10,pass,mac375 unchanged,single_box
+retpro380,A000,ai-gpu-4rtxpro5000,two-boxes,pass,mac380,outside
+stage375,A001,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,A002,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A003,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,A005,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,A011,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,A012,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A013,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,A014,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,A015,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,A020,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+supp383BP,A021,ai-gpu-4rtxpro5000,2x5,pass,mac383,single_box
+stage375,A022,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A023,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+retpro380,A024,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac380,single_box
+stage375,A025,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,A030,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,A031,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,A032,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A033,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,A034,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,A035,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,A041,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,A042,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A043,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,A044,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,A045,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,A050,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,A051,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,A052,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A053,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,A055,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,A060,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,A061,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,A062,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A063,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,A064,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,A065,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,A070,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,A072,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A073,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,A074,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,A075,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,A082,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A083,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,A085,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,A091,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,A092,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,A093,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,A095,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,AB040,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,AB041,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,AB042,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,AB043,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,AB044,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,AB045,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+retpro380,AB050,ai-gpu-4rtxpro5000,two-boxes,pass,mac380,outside
+stage375,AB051,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,AB052,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,AB053,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,AB055,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+retpro380,AB061,ai-gpu-4rtxpro5000,2x5,pass,mac380,single_box
+stage375,AB063,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,AB065,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,AB071,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,AB072,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,AB073,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+supp383AP,AB074,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac383,single_box
+stage375,AB075,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,AB080,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,AB082,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,AB083,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,AB084,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,AB085,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,AB090,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,AB091,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,AB092,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,AB093,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,AB095,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,AB100,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,AB101,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,AB102,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,AB103,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,AB104,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,AB105,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+retpro380,AB110,ai-gpu-4rtxpro5000,two-boxes,pass,mac380,outside
+stage375,AB111,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,AB112,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,AB113,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,AB114,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,AB115,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,AB120,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,AB122,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,AB123,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,AB124,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,AB125,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,AB130,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,AB131,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,AB132,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,AB133,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,AB134,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,AB135,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H002,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H003,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,H004,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H005,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H011,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H012,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H013,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,H014,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H015,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H020,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,H021,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H022,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H023,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+retpro380,H024,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac380,single_box
+stage375,H025,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H030,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+retpro380,H032,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+stage375,H033,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,H034,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H035,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H040,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,H041,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H042,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H043,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,H044,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H045,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H051,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H052,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H053,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,H054,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H055,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H060,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,H061,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H062,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H063,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,H064,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H065,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H070,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,H071,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H072,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H073,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,H074,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H075,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H082,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H083,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,H084,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H085,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H091,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H092,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H093,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,H095,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+retpro380,H100,ai-gpu-4rtxpro5000,two-boxes,pass,mac380,speed
+stage375,H101,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H102,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H103,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,H104,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H105,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H110,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,H111,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H112,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H113,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,H114,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H115,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H120,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,H121,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H122,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+calP383,H123,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac383,speed
+stage375,H125,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H131,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H132,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H133,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,H134,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H135,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H140,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,H141,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H142,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H143,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,H144,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H145,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,H150,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,H151,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,H152,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,H153,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,H154,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,H155,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+retpro380,V000,ai-gpu-4rtxpro5000,two-boxes,pass,mac380,outside
+stage375,V001,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,V002,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+calP383,V003,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac383,speed
+stage375,V005,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V010,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,V011,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,V012,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,V013,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,V014,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,V015,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V020,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,V021,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,V022,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,V023,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+retpro380,V024,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac380,single_box
+stage375,V025,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V030,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,V032,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,V033,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,V034,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,V035,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V040,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+stage375,V042,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,V043,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,V044,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,V045,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V050,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+retpro380,V051,ai-gpu-4rtxpro5000,2x5,pass,mac380,single_box
+stage375,V052,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+retpro380,V053,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+stage375,V054,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,V055,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V060,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,V061,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,V062,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,V063,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,V064,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,V065,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V070,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,V071,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,V072,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,V073,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,V074,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,V075,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V082,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,V083,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,speed
+stage375,V084,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,V085,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V091,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,V092,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,V093,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+stage375,V094,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,V095,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+retpro380,V100,ai-gpu-4rtxpro5000,two-boxes,pass,mac380,speed
+supp383CP,V101,ai-gpu-4rtxpro5000,2x5,pass,mac383,single_box
+stage375,V102,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+stage375,V103,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac375 unchanged,outside
+retpro380,V104,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac380,single_box
+stage375,V105,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+stage375,V110,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+stage375,V111,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+stage375,V112,ai-gpu-4rtxpro5000,2x10,pass,mac375 unchanged,single_box
+retpro380,V113,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,speed
+stage375,V114,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+stage375,V115,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+simple375,U002,l40s,2x10,pass,mac375 unchanged,single_box
+simple375,U003,l40s,two-boxes-20,pass,mac375 unchanged,speed
+simple375,U005,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+simple375,U012,l40s,2x10,pass,mac375 unchanged,single_box
+simple375,U015,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+simple375,U022,l40s,2x10,pass,mac375 unchanged,single_box
+simple375,U023,l40s,two-boxes-20,pass,mac375 unchanged,outside
+simple375,U025,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+simple375,U032,l40s,2x10,pass,mac375 unchanged,single_box
+simple375,U033,l40s,two-boxes-20,pass,mac375 unchanged,speed
+simple375,U035,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+simple375,U045,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+simple375,U052,l40s,2x10,pass,mac375 unchanged,single_box
+simple375,U053,l40s,two-boxes-20,pass,mac375 unchanged,outside
+simple375,U055,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+simple375,U063,l40s,two-boxes-20,pass,mac375 unchanged,outside
+simple375,U065,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+simple375,U073,l40s,two-boxes-20,pass,mac375 unchanged,speed
+simple375,U082,l40s,2x10,pass,mac375 unchanged,single_box
+simple375,U083,l40s,two-boxes-20,pass,mac375 unchanged,speed
+simple375,U092,l40s,2x10,pass,mac375 unchanged,single_box
+simple375,U095,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+simple375,U105,l40s,2x10-sparse,pass,mac375 unchanged,single_box
+force375,UL010,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,outside
+force375,UL011,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+force375,UL013,ai-gpu-4rtxpro5000,two-boxes-20,fail,mac375 unchanged,possible
+force375,UL014,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+force375,UL015,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+force375,UL030,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+force375,UL031,ai-gpu-4rtxpro5000,2x5,pass,mac375 unchanged,single_box
+force375,UL032,ai-gpu-4rtxpro5000,2x10,fail,mac375 unchanged,single_box
+force375,UL033,ai-gpu-4rtxpro5000,two-boxes-20,fail,mac375 unchanged,speed
+force375,UL034,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+force375,UL035,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+force375,US000,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+force375,US001,ai-gpu-4rtxpro5000,2x5,fail,mac375 unchanged,single_box
+force375,US002,ai-gpu-4rtxpro5000,2x10,fail,mac375 unchanged,single_box
+force375,US003,ai-gpu-4rtxpro5000,two-boxes-20,fail,mac375 unchanged,speed
+force375,US004,ai-gpu-4rtxpro5000,2x5-sparse,fail,mac375 unchanged,single_box
+force375,US005,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac375 unchanged,single_box
+force375,US020,ai-gpu-4rtxpro5000,two-boxes,pass,mac375 unchanged,speed
+force375,US023,ai-gpu-4rtxpro5000,two-boxes-20,fail,mac375 unchanged,speed
+force375,US024,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac375 unchanged,single_box
+fresh380,K002,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,K003,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,speed
+fresh380,K005,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,K012,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,K013,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,K015,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,K021,ai-gpu-4rtxpro5000,2x5,pass,mac380,single_box
+fresh380,K022,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,K023,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,K025,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,K030,ai-gpu-4rtxpro5000,two-boxes,pass,mac380,speed
+fresh380,K032,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,K033,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,speed
+fresh380,K034,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac380,single_box
+fresh380,K035,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,K042,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,K043,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,speed
+fresh380,K045,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,K052,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,K053,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,K055,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,K062,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,K063,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,K065,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,K072,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,K073,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,speed
+fresh380,K075,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB042,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB043,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB045,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB052,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB053,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB055,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB062,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB063,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB065,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB072,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB073,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB075,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB082,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB083,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB085,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB092,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB093,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB095,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB102,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB103,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB112,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB113,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB115,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB122,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB123,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB125,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB132,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB133,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB135,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB142,ai-gpu-4rtxpro5000,2x10,pass,mac380,single_box
+fresh380,KB143,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KB145,ai-gpu-4rtxpro5000,2x10-sparse,pass,mac380,single_box
+fresh380,KB153,ai-gpu-4rtxpro5000,two-boxes-20,pass,mac380,outside
+fresh380,KL010,ai-gpu-4rtxpro5000,two-boxes,fail,mac380,outside
+fresh380,KL011,ai-gpu-4rtxpro5000,2x5,pass,mac380,single_box
+fresh380,KL013,ai-gpu-4rtxpro5000,two-boxes-20,fail,mac380,outside
+fresh380,KL014,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac380,single_box
+fresh380,KS000,ai-gpu-4rtxpro5000,two-boxes,fail,mac380,speed
+fresh380,KS001,ai-gpu-4rtxpro5000,2x5,pass,mac380,single_box
+fresh380,KS004,ai-gpu-4rtxpro5000,2x5-sparse,pass,mac380,single_box
+new383,N000,10-60-126-12,two-boxes,pass,mac383,outside
+new383,N001,10-60-126-12,2x5,pass,mac383,single_box
+new383,N002,10-60-126-12,2x10,pass,mac383,single_box
+new383,N003,10-60-126-12,two-boxes-20,pass,mac383,speed
+new383,N004,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,N005,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,N010,10-60-126-12,two-boxes,pass,mac383,outside
+new383,N011,10-60-126-12,2x5,pass,mac383,single_box
+new383,N012,10-60-126-12,2x10,pass,mac383,single_box
+new383,N013,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,N014,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,N015,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,N020,10-60-126-12,two-boxes,pass,mac383,speed
+new383,N021,10-60-126-12,2x5,pass,mac383,single_box
+new383,N022,10-60-126-12,2x10,pass,mac383,single_box
+new383,N023,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,N024,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,N025,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,N030,10-60-126-12,two-boxes,pass,mac383,speed
+new383,N031,10-60-126-12,2x5,pass,mac383,single_box
+new383,N032,10-60-126-12,2x10,pass,mac383,single_box
+new383,N033,10-60-126-12,two-boxes-20,pass,mac383,speed
+new383,N034,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,N035,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,N040,10-60-126-12,two-boxes,pass,mac383,outside
+new383,N041,10-60-126-12,2x5,pass,mac383,single_box
+new383,N042,10-60-126-12,2x10,pass,mac383,single_box
+new383,N043,10-60-126-12,two-boxes-20,pass,mac383,speed
+new383,N044,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,N045,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,N050,10-60-126-12,two-boxes,pass,mac383,outside
+new383,N051,10-60-126-12,2x5,pass,mac383,single_box
+new383,N052,10-60-126-12,2x10,pass,mac383,single_box
+new383,N053,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,N054,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,N055,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,N060,10-60-126-12,two-boxes,pass,mac383,speed
+new383,N061,10-60-126-12,2x5,pass,mac383,single_box
+new383,N062,10-60-126-12,2x10,pass,mac383,single_box
+new383,N063,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,N064,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,N065,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,N070,10-60-126-12,two-boxes,pass,mac383,speed
+new383,N071,10-60-126-12,2x5,pass,mac383,single_box
+new383,N072,10-60-126-12,2x10,pass,mac383,single_box
+new383,N073,10-60-126-12,two-boxes-20,pass,mac383,speed
+new383,N074,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,N075,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB040,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB041,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB042,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB043,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB044,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB045,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB050,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB051,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB052,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB053,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB054,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB055,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB060,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB061,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB062,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB063,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB064,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB065,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB070,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB071,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB072,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB073,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB074,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB075,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB080,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB081,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB082,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB083,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB084,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB085,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB090,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB091,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB092,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB093,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB094,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB095,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB100,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB101,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB102,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB103,10-60-126-12,two-boxes-20,fail,mac383,possible
+new383,NB104,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB105,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB110,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB111,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB112,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB113,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB114,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB115,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB120,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB121,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB122,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB123,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB124,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB125,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB130,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB131,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB132,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB133,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB134,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB135,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB140,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB141,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB142,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB143,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB144,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB145,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NB150,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NB151,10-60-126-12,2x5,pass,mac383,single_box
+new383,NB152,10-60-126-12,2x10,pass,mac383,single_box
+new383,NB153,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NB154,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NB155,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NL010,10-60-126-12,two-boxes,pass,mac383,outside
+new383,NL011,10-60-126-12,2x5,pass,mac383,single_box
+new383,NL012,10-60-126-12,2x10,pass,mac383,single_box
+new383,NL013,10-60-126-12,two-boxes-20,pass,mac383,outside
+new383,NL014,10-60-126-12,2x5-sparse,pass,mac383,single_box
+new383,NL015,10-60-126-12,2x10-sparse,pass,mac383,single_box
+new383,NS000,10-60-126-12,two-boxes,fail,mac383,speed
+new383,NS001,10-60-126-12,2x5,pass,mac383,single_box
+new383,NS002,10-60-126-12,2x10,fail,mac383,single_box
+new383,NS003,10-60-126-12,two-boxes-20,fail,mac383,speed
+new383,NS004,10-60-126-12,2x5-sparse,fail,mac383,single_box
+new383,NS005,10-60-126-12,2x10-sparse,fail,mac383,single_box
+compare383,J000,4090-06,two-boxes,pass,mac383,outside
+compare383,J001,4090-06,2x5,pass,mac383,single_box
+compare383,J002,4090-06,2x10,pass,mac383,single_box
+compare383,J003,4090-06,two-boxes-20,pass,mac383,speed
+compare383,J004,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J005,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J010,4090-06,two-boxes,pass,mac383,outside
+compare383,J011,4090-06,2x5,pass,mac383,single_box
+compare383,J012,4090-06,2x10,pass,mac383,single_box
+compare383,J013,4090-06,two-boxes-20,pass,mac383,outside
+compare383,J014,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J015,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J020,4090-06,two-boxes,pass,mac383,speed
+compare383,J021,4090-06,2x5,pass,mac383,single_box
+compare383,J022,4090-06,2x10,pass,mac383,single_box
+compare383,J023,4090-06,two-boxes-20,pass,mac383,outside
+compare383,J024,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J025,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J030,4090-06,two-boxes,pass,mac383,speed
+compare383,J031,4090-06,2x5,pass,mac383,single_box
+compare383,J032,4090-06,2x10,pass,mac383,single_box
+compare383,J033,4090-06,two-boxes-20,pass,mac383,speed
+compare383,J034,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J035,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J040,4090-06,two-boxes,pass,mac383,outside
+compare383,J041,4090-06,2x5,pass,mac383,single_box
+compare383,J042,4090-06,2x10,pass,mac383,single_box
+compare383,J043,4090-06,two-boxes-20,pass,mac383,speed
+compare383,J044,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J045,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J050,4090-06,two-boxes,pass,mac383,outside
+compare383,J051,4090-06,2x5,pass,mac383,single_box
+compare383,J052,4090-06,2x10,pass,mac383,single_box
+compare383,J053,4090-06,two-boxes-20,pass,mac383,outside
+compare383,J054,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J055,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J060,4090-06,two-boxes,pass,mac383,speed
+compare383,J061,4090-06,2x5,pass,mac383,single_box
+compare383,J062,4090-06,2x10,pass,mac383,single_box
+compare383,J063,4090-06,two-boxes-20,fail,mac383,outside
+compare383,J064,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J065,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J070,4090-06,two-boxes,pass,mac383,speed
+compare383,J071,4090-06,2x5,pass,mac383,single_box
+compare383,J072,4090-06,2x10,pass,mac383,single_box
+compare383,J073,4090-06,two-boxes-20,pass,mac383,speed
+compare383,J074,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J075,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J080,4090-06,two-boxes,pass,mac383,outside
+compare383,J081,4090-06,2x5,pass,mac383,single_box
+compare383,J082,4090-06,2x10,pass,mac383,single_box
+compare383,J083,4090-06,two-boxes-20,pass,mac383,speed
+compare383,J084,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J085,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J090,4090-06,two-boxes,pass,mac383,outside
+compare383,J091,4090-06,2x5,pass,mac383,single_box
+compare383,J092,4090-06,2x10,pass,mac383,single_box
+compare383,J093,4090-06,two-boxes-20,pass,mac383,outside
+compare383,J094,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J095,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J100,4090-06,two-boxes,pass,mac383,speed
+compare383,J101,4090-06,2x5,pass,mac383,single_box
+compare383,J102,4090-06,2x10,pass,mac383,single_box
+compare383,J103,4090-06,two-boxes-20,pass,mac383,outside
+compare383,J104,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J105,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,J110,4090-06,two-boxes,pass,mac383,speed
+compare383,J111,4090-06,2x5,pass,mac383,single_box
+compare383,J112,4090-06,2x10,pass,mac383,single_box
+compare383,J113,4090-06,two-boxes-20,pass,mac383,speed
+compare383,J114,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,J115,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB041,4090-06,2x5,pass,mac383,single_box
+compare383,YB045,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB051,4090-06,2x5,pass,mac383,single_box
+compare383,YB071,4090-06,2x5,pass,mac383,single_box
+compare383,YB075,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB080,4090-06,two-boxes,pass,mac383,outside
+compare383,YB084,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB091,4090-06,2x5,pass,mac383,single_box
+compare383,YB093,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB100,4090-06,two-boxes,pass,mac383,outside
+compare383,YB101,4090-06,2x5,pass,mac383,single_box
+compare383,YB102,4090-06,2x10,pass,mac383,single_box
+compare383,YB103,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB112,4090-06,2x10,pass,mac383,single_box
+compare383,YB113,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB114,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB121,4090-06,2x5,pass,mac383,single_box
+compare383,YB124,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB130,4090-06,two-boxes,pass,mac383,outside
+compare383,YB135,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB141,4090-06,2x5,pass,mac383,single_box
+compare383,YB143,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB151,4090-06,2x5,pass,mac383,single_box
+compare383,YB152,4090-06,2x10,pass,mac383,single_box
+compare383,YB154,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB155,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB160,4090-06,two-boxes,pass,mac383,outside
+compare383,YB163,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB173,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB183,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB185,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB190,4090-06,two-boxes,pass,mac383,outside
+compare383,YB192,4090-06,2x10,pass,mac383,single_box
+compare383,YB193,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB195,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB200,4090-06,two-boxes,pass,mac383,outside
+compare383,YB202,4090-06,2x10,pass,mac383,single_box
+compare383,YB204,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB205,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB214,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB223,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB230,4090-06,two-boxes,pass,mac383,outside
+compare383,YB232,4090-06,2x10,pass,mac383,single_box
+compare383,YB234,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB264,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB265,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB280,4090-06,two-boxes,pass,mac383,outside
+compare383,YB285,4090-06,2x10-sparse,pass,mac383,single_box
+compare383,YB302,4090-06,2x10,pass,mac383,single_box
+compare383,YB311,4090-06,2x5,pass,mac383,single_box
+compare383,YB312,4090-06,2x10,pass,mac383,single_box
+compare383,YB314,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB320,4090-06,two-boxes,pass,mac383,outside
+compare383,YB322,4090-06,2x10,pass,mac383,single_box
+compare383,YB333,4090-06,two-boxes-20,pass,mac383,outside
+compare383,YB341,4090-06,2x5,pass,mac383,single_box
+compare383,YB344,4090-06,2x5-sparse,pass,mac383,single_box
+compare383,YB350,4090-06,two-boxes,pass,mac383,outside
+compare383,YB352,4090-06,2x10,pass,mac383,single_box
+compare383,YB355,4090-06,2x10-sparse,pass,mac383,single_box
+hard383,GL010,10-60-159-170,two-boxes,pass,mac383,outside
+hard383,GL011,10-60-159-170,2x5,pass,mac383,single_box
+hard383,GL012,10-60-159-170,2x10,pass,mac383,single_box
+hard383,GL013,10-60-159-170,two-boxes-20,fail,mac383,outside
+hard383,GL014,10-60-159-170,2x5-sparse,pass,mac383,single_box
+hard383,GL015,10-60-159-170,2x10-sparse,pass,mac383,single_box
+hard383,GL030,10-60-159-170,two-boxes,pass,mac383,speed
+hard383,GL031,10-60-159-170,2x5,pass,mac383,single_box
+hard383,GL032,10-60-159-170,2x10,fail,mac383,single_box
+hard383,GL033,10-60-159-170,two-boxes-20,fail,mac383,speed
+hard383,GL034,10-60-159-170,2x5-sparse,pass,mac383,single_box
+hard383,GL035,10-60-159-170,2x10-sparse,fail,mac383,single_box
+hard383,GS000,10-60-159-170,two-boxes,pass,mac383,speed
+hard383,GS001,10-60-159-170,2x5,pass,mac383,single_box
+hard383,GS002,10-60-159-170,2x10,fail,mac383,single_box
+hard383,GS003,10-60-159-170,two-boxes-20,fail,mac383,speed
+hard383,GS004,10-60-159-170,2x5-sparse,pass,mac383,single_box
+hard383,GS005,10-60-159-170,2x10-sparse,fail,mac383,single_box
+hard383,GS020,10-60-159-170,two-boxes,pass,mac383,speed
+hard383,GS021,10-60-159-170,2x5,pass,mac383,single_box
+hard383,GS022,10-60-159-170,2x10,fail,mac383,single_box
+hard383,GS023,10-60-159-170,two-boxes-20,fail,mac383,speed
+hard383,GS024,10-60-159-170,2x5-sparse,pass,mac383,single_box
+hard383,GS025,10-60-159-170,2x10-sparse,fail,mac383,single_box

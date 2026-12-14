@@ -56,11 +56,18 @@ class SceneJournal:
                 self.grips.append(dict(step=result["step"], phase=pol.get("phase_name"),
                                        action=method, gap_mm=payload.get("grippers",{}).get("left_mm")))
             self.last_grip = grip
-            if phase!=self.last_phase and phase in (3,4,6,8,10,12,13):
+            if phase != self.last_phase and phase in (1,3,4,6,8,10,12,13):
+                plan = {}
+                state = getattr(s.policy, "state", None)
+                if phase in (1, 8) and isinstance(state, dict):
+                    for key in ("initial_target_mask", "selected_target", "selected_source"):
+                        values = state.get(key)
+                        if values is not None and hasattr(values, "detach"):
+                            plan[key] = (values.detach().flatten() > .5).nonzero().flatten().tolist()
                 pos=payload.get("eef_left") or []
                 self.attempts.append(dict(step=result["step"],phase=pol.get("phase_name"),
                     eef=pos[:3],opening=payload.get("grippers",{}).get("left"),counts=result["counts"],
-                    align=getattr(s.policy,"_grasp_reading",None),held=payload.get("held_slots")))
+                    align=getattr(s.policy,"_grasp_reading",None),held=payload.get("held_slots"),**plan))
             self.last_phase=phase
             if s.last_edit is not None and self.last_edit != s.last_edit:
                 self.last_edit = deepcopy(s.last_edit)

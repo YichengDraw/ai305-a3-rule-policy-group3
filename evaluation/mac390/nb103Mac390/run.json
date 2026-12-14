@@ -1,0 +1,1253 @@
+{
+ "format": "studio-custom-run-v1",
+ "initial": {
+  "spec": {
+   "kind": "custom",
+   "preset_task": "2x5",
+   "mode": "two-boxes-20",
+   "source_layout": "wide",
+   "source_x": 0.1245,
+   "source_y": 0.3065,
+   "target_x": 0.074,
+   "target_y": 0.1312,
+   "target_yaw_deg": -21.8,
+   "spare_x": 0.0823,
+   "spare_y": 0.0366,
+   "spare_yaw_deg": -20.2,
+   "source_mask": [
+    [
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1
+    ],
+    [
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1
+    ],
+    [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     0
+    ]
+   ],
+   "lean_cols": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "tilted_slots": {},
+   "target_prefill": [],
+   "profile": "advanced",
+   "cookie_color": "berry",
+   "cookie_jitter": true,
+   "seed": 987661
+  },
+  "arm_speed": 3,
+  "spacing": true,
+  "controller": "freedrag",
+  "mujoco": "3.17.0",
+  "platform": "Darwin",
+  "engine": "Studio"
+ },
+ "events": [],
+ "attempts": [
+  {
+   "step": 4,
+   "phase": "approach",
+   "eef": [
+    0.1,
+    0.25,
+    0.92
+   ],
+   "opening": 1,
+   "counts": [
+    0,
+    0
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [],
+   "selected_target": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "selected_source": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  {
+   "step": 21,
+   "phase": "preclose",
+   "eef": [
+    0.0431,
+    0.284,
+    0.785
+   ],
+   "opening": 1,
+   "counts": [
+    0,
+    0
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 26,
+   "phase": "descend",
+   "eef": [
+    0.045,
+    0.2849,
+    0.7853
+   ],
+   "opening": 0.43,
+   "counts": [
+    0,
+    0
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 64,
+   "phase": "trial_lift",
+   "eef": [
+    0.0433,
+    0.2848,
+    0.7656
+   ],
+   "opening": 0.31,
+   "counts": [
+    0,
+    0
+   ],
+   "align": null,
+   "held": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  {
+   "step": 76,
+   "phase": "transport",
+   "eef": [
+    0.0443,
+    0.2838,
+    0.8524
+   ],
+   "opening": 0.31,
+   "counts": [
+    0,
+    0
+   ],
+   "align": null,
+   "held": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "initial_target_mask": [],
+   "selected_target": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ],
+   "selected_source": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  {
+   "step": 105,
+   "phase": "open",
+   "eef": [
+    0.06,
+    0.0468,
+    0.7678
+   ],
+   "opening": 0.31,
+   "counts": [
+    0,
+    3
+   ],
+   "align": null,
+   "held": [
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  {
+   "step": 123,
+   "phase": "verify",
+   "eef": [
+    0.0623,
+    0.0459,
+    0.8536
+   ],
+   "opening": 0.79,
+   "counts": [
+    0,
+    5
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 130,
+   "phase": "approach",
+   "eef": [
+    0.058,
+    0.0457,
+    0.8625
+   ],
+   "opening": 1,
+   "counts": [
+    0,
+    5
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [],
+   "selected_target": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "selected_source": [
+    28,
+    29,
+    30,
+    31,
+    32
+   ]
+  },
+  {
+   "step": 147,
+   "phase": "approach",
+   "eef": [
+    0.0996,
+    0.313,
+    0.8001
+   ],
+   "opening": 1,
+   "counts": [
+    0,
+    5
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [],
+   "selected_target": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "selected_source": [
+    40,
+    41,
+    42,
+    43,
+    44
+   ]
+  },
+  {
+   "step": 162,
+   "phase": "approach",
+   "eef": [
+    0.1536,
+    0.2399,
+    0.7974
+   ],
+   "opening": 1,
+   "counts": [
+    0,
+    5
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [],
+   "selected_target": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "selected_source": [
+    65,
+    66,
+    67,
+    68
+   ]
+  },
+  {
+   "step": 180,
+   "phase": "preclose",
+   "eef": [
+    0.2124,
+    0.2812,
+    0.7868
+   ],
+   "opening": 1,
+   "counts": [
+    0,
+    5
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 186,
+   "phase": "descend",
+   "eef": [
+    0.2143,
+    0.2823,
+    0.7889
+   ],
+   "opening": 0.34,
+   "counts": [
+    0,
+    5
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 231,
+   "phase": "trial_lift",
+   "eef": [
+    0.2121,
+    0.2808,
+    0.7647
+   ],
+   "opening": 0.23,
+   "counts": [
+    0,
+    5
+   ],
+   "align": null,
+   "held": [
+    65,
+    66,
+    67,
+    68
+   ]
+  },
+  {
+   "step": 251,
+   "phase": "transport",
+   "eef": [
+    0.2133,
+    0.2807,
+    0.8527
+   ],
+   "opening": 0.23,
+   "counts": [
+    0,
+    5
+   ],
+   "align": null,
+   "held": [
+    65,
+    66,
+    67,
+    68
+   ],
+   "initial_target_mask": [],
+   "selected_target": [
+    10,
+    11,
+    12,
+    13
+   ],
+   "selected_source": [
+    65,
+    66,
+    67,
+    68
+   ]
+  },
+  {
+   "step": 283,
+   "phase": "open",
+   "eef": [
+    0.1105,
+    0.0146,
+    0.7666
+   ],
+   "opening": 0.23,
+   "counts": [
+    0,
+    7
+   ],
+   "align": null,
+   "held": [
+    65,
+    66,
+    67,
+    68
+   ]
+  },
+  {
+   "step": 301,
+   "phase": "verify",
+   "eef": [
+    0.1133,
+    0.0138,
+    0.8534
+   ],
+   "opening": 0.57,
+   "counts": [
+    0,
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 308,
+   "phase": "approach",
+   "eef": [
+    0.1087,
+    0.0133,
+    0.8614
+   ],
+   "opening": 1,
+   "counts": [
+    0,
+    9
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [],
+   "selected_target": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "selected_source": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  {
+   "step": 333,
+   "phase": "preclose",
+   "eef": [
+    0.0433,
+    0.3293,
+    0.7851
+   ],
+   "opening": 1,
+   "counts": [
+    0,
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 338,
+   "phase": "descend",
+   "eef": [
+    0.0452,
+    0.3292,
+    0.7857
+   ],
+   "opening": 0.44,
+   "counts": [
+    0,
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 379,
+   "phase": "trial_lift",
+   "eef": [
+    0.0433,
+    0.3288,
+    0.7639
+   ],
+   "opening": 0.31,
+   "counts": [
+    0,
+    9
+   ],
+   "align": null,
+   "held": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  {
+   "step": 391,
+   "phase": "transport",
+   "eef": [
+    0.0445,
+    0.328,
+    0.8504
+   ],
+   "opening": 0.31,
+   "counts": [
+    0,
+    9
+   ],
+   "align": null,
+   "held": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ],
+   "initial_target_mask": [],
+   "selected_target": [
+    20,
+    21,
+    22,
+    23,
+    24
+   ],
+   "selected_source": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  {
+   "step": 417,
+   "phase": "open",
+   "eef": [
+    0.049,
+    0.1435,
+    0.766
+   ],
+   "opening": 0.31,
+   "counts": [
+    3,
+    9
+   ],
+   "align": null,
+   "held": [
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  {
+   "step": 435,
+   "phase": "verify",
+   "eef": [
+    0.0517,
+    0.1427,
+    0.8515
+   ],
+   "opening": 0.79,
+   "counts": [
+    5,
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 442,
+   "phase": "approach",
+   "eef": [
+    0.0473,
+    0.1423,
+    0.8605
+   ],
+   "opening": 1,
+   "counts": [
+    5,
+    9
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [],
+   "selected_target": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "selected_source": [
+    0,
+    1,
+    2,
+    3
+   ]
+  },
+  {
+   "step": 461,
+   "phase": "approach",
+   "eef": [
+    0.0442,
+    0.2363,
+    0.7841
+   ],
+   "opening": 1,
+   "counts": [
+    5,
+    9
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [],
+   "selected_target": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "selected_source": [
+    75,
+    76,
+    77,
+    78
+   ]
+  },
+  {
+   "step": 486,
+   "phase": "preclose",
+   "eef": [
+    0.2142,
+    0.3693,
+    0.7885
+   ],
+   "opening": 1,
+   "counts": [
+    5,
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 492,
+   "phase": "descend",
+   "eef": [
+    0.2165,
+    0.3694,
+    0.7911
+   ],
+   "opening": 0.34,
+   "counts": [
+    5,
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 542,
+   "phase": "trial_lift",
+   "eef": [
+    0.2143,
+    0.3684,
+    0.7666
+   ],
+   "opening": 0.23,
+   "counts": [
+    5,
+    9
+   ],
+   "align": null,
+   "held": [
+    75,
+    76,
+    77,
+    78
+   ]
+  },
+  {
+   "step": 565,
+   "phase": "transport",
+   "eef": [
+    0.2117,
+    0.3678,
+    0.8464
+   ],
+   "opening": 0.23,
+   "counts": [
+    5,
+    9
+   ],
+   "align": null,
+   "held": [
+    75,
+    76,
+    77,
+    78
+   ],
+   "initial_target_mask": [],
+   "selected_target": [
+    30,
+    31,
+    32,
+    33
+   ],
+   "selected_source": [
+    75,
+    76,
+    77,
+    78
+   ]
+  },
+  {
+   "step": 593,
+   "phase": "open",
+   "eef": [
+    0.1046,
+    0.1076,
+    0.7688
+   ],
+   "opening": 0.23,
+   "counts": [
+    7,
+    9
+   ],
+   "align": null,
+   "held": [
+    75,
+    76,
+    77,
+    78
+   ]
+  },
+  {
+   "step": 610,
+   "phase": "verify",
+   "eef": [
+    0.107,
+    0.1067,
+    0.855
+   ],
+   "opening": 0.57,
+   "counts": [
+    9,
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 617,
+   "phase": "approach",
+   "eef": [
+    0.1013,
+    0.1057,
+    0.8629
+   ],
+   "opening": 1,
+   "counts": [
+    9,
+    9
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [],
+   "selected_target": [
+    14
+   ],
+   "selected_source": [
+    61
+   ]
+  },
+  {
+   "step": 640,
+   "phase": "preclose",
+   "eef": [
+    0.2162,
+    0.2325,
+    0.7914
+   ],
+   "opening": 1,
+   "counts": [
+    9,
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 648,
+   "phase": "descend",
+   "eef": [
+    0.2159,
+    0.2321,
+    0.7919
+   ],
+   "opening": 0.02,
+   "counts": [
+    9,
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 686,
+   "phase": "trial_lift",
+   "eef": [
+    0.2148,
+    0.2318,
+    0.7665
+   ],
+   "opening": 0.01,
+   "counts": [
+    9,
+    9
+   ],
+   "align": null,
+   "held": [
+    61
+   ]
+  },
+  {
+   "step": 709,
+   "phase": "transport",
+   "eef": [
+    0.2122,
+    0.2315,
+    0.8465
+   ],
+   "opening": 0.01,
+   "counts": [
+    9,
+    9
+   ],
+   "align": null,
+   "held": [
+    61
+   ],
+   "initial_target_mask": [],
+   "selected_target": [
+    14
+   ],
+   "selected_source": [
+    61
+   ]
+  },
+  {
+   "step": 733,
+   "phase": "open",
+   "eef": [
+    0.1241,
+    0.0385,
+    0.7688
+   ],
+   "opening": 0.01,
+   "counts": [
+    9,
+    9
+   ],
+   "align": null,
+   "held": [
+    61
+   ]
+  },
+  {
+   "step": 751,
+   "phase": "verify",
+   "eef": [
+    0.1264,
+    0.0377,
+    0.8555
+   ],
+   "opening": 0.49,
+   "counts": [
+    9,
+    10
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 758,
+   "phase": "approach",
+   "eef": [
+    0.1212,
+    0.0369,
+    0.8626
+   ],
+   "opening": 1,
+   "counts": [
+    9,
+    10
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [],
+   "selected_target": [
+    34
+   ],
+   "selected_source": [
+    62
+   ]
+  },
+  {
+   "step": 782,
+   "phase": "preclose",
+   "eef": [
+    0.2162,
+    0.2414,
+    0.7915
+   ],
+   "opening": 1,
+   "counts": [
+    9,
+    10
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 790,
+   "phase": "descend",
+   "eef": [
+    0.216,
+    0.2406,
+    0.792
+   ],
+   "opening": 0.02,
+   "counts": [
+    9,
+    10
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 829,
+   "phase": "trial_lift",
+   "eef": [
+    0.2147,
+    0.2411,
+    0.7665
+   ],
+   "opening": 0.01,
+   "counts": [
+    9,
+    10
+   ],
+   "align": null,
+   "held": [
+    62
+   ]
+  },
+  {
+   "step": 852,
+   "phase": "transport",
+   "eef": [
+    0.2121,
+    0.2407,
+    0.8465
+   ],
+   "opening": 0.01,
+   "counts": [
+    9,
+    10
+   ],
+   "align": null,
+   "held": [
+    62
+   ],
+   "initial_target_mask": [],
+   "selected_target": [
+    34
+   ],
+   "selected_source": [
+    62
+   ]
+  },
+  {
+   "step": 878,
+   "phase": "open",
+   "eef": [
+    0.1145,
+    0.1323,
+    0.7687
+   ],
+   "opening": 0.01,
+   "counts": [
+    9,
+    10
+   ],
+   "align": null,
+   "held": [
+    62
+   ]
+  }
+ ],
+ "grips": [
+  {
+   "step": 21,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 26,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 42.3
+  },
+  {
+   "step": 43,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 42.9
+  },
+  {
+   "step": 64,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 31.6
+  },
+  {
+   "step": 180,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 186,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 34
+  },
+  {
+   "step": 215,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 34.3
+  },
+  {
+   "step": 231,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 25.3
+  },
+  {
+   "step": 333,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 338,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 42.6
+  },
+  {
+   "step": 356,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 43.2
+  },
+  {
+   "step": 379,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 31.6
+  },
+  {
+   "step": 486,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 492,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 34
+  },
+  {
+   "step": 522,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 34.3
+  },
+  {
+   "step": 542,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 25.3
+  },
+  {
+   "step": 640,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 648,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 7.2
+  },
+  {
+   "step": 679,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 7.8
+  },
+  {
+   "step": 686,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 6.3
+  },
+  {
+   "step": 782,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 790,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 7.2
+  },
+  {
+   "step": 821,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 7.8
+  },
+  {
+   "step": 829,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 6.3
+  }
+ ],
+ "end": {
+  "step": 883,
+  "status": "success",
+  "stable_steps": 5,
+  "counts": [
+   10,
+   10
+  ],
+  "pending": false,
+  "next_run": false
+ },
+ "studio_revision": "mac390"
+}

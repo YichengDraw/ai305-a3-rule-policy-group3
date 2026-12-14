@@ -95,3 +95,28 @@ def exposed_pitch(raw, xy, state):
     _, stable, _ = estimate_source(raw, xy, True, h)
     seen = stable.detach().cpu().numpy() > 0.5
     return measured_pitch(exposed_edges(profile, seen))
+
+
+def outside_wide(raw, xy, state):
+    """Verify an exposed left edge when the wrist sees an irregular pile.
+
+    The two permitted pitches put the left edge at -100.6 or -106.6 mm.
+    The front camera is on the right. A flat face below the top plane
+    projects to the right, so the left-most clean rows are informative.
+    """
+    if raw is None or raw.shape != (1, 3, 256, 256):
+        return False
+    h = (state["calibration_front_h"].detach().cpu().numpy()
+         if state["calibration_active"][0, 0] > .5 else None)
+    profile = sample(raw, xy, h)
+    hi = profile.max(0)
+    chroma = (hi - profile.min(0)) / (hi + 18.)
+    strip = chroma[:, :24]
+    floor = strip[:, 2:4].mean(1)
+    face = strip[:, 18:].mean(1)
+    valid = (face > .24) & (face - floor > .17)
+    if not valid.any():
+        return False
+    level = (strip[valid] - floor[valid, None]) / (face - floor)[valid, None]
+    edge = -88.5 - np.clip(level, 0., 1.).sum(1)
+    return bool(np.count_nonzero(edge < -102.75) >= 2 or np.min(edge) < -103.68)

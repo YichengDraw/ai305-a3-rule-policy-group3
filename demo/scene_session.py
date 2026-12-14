@@ -632,8 +632,9 @@ class InteractiveCookieSession:
         and 1000 Hz MuJoCo physics remain 100% official unmodified.
         """
         s = float(hw_speed)
-        if s not in (1.0, 2.0, 3.0):
-            s = float(np.clip(s, 1.0, 3.0))
+        if not np.isfinite(s):
+            raise ValueError("Expected a finite arm speed")
+        s = float(np.clip(s, 1.0, 10.0))
         if self.policy_mode == "frozen":
             s = 1.0
         self.hw_speed = s
@@ -1531,7 +1532,8 @@ class InteractiveCookieSession:
                     want_front = False
                 if mc is not None and mc.valid:
                     from .packet_alignment import needs_wrist
-                    want_left = needs_wrist(mc)
+                    want_left = (needs_wrist(mc) or
+                                 bool((getattr(self.policy, "_bracing", None) or {}).get("capture")))
                     want_front = not want_left or bool(getattr(self.policy, "_recheck_moved_target", None))
                 elif (
                     float(state["source_geometry_known"][0, 0].item()) > 0.5

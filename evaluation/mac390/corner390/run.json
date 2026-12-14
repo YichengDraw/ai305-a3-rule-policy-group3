@@ -1,0 +1,631 @@
+{
+ "format": "studio-custom-run-v1",
+ "initial": {
+  "spec": {
+   "kind": "custom",
+   "preset_task": "2x5",
+   "mode": "2x5",
+   "source_layout": "wide",
+   "source_x": 0.1669,
+   "source_y": 0.27,
+   "target_x": -0.0029,
+   "target_y": 0.013,
+   "target_yaw_deg": 0,
+   "spare_x": 0.07,
+   "spare_y": 0.045,
+   "spare_yaw_deg": 0,
+   "source_mask": [
+    [
+     1,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    [
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1
+    ],
+    [
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ]
+   ],
+   "lean_cols": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "tilted_slots": {},
+   "target_prefill": [
+    8,
+    5,
+    2,
+    0
+   ],
+   "profile": "basic",
+   "cookie_color": "auto",
+   "cookie_jitter": true,
+   "seed": 100001
+  },
+  "arm_speed": 3,
+  "spacing": true,
+  "controller": "freedrag",
+  "mujoco": "3.17.0",
+  "platform": "Darwin",
+  "engine": "Studio"
+ },
+ "events": [],
+ "attempts": [
+  {
+   "step": 4,
+   "phase": "approach",
+   "eef": [
+    0.1,
+    0.25,
+    0.92
+   ],
+   "opening": 1,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [
+    0,
+    1,
+    2,
+    10
+   ],
+   "selected_target": [
+    11,
+    12,
+    13
+   ],
+   "selected_source": [
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "step": 17,
+   "phase": "preclose",
+   "eef": [
+    0.0859,
+    0.2136,
+    0.7861
+   ],
+   "opening": 1,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 24,
+   "phase": "descend",
+   "eef": [
+    0.0866,
+    0.2128,
+    0.7873
+   ],
+   "opening": 0.25,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 56,
+   "phase": "trial_lift",
+   "eef": [
+    0.0855,
+    0.2127,
+    0.7657
+   ],
+   "opening": 0.16,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": [
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "step": 68,
+   "phase": "transport",
+   "eef": [
+    0.0865,
+    0.2118,
+    0.8529
+   ],
+   "opening": 0.16,
+   "counts": [
+    4
+   ],
+   "align": null,
+   "held": [
+    2,
+    3,
+    4
+   ],
+   "initial_target_mask": [
+    0,
+    1,
+    2,
+    10
+   ],
+   "selected_target": [
+    11,
+    12,
+    13
+   ],
+   "selected_source": [
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "step": 99,
+   "phase": "open",
+   "eef": [
+    0.0243,
+    -0.0038,
+    0.7679
+   ],
+   "opening": 0.16,
+   "counts": [
+    5
+   ],
+   "align": null,
+   "held": [
+    2,
+    3,
+    4
+   ]
+  },
+  {
+   "step": 120,
+   "phase": "verify",
+   "eef": [
+    0.0275,
+    -0.0048,
+    0.8536
+   ],
+   "opening": 0.47,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 127,
+   "phase": "approach",
+   "eef": [
+    0.0221,
+    -0.0046,
+    0.8612
+   ],
+   "opening": 1,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [
+    0,
+    1,
+    2,
+    10
+   ],
+   "selected_target": [
+    3,
+    4
+   ],
+   "selected_source": [
+    20,
+    21
+   ]
+  },
+  {
+   "step": 149,
+   "phase": "preclose",
+   "eef": [
+    0.1404,
+    0.1912,
+    0.7855
+   ],
+   "opening": 1,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 157,
+   "phase": "descend",
+   "eef": [
+    0.143,
+    0.1914,
+    0.7873
+   ],
+   "opening": 0.13,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 187,
+   "phase": "trial_lift",
+   "eef": [
+    0.14,
+    0.1906,
+    0.7639
+   ],
+   "opening": 0.09,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": [
+    20,
+    21
+   ]
+  },
+  {
+   "step": 199,
+   "phase": "transport",
+   "eef": [
+    0.1413,
+    0.19,
+    0.8513
+   ],
+   "opening": 0.09,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": [
+    20,
+    21
+   ],
+   "initial_target_mask": [
+    0,
+    1,
+    2,
+    10
+   ],
+   "selected_target": [
+    3,
+    4
+   ],
+   "selected_source": [
+    20,
+    21
+   ]
+  },
+  {
+   "step": 233,
+   "phase": "open",
+   "eef": [
+    -0.03,
+    0.0189,
+    0.7869
+   ],
+   "opening": 0.09,
+   "counts": [
+    7
+   ],
+   "align": null,
+   "held": [
+    20,
+    21
+   ]
+  },
+  {
+   "step": 246,
+   "phase": "verify",
+   "eef": [
+    -0.0265,
+    0.0179,
+    0.8509
+   ],
+   "opening": 0.4,
+   "counts": [
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 253,
+   "phase": "approach",
+   "eef": [
+    -0.0328,
+    0.0182,
+    0.8594
+   ],
+   "opening": 1,
+   "counts": [
+    9
+   ],
+   "align": null,
+   "held": [],
+   "initial_target_mask": [
+    0,
+    1,
+    2,
+    10
+   ],
+   "selected_target": [
+    14
+   ],
+   "selected_source": [
+    0
+   ]
+  },
+  {
+   "step": 274,
+   "phase": "preclose",
+   "eef": [
+    0.0861,
+    0.1868,
+    0.7853
+   ],
+   "opening": 1,
+   "counts": [
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 282,
+   "phase": "descend",
+   "eef": [
+    0.0883,
+    0.1864,
+    0.7866
+   ],
+   "opening": 0.02,
+   "counts": [
+    9
+   ],
+   "align": null,
+   "held": []
+  },
+  {
+   "step": 309,
+   "phase": "trial_lift",
+   "eef": [
+    0.0849,
+    0.1862,
+    0.7639
+   ],
+   "opening": 0.01,
+   "counts": [
+    9
+   ],
+   "align": null,
+   "held": [
+    0
+   ]
+  },
+  {
+   "step": 321,
+   "phase": "transport",
+   "eef": [
+    0.0862,
+    0.1854,
+    0.8509
+   ],
+   "opening": 0.01,
+   "counts": [
+    9
+   ],
+   "align": null,
+   "held": [
+    0
+   ],
+   "initial_target_mask": [
+    0,
+    1,
+    2,
+    10
+   ],
+   "selected_target": [
+    14
+   ],
+   "selected_source": [
+    0
+   ]
+  },
+  {
+   "step": 352,
+   "phase": "open",
+   "eef": [
+    0.0241,
+    0.031,
+    0.7661
+   ],
+   "opening": 0.01,
+   "counts": [
+    9
+   ],
+   "align": null,
+   "held": [
+    0
+   ]
+  }
+ ],
+ "grips": [
+  {
+   "step": 17,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 24,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 26.2
+  },
+  {
+   "step": 42,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 26.3
+  },
+  {
+   "step": 56,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 19
+  },
+  {
+   "step": 149,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 157,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 16.7
+  },
+  {
+   "step": 176,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 16.7
+  },
+  {
+   "step": 187,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 12.7
+  },
+  {
+   "step": 274,
+   "phase": "preclose",
+   "action": "",
+   "gap_mm": 90.4
+  },
+  {
+   "step": 282,
+   "phase": "descend",
+   "action": "",
+   "gap_mm": 7.2
+  },
+  {
+   "step": 302,
+   "phase": "close",
+   "action": "",
+   "gap_mm": 7.8
+  },
+  {
+   "step": 309,
+   "phase": "trial_lift",
+   "action": "",
+   "gap_mm": 6.3
+  }
+ ],
+ "end": {
+  "step": 357,
+  "status": "success",
+  "stable_steps": 5,
+  "counts": [
+   10
+  ],
+  "pending": false,
+  "next_run": false
+ },
+ "studio_revision": "mac390"
+}

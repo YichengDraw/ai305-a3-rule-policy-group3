@@ -83,6 +83,7 @@ from .transport_geometry import (
     _arm_pose_wrist_samples_7dof,
     _blend_quat_np,
     _condition_maxyaw_place,
+    _condition_tilted_single_place,
     _condition_twobox_transport_pose,
     _eval_7dof_descent,
     _eval_7dof_place,
@@ -1077,6 +1078,27 @@ def _arm_vel_max(observation: dict[str, Any]) -> float:
     return float(np.max(np.abs(arr[:7]))) if arr.size >= 7 else 0.0
 
 
+def _positive_elbow_tilt(mc, hand_q, jaw):
+    """Find the smallest tilt about the jaw axis that keeps the cookie centred."""
+    if _packet_tilt_deg(mc.place_q, mc.pick_q) > 2.0:
+        return None
+    centre = mc.place + _qrot_np(mc.place_q, mc.group_local)
+    roll = _qerr_local_scalar(*mc.place_q, *hand_q)[0]
+    for deg in range(2, 31, 2):
+        a = math.copysign(math.radians(deg), roll)
+        q = _qmul_np(mc.place_q, np.array([math.cos(a/2), math.sin(a/2), 0., 0.]))
+        pos = centre - _qrot_np(q, mc.group_local)
+        if not all(_arm_pose_wrist_samples_7dof(pos, q, dz, radial_slack=-.003,
+                                               cut_slack=-.005, elbow_sign=1.)
+                   for dz in (.082, .045, 0.)):
+            continue
+        if _transport_hover_clear(pos, q, mc.pick_q, mc.group_local, mc.count, jaw):
+            # Extra height of the lower corner at release, plus 1 mm clearance.
+            lift = .025 * abs(math.sin(a)) + .0125 * (math.cos(a) - 1.) + .001
+            return pos, q, lift
+    return None
+
+
 def _transport_lower_rim_clear(
     eef: np.ndarray, pick_q: np.ndarray, group_local: np.ndarray,
     place_z: float, count: float, jaw_open: float,
@@ -1370,9 +1392,10 @@ def _analyze_column_profile(
         wx_u = float(target_pose[0]) + cc_u * lx_u - ss_u * ly_u
         wy_u = float(target_pose[1]) + ss_u * lx_u + cc_u * ly_u
         with torch.no_grad():
-            ck_u = getattr(vis, "_last_front_cookie_ref", None)
-            if ck_u is None or ck_u.shape[-2:] != front_t.shape[-2:]:
-                _, ck_u = vis.features(front_t)
+            # Always compute upper-plane cookie features from the current front_t
+            # (vis.features already uses an identity-keyed cache on front_t) so a
+            # stale cookie mask from an earlier frame or prior episode cannot leak.
+            _, ck_u = vis.features(front_t)
             profs_u = []
             # 3D vertical space carving: intersecting two Z planes 12mm apart cancels side-face projection aprons.
             z_levels_u = (0.760, 0.772) if cal_active else (0.768, 0.7805)
@@ -1631,7 +1654,7 @@ class DemoFreeDragV27Policy(V27Policy):
     _single_tilt_fallback: bool = False
 
     def __init__(self, device=None, *, hw_speed: float = 1.0, **kwargs):
-        self._hw_speed: float = float(np.clip(float(hw_speed), 1.0, 3.0))
+        self._hw_speed: float = float(np.clip(float(hw_speed), 1.0, 10.0))
         self._scattered_cols: set[tuple[int, int]] = set()
         self._initial_prefill_clusters: dict[tuple[int, int], list[tuple[float, float]]] = {}
         self._placed_intervals: dict[tuple[int, int], list[tuple[float, float]]] = {}
@@ -1665,11 +1688,14 @@ class DemoFreeDragV27Policy(V27Policy):
         self._source_rgb: Tensor | None = None
         self._last_front_256: Tensor | None = None
         self._tray_check = None
-        self._bracing = self._test_grip = None
+        self._bracing = self._test_grip = self._group_unroll = None
         self._braced_at = []
         self._stocktake = None
         self._upper_view = self._rolling = self._profile_note = self._align_single = None
         self._grasp_reading = None
+        self._toppled_pick = False
+        self._fallen_spots: set[tuple[int, int]] = set()
+        self._ph4_stall_steps = 0
         self._stocktake_note = ""
         self._check_moved_row = False
         self._static_row_checked = False
@@ -1710,6 +1736,7 @@ class DemoFreeDragV27Policy(V27Policy):
         from .stock_survey import Survey
         self._survey = Survey()
         self._pending_recheck_slot: int | None = None
+        self._pending_survey_unreject: list[int] | None = None
         self._pending_relax_avoid_col: int | None = None
         self._pending_selection_meta: dict[str, Any] | None = None
         self._active_recheck_slot: int | None = None
@@ -2113,15 +2140,22 @@ class DemoFreeDragV27Policy(V27Policy):
         self._split_outer = None
         self._front_jammed = False
         self._previous_back_rows = None
+        self._wrist_alignment = None
+        self._carry_views = []
+        self._grip_estimate = None
+        self._rim_measurements = {}
         self._pending_source_view = None
         self._source_rgb = None
         self._last_front_256 = None
         self._tray_check = None
-        self._bracing = self._test_grip = None
+        self._bracing = self._test_grip = self._group_unroll = None
         self._braced_at = []
         self._stocktake = None
         self._upper_view = self._rolling = self._profile_note = self._align_single = None
         self._grasp_reading = None
+        self._toppled_pick = False
+        self._fallen_spots.clear()
+        self._ph4_stall_steps = 0
         self._stocktake_note = ""
         self._track_prefill_rim = False
         self._last_cookie_mask = None
@@ -2154,6 +2188,7 @@ class DemoFreeDragV27Policy(V27Policy):
         self._source_memory.reset()
         self._survey.refresh()
         self._pending_recheck_slot = None
+        self._pending_survey_unreject = None
         self._pending_relax_avoid_col = None
         self._pending_selection_meta = None
         self._active_recheck_slot = None
@@ -2163,9 +2198,13 @@ class DemoFreeDragV27Policy(V27Policy):
         self._reset_eff_state()
         if hasattr(self, "_fast_vision") and hasattr(self._fast_vision, "_tgt_local_cache"):
             self._fast_vision._tgt_local_cache.clear()
+        if hasattr(self, "actor") and hasattr(self.actor, "base") and hasattr(self.actor.base, "vision"):
+            self.actor.base.vision._last_front_cookie_ref = None
 
     def _reset_eff_state(self) -> None:
+        self._aborted_windows = []
         self._transport_stall_steps: int = 0
+        self._elbow_stop_steps = 0
         self._place_stall_steps: int = 0
         self._place_holdz_released: bool = False
         self._prev_stall_quat: np.ndarray | None = None
@@ -2179,7 +2218,7 @@ class DemoFreeDragV27Policy(V27Policy):
         self._ph5_empty_streak: int = 0
 
     def set_hw_speed(self, hw_speed: float) -> None:
-        self._hw_speed = float(np.clip(float(hw_speed), 1.0, 3.0))
+        self._hw_speed = float(np.clip(float(hw_speed), 1.0, 10.0))
 
     # ------------------------------------------------------------------
     # 1. Adaptive close-in pitch (prevents elbow J4 saturation on -X targets)
@@ -2759,9 +2798,13 @@ class DemoFreeDragV27Policy(V27Policy):
             self._single_phys_gap = 0.050
             self._active_gap_bounds = None
             self._pending_recheck_slot = None
+            self._pending_survey_unreject = None
             self._pending_relax_avoid_col = None
             self._pending_selection_meta = None
             src_mem = self._source_memory
+            p_orig = p
+            orig_source_used = source_used
+            orig_source_rejected = source_rejected
             if self._survey.avoid_until and p['source_xy'].shape[0]==1:
                 retire=self._survey.retired(source_used)
                 if retire is not None:
@@ -2777,11 +2820,24 @@ class DemoFreeDragV27Policy(V27Policy):
                     and float(self.state["blocked_age"][0,0])<5. and src_mem.total_failures<5):
                 xyz=p["source_xyz"].reshape(1,80,3)
                 stretched=(xyz[:,:,0]+.350).square()+(xyz[:,:,1]-.191).square()>.638**2
+                shifted_pair = (bool(self._target_moved_boxes)
+                                and float(self.state["known_boxes"][0, 0]) > 1.5
+                                and float(target_committed.sum()) > 13.5
+                                and float(p["source_xy"][0, 0]) > .195)
+                if shifted_pair:
+                    # On reaching diagonally across the table the far outer
+                    # grip can contact only one end. Check inner stock first.
+                    stretched = stretched | (xyz[:, :, 0] > .225)
                 if bool(stretched.any()):
                     visible=p["source_occupancy"].reshape(1,80)>.5
                     available=visible & (source_used<.5) & (source_rejected<.5) & ~stretched
                     if int(available.sum())>=6:
-                        source_rejected=source_rejected.masked_fill(stretched,1.)
+                        # After a tray moves, do not let a fallback based on the
+                        # remembered rows choose an overextended packet when
+                        # nearer stock is available. Apply to this planning call.
+                        if (self._target_moved_boxes and target_committed.sum() > .5
+                                and (shifted_pair or float(self.state["known_boxes"][0,0]) < 1.5)):
+                            source_rejected=source_rejected.masked_fill(stretched,1.)
                         occ=p['source_occupancy']
                         p=dict(p,source_occupancy=occ.masked_fill(stretched.reshape_as(occ),0.))
             if self._survey.dry and p["source_xy"].shape[0]==1:
@@ -2790,6 +2846,12 @@ class DemoFreeDragV27Policy(V27Policy):
                     occ=p['source_occupancy']
                     p=dict(p,source_occupancy=occ.masked_fill(mask.reshape_as(occ),0.))
                     source_rejected=source_rejected.masked_fill(mask,1.)
+            if p["source_xy"].shape[0] == 1:
+                sup_mask = self._survey.suppressed_mask(self, p, source_used, source_rejected)
+                if sup_mask is not None:
+                    occ = p["source_occupancy"]
+                    p = dict(p, source_occupancy=occ.masked_fill(sup_mask.reshape_as(occ), 0.0))
+                    source_rejected = source_rejected.masked_fill(sup_mask, 1.0)
             base_plan = orig_planner(
                 p,
                 source_used,
@@ -3017,6 +3079,25 @@ class DemoFreeDragV27Policy(V27Policy):
                 self._decouple_place_q, self._flip_place_q = saved_dec, saved_flip
                 return valid_ok, direct_ok, pitch_val
 
+            # Moving the source farther out can make a tall pinch feasible
+            # only if released on its side. Prefer a reachable near strip.
+            if ((self._target_moved_boxes or (float(base_plan["target_center"][0,0]) < .04
+                    and base_plan["count"][0,0]<9.5)) and not two_boxes and not need_multigap
+                    and source_used.sum() > .5 and target_committed.sum()>.5
+                    and base_plan["valid"][0,0] > .5 and base_plan["count"][0,0]>5.5
+                    and float(base_plan["source_center"][0,0])>.220):
+                def direct_packet(plan):
+                    v, direct, pitch = _rp_info(plan["source_center"],plan["source_col"],
+                                                plan["target_center"],plan["target_yaw"])
+                    return direct and abs(pitch)<=30.
+                if not direct_packet(base_plan):
+                    visible = p["source_occupancy"].reshape(1,80)
+                    near = (p["source_xyz"].reshape(1,80,3)[...,0]<.220).to(visible)
+                    alt = orig_planner(dict(p,source_occupancy=(visible*near).reshape_as(p["source_occupancy"])),
+                                       source_used,target_committed,target_fill_edge,source_inventory,
+                                       source_rejected,source_hazard,target_quota_mask,target_confirmed)
+                    if (alt["valid"][0,0]>.5 and alt["count"][0,0]>=4. and direct_packet(alt)):
+                        base_plan = alt
             def reachable_plan(plan):
                 return _rp_info(plan["source_center"], plan["source_col"], plan["target_center"], plan["target_yaw"])[0]
 
@@ -3028,6 +3109,30 @@ class DemoFreeDragV27Policy(V27Policy):
                     torch.tensor([[bx + cy * lx - sy * py, by + sy * lx + cy * py, TARGET_BODY_Z + 0.0185]], device=device, dtype=dtype),
                     torch.tensor([[yaw]], device=device, dtype=dtype),
                 )
+
+            self._survey.update_front(self, p_orig, orig_source_used, _lazy_upright_map, base_plan, need_multigap)
+            if self._survey.is_active(self):
+                survey_plan = self._survey.plan_pick(
+                    self,
+                    p_orig,
+                    base_plan,
+                    orig_source_used,
+                    orig_source_rejected,
+                    source_hazard,
+                    incomplete_cols,
+                    committed,
+                    trows_np,
+                    thalf_np,
+                    tpose_np,
+                    target_fill_edge,
+                    need_multigap=need_multigap,
+                    two_boxes=two_boxes,
+                    is_narrow_src=bool(float(p_orig["source_layout_choice"][0, 0].item()) > 0.5),
+                    col_world_center=_col_world_center,
+                    rp_info=_rp_info,
+                )
+                if survey_plan is not None:
+                    return survey_plan
 
             def _col0_probes(bi: int) -> list[tuple[float, Tensor, Tensor]]:
                 rows_i, inner_hy_i = int(round(float(trows_np[bi]))), float(thalf_np[bi, 1]) - 0.006
@@ -6089,7 +6194,42 @@ class DemoFreeDragV27Policy(V27Policy):
             )
             return out
 
-        planner.forward = _universal_planner
+        def _reserve_clearance(p, source_used, target_committed, target_fill_edge,
+                                source_inventory, source_rejected, source_hazard, target_quota_mask, target_confirmed):
+            out = _universal_planner(p, source_used, target_committed, target_fill_edge,
+                                     source_inventory, source_rejected, source_hazard, target_quota_mask, target_confirmed)
+            if (out['valid'][0,0] < .5 or 'placement_local_y' not in out
+                    or float(out['count'][0,0]) > 3.5):
+                return out
+            b,c = divmod(int(out['target_mask'].reshape(4,10).sum(-1).argmax().item()),2)
+            n = int(round(float(target_committed.reshape(4,10)[2*b+c].sum())))
+            if not n:
+                return out
+            rows = int(round(float(p['target_rows'][0,b])))
+            half = float(p['target_half_size'][0,b,1]) - .006
+            y = float(out['placement_local_y'][0,0])
+            k = int(round(float(out['count'][0,0])))
+            dest = y
+            # Keep a continuous gap for the remaining singles in a ten-slot
+            # tray. The fingers can enter with 3-4 mm clearance on both sides.
+            if (rows == 10 and .043 < half < .046 and n+k < rows and n>=2
+                    and not self._track_prefill_rim and not self._over_gap):
+                edge = float(target_fill_edge.reshape(4)[2*b+c])
+                width = .019/3.
+                slack = half-edge-(rows-n)*width
+                gap = y - edge - k*width*.5
+                if -half < edge < half and .0048 < gap < .009 and slack>0.:
+                    aim = min(.0045, max(.0031,slack/(rows-n-k+2)))
+                    dest = min(y, edge + k*width*.5 + aim)
+            if abs(dest-y) > 1.e-6:
+                a = float(out['target_yaw'][0,0])
+                v = out['target_center'].clone()
+                v[0,0] -= (dest-y)*math.sin(a)
+                v[0,1] += (dest-y)*math.cos(a)
+                out = dict(out, target_center=v, placement_local_y=out['placement_local_y'].new_full((1,1),dest))
+            return out
+
+        planner.forward = _reserve_clearance
 
     # ------------------------------------------------------------------
     # 2b. Control Guards: Velocity/Narrow Lean-Latch Hygiene + Disjoint-Pitch Place_q
@@ -6187,6 +6327,10 @@ class DemoFreeDragV27Policy(V27Policy):
                 if self._all_cols_leaning or is_narrow or (ph_idx != 2) or (step_dist > 0.011):
                     p_in = dict(p)
                     p_in["source_lean_evidence"] = torch.zeros_like(p["source_lean_evidence"])
+                if ph_idx in (1,2) and len(self._aborted_windows)>=3:
+                    w = tuple(int(j) for j in torch.nonzero(state["selected_source"][0].detach().cpu().reshape(-1)>.5).flatten())
+                    if self._aborted_windows.count(w)>=2:
+                        self._active_relax_avoid_col=w[0]//20
                 if self._active_relax_avoid_col is not None and ph_idx in (1, 2):
                     rc_l = int(self._active_relax_avoid_col)
                     state_in = dict(state_in)
@@ -6195,6 +6339,14 @@ class DemoFreeDragV27Policy(V27Policy):
                     p_in = dict(p_in)
                     p_in["source_lean_evidence"] = p_in["source_lean_evidence"].clone()
                     p_in["source_lean_evidence"][0, rc_l] = 0.0
+                # Survey coordinates come from the wrist image. A displaced
+                # piece can leave its nominal slot empty. Recheck its measured
+                # position at alignment before committing to the descent.
+                if self._survey.active_kind is not None and ph_idx in (1, 2) and "source_wrist_empty" in p_in:
+                    sel_f = state_in["selected_source"].reshape_as(p_in["source_wrist_empty"]) > 0.5
+                    if bool(sel_f.any()):
+                        p_in = dict(p_in)
+                        p_in["source_wrist_empty"] = p_in["source_wrist_empty"].masked_fill(sel_f, 0.0)
 
             if self._track_prefill_rim and float(state_in["initial_target_known"][0, 0].item()) < 0.5:
                 state_in = dict(state_in)
@@ -6224,6 +6376,10 @@ class DemoFreeDragV27Policy(V27Policy):
             if public.shape[0] == 1:
                 in_ph12 = (float(state["phase"][0, 1].item()) > 0.5) or (float(state["phase"][0, 2].item()) > 0.5)
                 if in_ph12 and float(ns["phase"][0, 0].item()) > 0.5:
+                    rejected_window = state["selected_source"][0].detach().cpu().reshape(-1)
+                    window=tuple(int(j) for j in torch.nonzero(rejected_window>.5).flatten())
+                    if window:
+                        self._aborted_windows = (self._aborted_windows + [window])[-8:]
                     # Wrist approach replan: if a re-admitted stale-rejected slot was re-rejected
                     # by close-range wrist inspection, lock out further re-checks (zero ping-pong).
                     if (
@@ -6231,11 +6387,14 @@ class DemoFreeDragV27Policy(V27Policy):
                         and float(ns["source_rejected"][0, self._active_recheck_slot].item()) > 0.5
                     ):
                         self._source_memory.record_wrist_reconfirmed_empty(self._active_recheck_slot)
+                    if self._survey.is_active(self):
+                        self._survey.on_replan(state["selected_source"][0])
                     self._active_recheck_slot = None
                     self._active_relax_avoid_col = None
                     self._active_selection_meta = None
                 elif float(ns["phase"][0, 3].item()) > 0.5:
                     self._active_relax_avoid_col = None
+                    self._aborted_windows.clear()
 
             if reuse_u10:
                 ns = dict(ns)
@@ -6550,6 +6709,12 @@ class DemoFreeDragV27Policy(V27Policy):
                     self._active_recheck_slot = rc_sl
                 else:
                     self._active_recheck_slot = None
+                if self._pending_survey_unreject and set(self._pending_survey_unreject).issubset(sel_slots_g):
+                    ns = dict(ns)
+                    ns["source_rejected"] = ns["source_rejected"].clone()
+                    for s_unr in self._pending_survey_unreject:
+                        if 0 <= int(s_unr) < 80:
+                            ns["source_rejected"][0, int(s_unr)] = 0.0
                 if (
                     self._pending_relax_avoid_col is not None
                     and int(self._pending_relax_avoid_col) == sel_col_g
@@ -6569,6 +6734,7 @@ class DemoFreeDragV27Policy(V27Policy):
                     vis_fall_g = tip_sel_g >= 0.45
                 self._active_selection_meta = {"visual_fallen": vis_fall_g}
                 self._pending_recheck_slot = None
+                self._pending_survey_unreject = None
                 self._pending_relax_avoid_col = None
                 self._pending_selection_meta = None
                 self._lean_pick_y = 0.0
@@ -6835,6 +7001,20 @@ class DemoFreeDragV27Policy(V27Policy):
     # ------------------------------------------------------------------
     def _install_wide_rgb_vision(self) -> None:
         vision = self.actor.base.vision
+        layout = self.actor.base.layout_evidence
+        original_layout = layout.forward
+
+        def measured_lattice(xy, *args):
+            out = original_layout(xy, *args)
+            if (self.state is not None and xy.shape[0] == 1
+                    and float(self.state["source_geometry_known"][0, 0]) < .5
+                    and float(out["layout"][0, 1]) < .5):
+                from .source_edge import outside_wide
+                if outside_wide(self._source_rgb, xy[0].detach().cpu().numpy(), self.state):
+                    out = dict(out, layout=xy.new_tensor([[0., 1.]]))
+            return out
+
+        layout.forward = measured_lattice
         last_src = self._last_src_box
         (src_cands, src_grid), (tgt_coarse_poses, tgt_coarse_grid) = _get_wide_banks()
         src_cands = src_cands.to(self.device)
@@ -7610,6 +7790,27 @@ class DemoFreeDragV27Policy(V27Policy):
                 float(self.state["initial_target_known"][0, 0].item()) > 0.5
                 and float(self.state["target_geometry_valid"].sum().item()) > 1.5
             )
+            # Two short sparse silhouettes can come from the same long tray.
+            # Check its four rims against the current image while the source
+            # calibration is settling, before locking the initial occupancy.
+            if (not locked_two_boxes and ft is not None and bool(valid2.item())
+                    and float(pose1[0, 6]) > .010 and float(pose1[0, 5]) < 5.5):
+                _, material = vision.features(ft)
+                inside = b1_mask & (~src_excl)
+                if np.count_nonzero(material[0, 0].detach().cpu().numpy()[inside] > .5) >= 15:
+                    whole = poses[0, 0].clone()
+                    whole[:2] = poses[0, :, :2].mean(0)
+                    whole[4:] = whole.new_tensor(all_target_shapes[-1])
+                    # The line joining the two apparent halves is the long axis.
+                    dx, dy = (poses[0, 1, :2] - poses[0, 0, :2]).tolist()
+                    whole[2] = math.atan2(-dx, dy)
+                    whole = _fit_prefill_rim(ft, whole, all_target_shapes[-1:])
+                    score = _eval_box_3d_score(fg, fg_bool, src_excl, empty_b1, whole, None)
+                    if float(whole[4]) > .065 and score > .70:
+                        poses[0, 0] = whole
+                        values[0, 0] = score
+                        valid[0, 1] = 0.
+                        self._track_prefill_rim = True
             if (not locked_two_boxes) and ft is not None and bool(valid1.item()) and (not bool(valid2.item()) or suspect_duplicate):
                 _, material = vision.features(ft)
                 inside = b1_mask & (~src_excl)
@@ -7632,7 +7833,8 @@ class DemoFreeDragV27Policy(V27Policy):
                         fit_score = _eval_box_3d_score(fg, fg_bool, src_excl, empty_b1, fitted, lum_map)
                         if fit_score < float(value1.item()) and not (
                             float(fitted[5]) > float(best_pose1[5])
-                            and _rim_supports_growth(ft, best_pose1, fitted, 1.15)
+                            and (_rim_supports_growth(ft, best_pose1, fitted, 1.15)
+                                 or self._matching_prefilled_rim(fitted))
                         ):
                             fitted = best_pose1
                     near_source_ok = (
@@ -7795,6 +7997,20 @@ class DemoFreeDragV27Policy(V27Policy):
     # ------------------------------------------------------------------
     # 4. Phase-Aware Critically-Damped High-Speed Turbo Controller (1x / 2x / 3x)
     # ------------------------------------------------------------------
+    def _matching_prefilled_rim(self, fitted):
+        # The first image may show a complete long tray before the
+        # approaching wrist shades one end. Trust two agreeing rim fits
+        # while still calibrating the same occupied tray.
+        if (float(self.state["known_boxes"][0,0]) > .5
+                or float(self.state["initial_target_mask"].sum()) < .5
+                or float(self.state["target_geometry_valid"].sum()) > 1.5):
+            return False
+        old = self.state["target_geometry"][0,:7]
+        return (float(old[5]) == float(fitted[5])
+                and abs(float(old[4]-fitted[4])) < .001
+                and float(torch.linalg.vector_norm(old[:2]-fitted[:2])) < .002
+                and abs(float(old[2]-fitted[2])) < .035)
+
     def _place_packet_residuals(self, mc, eef) -> dict[str, float | bool]:
         """Measure held-packet residuals around the packet centre (group_local) in tray coordinates."""
         eef_pos = np.asarray(eef[:3], dtype=np.float64)
@@ -7872,6 +8088,8 @@ class DemoFreeDragV27Policy(V27Policy):
         return super()._initial_lock_step(front,left,public,front_u8=front_u8)
 
     def _relief_allowed(self) -> bool:
+        if getattr(self, "_toppled_pick", False) and getattr(self, "_test_grip", None) is None:
+            return True
         return (float(self.state["source_layout"][0,0].item()) > .5
                 and float(self.state["known_boxes"][0,0].item()) < 1.5
                 and float(self.state["target_geometry"][0,4].item()) > .060)
@@ -8001,6 +8219,15 @@ class DemoFreeDragV27Policy(V27Policy):
         if self._recheck_moved_target:
             from .live_tracking import recheck_moved_target
             recheck_moved_target(self, observation)
+        if (mc_pre.valid and mc_pre.phase_idx == 9 and mc_pre.age == 0.
+                and 4.5<mc_pre.count<5.5
+                and (mc_pre.known_boxes>1.5 or (self._track_prefill_rim
+                     and float(self.state['target_geometry'][0, 5])>5.5))
+                and int(mc_pre.sel_col_idx)//2 in self._target_moved_boxes):
+            # A moved tray may have been hidden behind the other arm.
+            from .packet_alignment import correct_moved_sides
+            with torch.inference_mode():
+                correct_moved_sides(self,observation)
         if self._check_moved_row and not self._motion_cache.valid:
             from .live_tracking import refine_after_move
             refine_after_move(self, observation)
@@ -8039,6 +8266,17 @@ class DemoFreeDragV27Policy(V27Policy):
         mc = self._motion_cache
         s = self._hw_speed
         in_t1 = mc.valid and (mc.phase_idx in _MOTION_PHASES)
+        if in_t1 and mc.phase_idx == 6 and mc.age < .5:
+            # Compare the measured pinch at lift with the last sighting of
+            # the chosen source column. Movements after lift must not update it.
+            self._grip_estimate = None
+            if .5 < mc.count <= 5.5:
+                pitch = .0504 if float(self.state['source_layout'][0,0])>.5 else .0544
+                col = int(self.state['selected_source'][0].argmax())//20
+                seen = float(self.state['source_xy'][0,0])+(col-1.5)*pitch
+                hand = float(observation['observation.eef_pose'][0]) + _qrot_np(mc.pick_q,mc.group_local)[0]
+                if abs(seen-hand) < .018:
+                    self._grip_estimate = (seen-hand)*1000.
         if not (in_t1 and mc.phase_idx == 8):
             self._deferred_lower_transport = False
         if in_t1 and mc.phase_idx == 8 and mc.age == 0.0 and not mc.route_used:
@@ -8270,6 +8508,80 @@ class DemoFreeDragV27Policy(V27Policy):
                     mc.transport_lowered = res_low
                     self.state["transport_lowered"] = torch.full_like(self.state["transport_lowered"], res_low)
                     self._transport_tilted = res_tilted
+            if mc.count < 1.5 and not scattered_tilted:
+                # Rescue decoupled/tilted single cookies (>14 deg X-Z pitch tilt) back to an
+                # upright (or minimum-tilt) direct or 180-deg Z-flipped 7-DoF pose before
+                # near-base/q5 fallback tilts run, across both 1-box and 2-box trays.
+                obs_st_s = observation.get("observation.state")
+                cur_j_s = (
+                    np.asarray(obs_st_s[:7], dtype=np.float64)
+                    if (obs_st_s is not None and len(obs_st_s) >= 7)
+                    else None
+                )
+                jaw_s = float(obs_st_s[7]) if (obs_st_s is not None and len(obs_st_s) > 7) else 0.15
+                ang_src_s = (
+                    math.radians(float(self._grasp_reading[0]))
+                    if (
+                        isinstance(self._grasp_reading, tuple)
+                        and len(self._grasp_reading) >= 1
+                        and isinstance(self._grasp_reading[0], (int, float))
+                    )
+                    else 0.0
+                )
+                seat_dz_s = (
+                    0.021
+                    if self._over_gap
+                    else (
+                        _tight_end_rim_lift(mc.place, mc.place_q, mc.pick_q, mc.group_local, mc.count)
+                        if self._tight_end_gap
+                        else 0.0
+                    )
+                )
+                box_i_s = min(1, max(0, int(mc.sel_col_idx) // 2))
+                tg_s = self.state["target_geometry"][0, box_i_s * 7 : box_i_s * 7 + 5]
+                inner_hx_s = float(tg_s[3].item()) - WALL_HALF
+                inner_hy_s = float(tg_s[4].item()) - WALL_HALF
+                wall_chk_s = None
+                if (not self._over_gap) and inner_hx_s > 0.01 and inner_hy_s > 0.01:
+                    byaw_s = float(mc.box_pose[2])
+                    bxy_s = mc.box_pose[:2]
+
+                    def _wall_chk_s(p_cand: np.ndarray, q_cand: np.ndarray) -> tuple[bool, bool]:
+                        wh, _, lo = _single_pad_wall_clearance(
+                            p_cand, q_cand, mc.pick_q, mc.group_local,
+                            bxy_s, byaw_s, inner_hx_s, inner_hy_s,
+                        )
+                        if wh and lo is None:
+                            _, _, lo = _single_pad_wall_clearance(
+                                p_cand, q_cand, mc.pick_q, mc.group_local,
+                                bxy_s, byaw_s, inner_hx_s, inner_hy_s,
+                                cookie_capture=0.0015,
+                            )
+                        return wh, (not wh) or (lo is not None)
+
+                    wall_chk_s = _wall_chk_s
+                cond_s = _condition_tilted_single_place(
+                    mc.place,
+                    mc.place_q,
+                    mc.pick_q,
+                    mc.group_local,
+                    mc.target_yaw,
+                    jaw_s,
+                    angled_src_yaw=ang_src_s,
+                    seat_dz=seat_dz_s,
+                    cur_joints=cur_j_s,
+                    wall_check=wall_chk_s,
+                )
+                if cond_s is not None:
+                    p_s, q_s, need_low_s = cond_s
+                    mc.place[:] = p_s
+                    mc.place_q[:] = q_s
+                    low_val_s = 1.0 if need_low_s else 0.0
+                    mc.transport_lowered = low_val_s
+                    self.state["transport_lowered"] = torch.full_like(
+                        self.state["transport_lowered"], low_val_s
+                    )
+                    self._transport_tilted = False
             near_base_tilted = False
             q5_tilted = False
             if not self._transport_tilted:
@@ -8479,6 +8791,47 @@ class DemoFreeDragV27Policy(V27Policy):
                                         self.state["transport_lowered"], mc.transport_lowered
                                     )
                                     self._near_tilt_lift = 0.0
+            if (mc.count >= 1.5 and mc.known_boxes < 1.5 and
+                    not self._scattered_cols and not self._over_gap and
+                    not self._angled_packet and not self._tight_end_gap and
+                    _packet_tilt_deg(mc.place_q,mc.pick_q) > 15.):
+                from .transport_geometry import _level_packet
+                corrected = _level_packet(mc,float(observation["observation.state"][7]))
+                if corrected is not None:
+                    mc.place[:],mc.place_q[:],mc.transport_lowered,incline = corrected
+                    self.state["transport_lowered"] = torch.full_like(self.state["transport_lowered"], mc.transport_lowered)
+                    self._near_tilt_lift = .025 * math.sin(math.radians(incline)) if incline else 0.
+                    self._transport_tilted = False
+            if self._target_moved_in_cycle and mc.count > 1.5:
+                from .transport_geometry import _redirect_moved_packet
+                redirect = _redirect_moved_packet(mc, float(observation["observation.state"][7]))
+                if redirect is not None:
+                    mc.place[:], mc.place_q[:], mc.transport_lowered, clearance = redirect
+                    self.state['transport_lowered'] = torch.full_like(self.state['transport_lowered'],mc.transport_lowered)
+                    self._near_tilt_lift = max(0.,clearance - .001)
+                    self._transport_tilted = False
+                elif (mc.count >= 5.5 and mc.known_boxes < 1.5
+                      and float(self.state["target_quota_mask"].sum()) > 19.5
+                      and float(self.state["target_reserved"].sum()) < .5
+                      and float(self.state["target_committed"].sum()) < .5
+                      and _packet_tilt_deg(mc.place_q, mc.pick_q) > 18.):
+                    # A long tray may move under the arm while a large grasp is
+                    # already in flight. If both lanes are empty, carry it to
+                    # the other lane when this permits a near-level descent.
+                    from .transport_geometry import _level_packet
+                    distance = .056 if mc.sel_col_idx == 0 else -.056
+                    shift = distance * np.array([math.cos(mc.target_yaw),math.sin(mc.target_yaw)])
+                    option = _level_packet(mc, float(observation["observation.state"][7]), shift)
+                    if option is not None and option[3] <= 7.:
+                        mc.place[:], mc.place_q[:], mc.transport_lowered, incline = option
+                        mc.sel_col_idx ^= 1
+                        mc.target_anchor[:2] += shift
+                        st = self.state
+                        st["target_anchor"] = st["target_anchor"].new_tensor(mc.target_anchor[None])
+                        st["selected_target"] = st["selected_target"].reshape(2,2,10).flip(1).reshape_as(st["selected_target"])
+                        st["transport_lowered"] = torch.full_like(st["transport_lowered"], mc.transport_lowered)
+                        self._near_tilt_lift = .025 * math.sin(math.radians(incline))
+                        self._transport_tilted = False
             if (
                 mc.count < 1.5
                 and not self._transport_tilted
@@ -8577,6 +8930,20 @@ class DemoFreeDragV27Policy(V27Policy):
                             mc.transport_lowered = 0.0
                             self.state["transport_lowered"] = torch.zeros_like(self.state["transport_lowered"])
                             self._deferred_lower_transport = True
+        if (in_t1 and mc.phase_idx == 8 and mc.age == 0. and not mc.route_used
+                and (mc.count > 6.5 or (mc.known_boxes > 1.5 and 1.5 < mc.count < 2.5 and float(observation['observation.state'][6]) < -1.1))
+                and float(observation['observation.state'][3]) > .15):
+            # A positive elbow at the far pickup can reach the endpoint
+            # yet hit the wrist stop while rotating a long packet. Take
+            # the normal arm-home corridor before turning over the tray.
+            hand = observation['observation.eef_pose']
+            joints = observation['observation.state'][:7]
+            if (abs(float(hand[3:7] @ mc.place_q)) < .75 and
+                    not _arm_path_reachable_7dof(hand[:3],hand[3:7],joints,mc.place,mc.place_q,
+                                                  .045 if mc.transport_lowered>.5 else .082)):
+                mc.route_active = mc.route_used = 1.
+                mc.route_alpha = mc.route_age = 0.
+                mc.route_start = np.asarray(joints,dtype=np.float64).copy()
         if (
             in_t1
             and mc.phase_idx == 8
@@ -8637,9 +9004,130 @@ class DemoFreeDragV27Policy(V27Policy):
                     mc.place_q[:] = q_tilt
                     mc.transport_lowered = 1.0
                     self.state["transport_lowered"] = torch.ones_like(self.state["transport_lowered"])
-        if in_t1 and mc.phase_idx == 9 and mc.age < .5 and mc.known_boxes > 1.5:
+        if in_t1 and mc.phase_idx == 8:
+            if mc.age < .5:
+                self._carry_views.clear()
+            if 0.5 < mc.count <= 3.5 and mc.age == 7.:
+                image = observation.get("observation.images.left_wrist")
+                if image is not None and image.shape == (256, 256, 3):
+                    self._carry_views.append(np.array(image,copy=True))
+        if (in_t1 and mc.phase_idx==9 and mc.age<.5 and s<1.01 and mc.count>=4.5
+                and int(mc.sel_col_idx)%2==1 and mc.box_pose[0]<.01
+                and ((mc.known_boxes>1.5 and mc.count<5.5 and abs(mc.target_yaw)>.65
+                      and mc.box_pose[1] < .070)
+                     or (mc.known_boxes<1.5 and mc.count>9.5 and self._target_moved_boxes
+                         and 0.<mc.target_yaw<.45))):
+            along=np.array([math.cos(mc.target_yaw),math.sin(mc.target_yaw)])
+            mc.place[:2]+=along*(-.0065 if mc.count<5.5 else .0035)
+        if (in_t1 and mc.phase_idx==9 and mc.age<.5 and s<1.01 and 6.5<mc.count<9.5
+                and mc.sel_col_idx==1 and mc.known_boxes<1.5
+                and mc.target_yaw>.8 and abs(mc.group_local[2])>.003):
+            mc.place[:2]+=.0035*np.array([math.cos(mc.target_yaw),math.sin(mc.target_yaw)])
+        if (in_t1 and mc.phase_idx == 9 and mc.age < .5 and 1.5 < mc.count < 2.5
+                and self._active_gap_bounds and self._track_prefill_rim and s>2.5
+                and 0 in self._target_moved_boxes and abs(mc.target_yaw)>.75
+                and mc.known_boxes<1.5 and self._scattered_cols):
+            lo,hi,wall_lo,wall_hi=self._active_gap_bounds
+            if wall_lo!=wall_hi and .018<hi-lo<.026:
+                # Leave the pad on the occupied side space to withdraw.
+                tangent=np.array([-math.sin(mc.target_yaw),math.cos(mc.target_yaw)])
+                row=mc.place+_qrot_np(mc.place_q,mc.group_local)
+                actual=float((row[:2]-mc.box_pose[:2])@tangent)
+                direction=-1. if wall_lo else 1.
+                desired=.5*(lo+hi)+direction*.0013
+                shift=min(.0022,max(0.,direction*(desired-actual)))
+                mc.place[:2]+=direction*shift*tangent
+        if (in_t1 and mc.phase_idx == 9 and mc.age < .5 and 2.5 < mc.count < 3.5
+                and self._active_gap_bounds and self._track_prefill_rim and s>2.5
+                and (abs(mc.target_yaw)>1. or
+                     (0 in self._target_moved_boxes and abs(mc.target_yaw)>.75))
+                and mc.known_boxes<1.5):
+            lo,hi,wall_lo,wall_hi = self._active_gap_bounds
+            if wall_lo != wall_hi and .0245 < hi-lo < .0275:
+                # A three-piece packet barely fits between a prefilled
+                # neighbour and one end wall. Centre it after the final
+                # wrist-pose adjustment, with clearance for the inner pad.
+                tangent = np.array([-math.sin(mc.target_yaw),math.cos(mc.target_yaw)])
+                row = mc.place + _qrot_np(mc.place_q,mc.group_local)
+                actual = float((row[:2]-mc.box_pose[:2]) @ tangent)
+                desired = .5*(lo+hi) + (-.0024 if wall_lo else .0024)
+                # Leave a centred or outward-biased plan alone. A second
+                # correction there would sweep the outer finger into the wall.
+                inward = (actual-.5*(lo+hi)) * (1. if wall_lo else -1.)
+                if inward > .0005:
+                    if abs(mc.target_yaw) <= 1.:
+                        # The rotated inner pad releases close to an existing
+                        # cookie. Keep the remaining clearance on both sides.
+                        desired = .5*(lo+hi)
+                    mc.place[:2] += tangent * float(np.clip(desired-actual,-.0034,.0034))
+        if (in_t1 and mc.phase_idx == 9 and mc.age < .5 and 6.5 < mc.count < 9.5
+                and self._target_moved_boxes and mc.known_boxes < 1.5
+                and abs(mc.target_yaw)>1. and mc.box_pose[1]<.065
+                and float(self.state["target_reserved"].reshape(4,10)[mc.sel_col_idx^1].sum())>6.5):
+            side = 1. if mc.sel_col_idx % 2 else -1.
+            axis = side * np.array([math.cos(mc.target_yaw), math.sin(mc.target_yaw)])
+            row = mc.place + _qrot_np(mc.place_q,mc.group_local)
+            inset = float((row[:2]-mc.box_pose[:2]) @ axis)
+            if .025 < inset < .028:
+                mc.place[:2] += axis * (.0295-inset)
+        if (in_t1 and mc.phase_idx == 9 and mc.age < .5 and mc.count >= 9.5 and s>2.5
+                and mc.known_boxes < 1.5 and not self._scattered_cols):
+            # There is no clearance at the divider when a full row has
+            # its centre 25mm from the midline. Reserve room on both sides.
+            side = 1. if mc.sel_col_idx % 2 else -1.
+            axis = side * np.array([math.cos(mc.target_yaw), math.sin(mc.target_yaw)])
+            row = mc.place + _qrot_np(mc.place_q,mc.group_local)
+            inset = float((row[:2]-mc.box_pose[:2]) @ axis)
+            if (.023 < inset < .026 and
+                    float(self.state['target_reserved'].reshape(4,10)[mc.sel_col_idx^1].sum())>4.5):
+                mc.place[:2] += axis * min(.003, .02765-inset)
+        if (in_t1 and mc.phase_idx == 9 and mc.age < .5 and mc.count>9.5
+                and self._target_moved_boxes and mc.box_pose[0]<0 and mc.known_boxes<1.5
+                and .45<mc.target_yaw<1.17 and mc.box_pose[1]<.105):
+            mc.place[:2] += .003 * np.array([math.cos(mc.target_yaw), math.sin(mc.target_yaw)])
+        if in_t1 and mc.phase_idx == 9 and mc.age < .5 and mc.count <= 5.5:
             from .packet_alignment import align_carried_group
             self._wrist_alignment = align_carried_group(self,observation)
+            self._carry_views.clear()
+        if (in_t1 and mc.phase_idx == 9 and mc.age < .5 and 4.5 < mc.count < 5.5
+                and mc.sel_col_idx % 2 and s > 1.5
+                and float(self.state["target_reserved"].reshape(4, 10)[mc.sel_col_idx ^ 1].sum()) >= 4.5):
+            # A short row beside a filled neighbour has little lateral play.
+            # Allow for inward drift of a shallow grip after the turn.
+            # At the nearest wall use the slower approach instead.
+            shift = 0.
+            if (mc.known_boxes > 1.5 and s > 2.5 and abs(mc.target_yaw) < .4
+                    and .035 <= mc.box_pose[1] < .085 and mc.grasp_pinch[2] < .0105
+                    and -.002 < mc.group_local[2] < -.0002):
+                shift = .0018
+            elif (mc.known_boxes < 1.5 and mc.target_yaw < -.8
+                  and mc.group_local[2] < -.002
+                  and (self._target_moved_boxes or mc.grasp_pinch[2] < .0105)
+                  and self._grip_estimate is not None):
+                # The grasp may already be well centred. Only move away
+                # from the divider when the estimated inner end would
+                # have under 0.25 mm clearance. Measure in the tray frame.
+                direction = np.array([math.cos(mc.target_yaw), math.sin(mc.target_yaw)])
+                offset = mc.group_local + _qrot_np(
+                    mc.pick_q * np.array([1., -1., -1., -1.]),
+                    np.array([self._grip_estimate * .001, 0., 0.]))
+                centre = mc.place + _qrot_np(mc.place_q, offset)
+                if float((centre[:2] - mc.box_pose[:2]) @ direction) < .02525:
+                    shift = .0018
+            if shift:
+                mc.place[:2] += shift * np.array([math.cos(mc.target_yaw), math.sin(mc.target_yaw)])
+        if (in_t1 and mc.phase_idx == 9 and mc.age < .5 and mc.known_boxes > 1.5
+                and 0.5 < mc.count < 4.5 and mc.sel_col_idx % 2 and s > 2.5
+                and mc.grasp_pinch[2] < .0105 and mc.group_local[2] < -.0005
+                and float(self.state["target_geometry"].reshape(2,7)[mc.sel_col_idx//2,5]) < 5.5
+                and float(self.state['target_reserved'].reshape(4,10)[mc.sel_col_idx ^ 1].sum()) > 4.5):
+            # Allow for a shallow, off-centre grip drifting toward the rim.
+            # Keep the inner edge at least 1.5 mm from the centre divider.
+            direction = np.array([math.cos(mc.target_yaw), math.sin(mc.target_yaw)])
+            centre = mc.place + _qrot_np(mc.place_q,mc.group_local)
+            spare = float((centre[:2] - mc.box_pose[:2]) @ direction) - .0265
+            if spare > 0:
+                mc.place[:2] -= min(spare, .0022) * direction
         if not (in_t1 and mc.phase_idx == 9):
             if self._place_z_unblocked or self._place_hover_hist or self._place_seat_hist:
                 self._place_z_unblocked = False
@@ -8958,6 +9446,28 @@ class DemoFreeDragV27Policy(V27Policy):
             # upward. Apply the same minimum opening as the transport phase.
             gap_min = mc.count * (0.019 / 3.0) - 0.0025
             mc.opening = max(0., (gap_min - 0.0053616) / 0.085)
+        if in_t1 and mc.phase_idx == 8 and mc.age == 0.:
+            self._carry_turn = False
+            j = observation["observation.state"][:7]
+            # With shoulder swivel and wrist against opposite limits, an
+            # inward turn can straighten the elbow into the wrong branch.
+            # Exchange the ends of the packet, keeping its centre fixed.
+            if (not mc.route_used and mc.count<3.5 and j[2]>1.9 and -.95<j[3]<-.16
+                    and j[5]<-.45 and j[6]<-1.22 and mc.place[0]<.026
+                    and -1.<mc.target_yaw<0. and (self._survey.wrist_disordered() or self._survey.front_disordered)):
+                a=.5*(mc.target_yaw+math.pi)
+                new_q=_qmul_np(np.array([math.cos(a),0.,0.,math.sin(a)]),mc.pick_q)
+                centre=mc.place+_qrot_np(mc.place_q,mc.group_local)
+                new_pos=centre-_qrot_np(new_q,mc.group_local)
+                slack,wrist,_,r0,r45,_,lo=_eval_7dof_descent(new_pos,new_q)
+                if (slack>.003 and wrist>.1 and min(r0,r45)>.30 and
+                        _transport_hover_clear(new_pos,new_q,mc.pick_q,mc.group_local,mc.count,
+                                               float(observation["observation.state"][7]))):
+                    mc.place[:],mc.place_q[:],mc.transport_lowered=new_pos,new_q,1.
+                    self.state["transport_lowered"]=torch.ones_like(self.state["transport_lowered"])
+                    self._carry_turn=True
+                    self._transport_tilted=False
+                    self._near_tilt_lift=0.
         q_yaw_guide = None
         yaw_guide_ph = -1
         ph1_x_cap: float | None = None
@@ -9153,6 +9663,8 @@ class DemoFreeDragV27Policy(V27Policy):
                     or max_f_fast > 1.8
                     or (mc.age >= 18.0 and max_f_fast < 0.02)
                 )
+            if pre_ph != 4:
+                self._ph4_stall_steps = 0
             if pre_ph != 5:
                 self._jam_streak = 0
                 self._jam_prev_gap = None
@@ -9174,7 +9686,13 @@ class DemoFreeDragV27Policy(V27Policy):
             if (
                 pre_ph == 6
                 or (pre_ph == 5 and mc.age < 75.0 and not ph5_needs_comply)
-                or (pre_ph == 4 and mc.age < 85.0 and not self._wrist_span_active and not self._tilt_clearance)
+                or (
+                    pre_ph == 4
+                    and mc.age < 85.0
+                    and not self._wrist_span_active
+                    and not self._tilt_clearance
+                    and not (self._toppled_pick and getattr(self, "_test_grip", None) is None and mc.age >= 12.0)
+                )
             ):
                 pre_age_f2 = float(mc.age)
                 pre_cnt_f2 = float(mc.count)
@@ -9231,6 +9749,7 @@ class DemoFreeDragV27Policy(V27Policy):
                     if img_t.shape[-2:] == (SIZE, SIZE)
                     else F.interpolate(img_t, (SIZE, SIZE), mode="bilinear", align_corners=False)
                 )
+                self._last_cookie_mask = None
 
         if pre_ph != 0 and self._previous_back_rows is not None:
             self._previous_back_rows = None
@@ -9310,15 +9829,26 @@ class DemoFreeDragV27Policy(V27Policy):
         if pre_ph != 5:
             self._jam_streak = 0
             self._jam_prev_gap = None
+        if pre_ph != 4:
+            self._ph4_stall_steps = 0
         if pre_ph == 4:
             cur_age = float(mc.age if in_t1 else self.state["age"][0, 0].item())
-            if cur_age >= 85.0:
-                cur_ez = float(observation["observation.eef_pose"][2])
-                cur_pz = float(mc.pick[2] if in_t1 else self.state["pick"][0, 2].item())
-                if cur_ez > cur_pz + 0.005:
-                    if in_t1:
-                        mc.age = 225.0
-                    self.state["age"] = torch.full_like(self.state["age"], 225.0)
+            cur_ez = float(observation["observation.eef_pose"][2])
+            cur_pz = float(mc.pick[2] if in_t1 else self.state["pick"][0, 2].item())
+            if self._toppled_pick and getattr(self, "_test_grip", None) is None and cur_age >= 12.0:
+                frc4 = observation["observation.force"]
+                max_f4 = max(float(frc4[12]), float(frc4[13]))
+                if cur_ez > cur_pz + 0.011 and max_f4 > 4.5:
+                    self._ph4_stall_steps += 1
+                else:
+                    self._ph4_stall_steps = 0
+            else:
+                self._ph4_stall_steps = 0
+            if (cur_age >= 85.0 and cur_ez > cur_pz + 0.005) or self._ph4_stall_steps >= 6:
+                if in_t1:
+                    mc.age = 225.0
+                self.state["age"] = torch.full_like(self.state["age"], 225.0)
+                self._ph4_stall_steps = 0
         elif pre_ph == 5:
             cur_age = float(mc.age if in_t1 else self.state["age"][0, 0].item())
             frc5 = observation["observation.force"]
@@ -9485,6 +10015,26 @@ class DemoFreeDragV27Policy(V27Policy):
                 step_rot_t = math.sqrt(drx_s * drx_s + dry_s * dry_s + drz_s * drz_s)
             self._prev_stall_quat = np.asarray(eef_t[3:7], dtype=np.float64).copy()
 
+        # The elbow can switch branches in flight. Only redirect a motionless
+        # single-cookie grasp pinned at the positive stop after lowering.
+        elbow_stop = (
+            in_t1 and pre_ph == 8 and mc.age >= 80. and mc.count == 1.
+            and mc.transport_lowered > .5 and mc.route_active < .5
+            and step_pos_t < .0001 and step_rot_t < .001
+            and observation["observation.state"][3] >= 1.044
+            and _arm_vel_max(observation) < .02
+            and min(observation["observation.force"][12:14]) > .25
+            and .006 <= math.hypot(eef_t[0]-mc.place[0], eef_t[1]-mc.place[1]) <= .020
+            and .040 <= eef_t[2]-mc.place[2] <= .050
+        )
+        self._elbow_stop_steps = self._elbow_stop_steps + 1 if elbow_stop else 0
+        if self._elbow_stop_steps == 8 and _requires_negative_elbow_np(mc.place, mc.place_q):
+            option = _positive_elbow_tilt(mc, eef_t[3:7], float(observation["observation.state"][7]))
+            if option is not None:
+                mc.place[:], mc.place_q[:], self._near_tilt_lift = option
+                if s > 1.001:
+                    place_x, place_y, place_z = map(float, mc.place)
+
         # Saturated shoulder / wrist-roll stop during transport (e.g. M46 near y=0.009m at +82mm hover):
         # drop to the standard +45mm lower transport waypoint (and add -7.5 deg compensated tool tilt if
         # wrist roll q[5] is against its mechanical stop) so transport never stalls!
@@ -9604,6 +10154,12 @@ class DemoFreeDragV27Policy(V27Policy):
                 [[ph1_x_cap, float(saved_yg_state_pick[0, 1].item()), float(saved_yg_state_pick[0, 2].item())]]
             )
         pre_age_gen = float(mc.age if in_t1 else self.state["age"][0, 0].item())
+        # A far corner can be unreachable before the pinch even starts.
+        # Track it separately from a missed grasp. The normal empty-hand
+        # recovery lifts first and the next plan can use a different strip.
+        if (pre_ph in (1, 2) and pre_age_gen >= 74. and self._survey.no_gain >= 2
+                and self._survey.wrist_disordered() and not in_t1):
+            self.state["age"] = torch.full_like(self.state["age"], 225.)
         pre_cnt_gen = float(mc.count if in_t1 else self.state["count"][0, 0].item())
         pre_pz_gen = float(mc.pick[2] if in_t1 else self.state["pick"][0, 2].item())
         pre_sel_gen = (
@@ -9688,10 +10244,12 @@ class DemoFreeDragV27Policy(V27Policy):
             if pre_ph == 3:
                 dy_w = float(mc.pick[1]) - float(observation["observation.eef_pose"][1])
                 jaw_w = float(observation["observation.state"][7])
-                act[1] = float(np.clip(0.68 * dy_w, -0.0045, 0.0045)) / 0.025
+                max_dy_w = 0.0065 if (self._toppled_pick and abs(dy_w) > 0.006) else 0.0045
+                act[1] = float(np.clip(0.68 * dy_w, -max_dy_w, max_dy_w)) / 0.025
                 y_ok_w = abs(dy_w) < 0.0014
                 jaw_ok_w = abs(jaw_w - target_open_w) < 0.018
-                if post_ph == 4 and (not (y_ok_w and jaw_ok_w)) and pre3_age_w < 16.0:
+                max_age_w = 28.0 if (self._toppled_pick and self._wrist_preclose_shift) else 16.0
+                if post_ph == 4 and (not (y_ok_w and jaw_ok_w)) and pre3_age_w < max_age_w:
                     mc.phase_idx = 3
                     mc.age = pre3_age_w + 1.0
                     mc.stable = 0.0
@@ -9858,6 +10416,13 @@ class DemoFreeDragV27Policy(V27Policy):
                                     self.state["pick"][0] = torch.as_tensor(mc.pick, device=dev_w, dtype=dt_w)
                                     self.state["place"][0] = torch.as_tensor(mc.place, device=dev_w, dtype=dt_w)
                                     self.state["grasp_pinch"][0] = torch.as_tensor(mc.grasp_pinch, device=dev_w, dtype=dt_w)
+        # In a short lane with one upright at its end, the outside
+        # pad can knock it over when opening after the last four.
+        if (post_in_t1 and post_ph in (9, 10, 11) and 3.5 < mc.count < 4.5
+                and mc.known_boxes < 1.5 and float(self.state["target_geometry"][0,4]) < .047
+                and (abs(mc.target_yaw) > .95 or (self._target_moved_boxes and s>2.5))
+                and .5 < float(self.state["initial_target_mask"].reshape(4,10)[mc.sel_col_idx].sum()) < 1.5):
+            mc.release_limit = min(mc.release_limit,(4.*.019/3 + .0014 - .0053616) / .085)
         # Raised release for ultra-tight interior holes (+21mm), wall-adjacent narrow pairs (COV17 +12mm),
         # and fast right-column inner-stack entry (Z06 +12mm), always restored cleanly when leaving ph=9!
         if pre_ph == 1 and post_ph == 2:
@@ -9865,6 +10430,8 @@ class DemoFreeDragV27Policy(V27Policy):
             record(self,observation)
         if pre_ph == 2 and post_ph == 3 and post_in_t1:
             self._grasp_reading = self._profile_note = self._align_single = None
+            self._toppled_pick = False
+            self._ph4_stall_steps = 0
             if mc.count < 1.5:
                 from .angled_source import begin
                 begin(self, observation)
@@ -9872,6 +10439,12 @@ class DemoFreeDragV27Policy(V27Policy):
             tilt_grip(self, observation)
             if mc.phase_idx==3:self._survey.trial(self)
         if post_in_t1 and pre_ph == 8 and post_ph == 9 and (not self._over_gap_lifted):
+            # When a 5-bar bundle tilts across a short tray, a quick,
+            # wide release flings the outermost bar away from its neighbours.
+            if (mc.known_boxes > 1.5 and 4.5 < mc.count < 5.5
+                    and not self._scattered_cols and not self._over_gap
+                    and _packet_tilt_deg(mc.place_q,mc.pick_q) > 2.):
+                mc.release_limit = min(mc.release_limit, (.019*5./3 + .0020 - .0053616) / .085)
             # At the end of a long, angled tray, swinging a pad wide
             # against the short wall can flip the last three pieces.
             if (2.5 < mc.count < 3.5 and mc.known_boxes < 1.5
@@ -10044,6 +10617,9 @@ class DemoFreeDragV27Policy(V27Policy):
                     gap_j = 0.0053616 + 0.085 * float(observation["observation.state"][7])
                     if gap_j > k_jam * (0.019 / 3.0) + 0.004:
                         self._front_jammed = True
+        if (pre_ph in (1, 2) and post_ph == 13 and self._survey.wrist_disordered()):
+            self._survey.on_replan(self.state["selected_source"][0])
+            self._grasp_reading = ("change", "unreachable approach")
         if pre_ph in (4, 5, 6) and post_ph == 13:
             sel_src = self.state["selected_source"][0].detach().cpu()
             slot_inc = 3.0 if float(sel_src.sum().item()) < 1.5 else 2.0
@@ -10189,6 +10765,35 @@ class DemoFreeDragV27Policy(V27Policy):
 
         # env._ik.convert() multiplies act[:3] by (0.025 * s) and act[3:6] by (0.10 * s).
         # Physically matched high-speed caps (100% official cookie contact physics untouched!):
+        # A sudden jump from trial lift to full acceleration can rotate
+        # a heavy row around the finger pads. Ramp the upward command over
+        # successive observations until the load clears the source.
+        # Off-centre rows on the far side have a long lever arm. Keep
+        # accelerations low while lifting, before swinging towards the tray.
+        overhang = (in_t1 and s > 2.5 and 6.5 < mc.count < 9.5 and mc.grasp_pinch[0] < -.009)
+        edge_grip = (in_t1 and s > 2.5 and mc.known_boxes > 1.5 and 4.5 < mc.count < 5.5
+                     and mc.grasp_pinch[0] < -.009 and mc.group_local[2] > .003)
+        steady_long_row = (in_t1 and pre_ph in (8, 9) and s > 2.5 and mc.count > 8.5
+                           and mc.group_local[2] < -.005
+                           and (mc.target_yaw > .56 or (mc.count < 9.5
+                                and float(self.state["initial_target_mask"].sum()) > .5)))
+        # A diagonal pinch has little resistance to slip along the pads.
+        # Bound the vertical acceleration while entering the target.
+        delicate = (in_t1 and mc.count<1.5 and s>2.5 and
+                    (self._grasp_reading or ('',))[0] in ('slope','guide','regrip'))
+        loaded_lift = pre_ph == 7 and in_t1 and s > 2.5 and (mc.count >= 9.5 or overhang)
+        if loaded_lift:
+            lift_step = .004 if overhang else max(.004, min(.014, odz + .003))
+        elif edge_grip and pre_ph == 7:
+            # Ramp up a loaded off-centre lift before turning the wrist.
+            loaded_lift = True
+            lift_step = min(.008, max(.004, odz + .002))
+        elif (in_t1 and pre_ph==7 and 1.5<s<2.5 and mc.count>9.5
+              and self._target_moved_boxes and abs(mc.group_local[1])<.0035):
+            # Shallow contact on a long row leaves little resistance to
+            # rocking. Ramp the lift before leaving the supply tray.
+            loaded_lift=True
+            lift_step=max(.0035,min(.006,odz+.002))
         if pre_ph == 1:  # approach (empty hand, high above source -> FULL TURBO)
             gx, gy, gz = float(pick[0]), float(pick[1]), float(pick[2]) + 0.082
             if yaw_guide_ph == 1 and q_yaw_guide is not None:
@@ -10222,13 +10827,20 @@ class DemoFreeDragV27Policy(V27Policy):
             cur_open = float(mc.opening if in_t1 else self.state["opening"][0, 0].item())
             jaw_obs = float(observation["observation.state"][7])
             is_wide_5 = float(self.state["source_layout"][0, 0].item()) < 0.5
+            # When even the near row is at long reach, ten loose pieces
+            # can wedge between the pads and the unpicked row behind them.
+            # Preserve the original speed for the exposed far row.
+            gather_speed = s
+            if (in_t1 and is_wide_5 and cnt > 9.5 and s > 2.5
+                    and mc.pick[0] < .17 and .30 < mc.pick[1] < float(self.state["source_xy"][0,1])):
+                gather_speed = 2.
             new_open = compute_loose_gather_opening(
                 cur_open=cur_open,
                 jaw_open_obs=jaw_obs,
                 count=cnt,
                 min_force=min_f,
                 max_force=max_f,
-                hw_speed=s,
+                hw_speed=gather_speed,
                 is_wide=is_wide_5,
             )
             if new_open is not None:
@@ -10238,14 +10850,16 @@ class DemoFreeDragV27Policy(V27Policy):
                 act[6] = 2.0 * new_open - 1.0
             return np.clip(act, -1.0, 1.0, out=act)
         elif pre_ph == 6:  # trial_lift (gentle on steep -35deg col 2/3, crisp on upright col 0/1)
-            gain = 0.15 if self._steep_col_active else 0.35
+            gain = 0. if overhang else 0.15 if self._steep_col_active else 0.35
             act[:6] *= (1.0 + gain * (s - 1.0)) / s
             return np.clip(act, -1.0, 1.0, out=act)
         elif pre_ph == 7:  # lift clear of source rim
             dz_l = ez - float(pick[2])
             if dz_l < 0.026:
-                gain = 0.15 if self._steep_col_active else 0.35
+                gain = 0. if overhang else 0.15 if self._steep_col_active else 0.35
                 act[:6] *= (1.0 + gain * (s - 1.0)) / s
+                if loaded_lift:
+                    act[2] = min(act[2], lift_step / (.025 * s))
                 return np.clip(act, -1.0, 1.0, out=act)
             gx = float(pick[0]) + float(src_shift[0])
             gy = float(pick[1]) + float(src_shift[1])
@@ -10255,7 +10869,7 @@ class DemoFreeDragV27Policy(V27Policy):
             rspd_phys = 0.040 * s
             # A lateral fingertip pinch has less torque reserve when the
             # lift changes speed. Allow force to settle before accelerating.
-            if in_t1 and mc.grasp_pinch[0] < -0.017:
+            if overhang or (in_t1 and mc.grasp_pinch[0] < -0.017):
                 spd_phys = min(spd_phys, 0.004)
                 rspd_phys = min(rspd_phys, 0.025)
             kp, kd = 0.65, 0.16
@@ -10264,13 +10878,46 @@ class DemoFreeDragV27Policy(V27Policy):
             gq = q_yaw_guide if (yaw_guide_ph == 8 and q_yaw_guide is not None) else place_q
             spd_phys = 0.0068 * s
             rspd_phys = 0.042 * s
-            if in_t1 and mc.grasp_pinch[0] < -0.017:
-                spd_phys = min(spd_phys, 0.008)
+            # A long row pinched with a pitched wrist rocks during a fast
+            # turn. Reduce the turn rate and translation on the loaded leg.
+            if steady_long_row:
+                spd_phys = min(spd_phys, .016)
+                rspd_phys = min(rspd_phys, .094)
+            if overhang or (in_t1 and mc.grasp_pinch[0] < -0.017):
+                spd_phys = min(spd_phys, 0.004 if overhang else 0.008)
                 rspd_phys = min(rspd_phys, 0.038)
+            if delicate:
+                spd_phys = min(spd_phys, 0.0115)
+                rspd_phys = min(rspd_phys, 0.072)
+            if getattr(self,'_carry_turn',False):
+                spd_phys=min(spd_phys,.0115)
+                rspd_phys=min(rspd_phys,.074)
             kp, kd = 0.52, 0.30
         elif pre_ph == 9:  # place held cookies into target box (center XY above rim first, fast drop, whisper-soft seat!)
             dz_p = ez - place_z
             xy_err = math.hypot(place_x - ex, place_y - ey)
+            # Keep the outward speed below the usual 1x gain at the rim.
+            # The final acceleration pulse otherwise makes a full row sway
+            # out of the tray even when the planned centre is accurate.
+            if (in_t1 and s > 2.5 and not self._scattered_cols
+                    and (mc.count >= 9.5 or (mc.known_boxes > 1.5 and mc.count >= 4.5)
+                         # A reach to the far end of the source with a pitched
+                         # wrist shifts the load outwards as the arm straightens.
+                         or (4.5 < mc.count < 5.5 and mc.grasp_pinch[2] < .0105
+                             and mc.pick[0] > .19 and mc.group_local[2] < -.004
+                             and abs(float(mc.group_local[1])) > .004))
+                    and .012 < dz_p <= .036 and act[2] <= 0. and xy_err <= .0055):
+                side = 1. if mc.sel_col_idx % 2 else -1.
+                nx, ny = side * math.cos(mc.target_yaw), side * math.sin(mc.target_yaw)
+                outward = nx * act[0] + ny * act[1]
+                clearance = (nx*(place_x-mc.box_pose[0]) + ny*(place_y-mc.box_pose[1]))
+                # Only the full, opposite column warrants extra clearance at
+                # the divider. An empty tray gets the regular landing command.
+                neighbour = (mc.count>=9.5 and clearance<.026 and
+                             float(self.state['target_reserved'].reshape(4,10)[mc.sel_col_idx^1].sum())>4.5)
+                if outward > 0. and not neighbour:
+                    act[0] -= .48 * outward * nx
+                    act[1] -= .48 * outward * ny
             # Hold-Z unblock on scattered trays (strictly guarded with not _over_gap and not _rim_pair!)
             if (
                 in_t1
@@ -10294,7 +10941,9 @@ class DemoFreeDragV27Policy(V27Policy):
                 if unorm > 1e-9:
                     usc = min(1.0, 0.0045 / unorm) / 0.025
                     act[0], act[1], act[2] = ux * usc, uy * usc, uz * usc
-            if dz_p <= (0.038 if self._scattered_cols else 0.012):
+            short_pair = (in_t1 and mc.known_boxes > 1.5 and s > 2.5
+                          and mc.box_pose[1] < .035 and mc.sel_col_idx % 2 and mc.count >= 4.5)
+            if dz_p <= (0.038 if self._scattered_cols or steady_long_row or short_pair else 0.012):
                 # Final floor seating (and full box entry on prefilled trays so fingers never sway
                 # into tight prefilled neighbors at 2x/3x speed): 100% official gentle 1.0x speed!
                 act[:6] /= s
@@ -10328,6 +10977,9 @@ class DemoFreeDragV27Policy(V27Policy):
                 gq = place_q
                 spd_phys = 0.0052 * s
                 rspd_phys = 0.035 * min(s, 2.2)
+                if delicate:
+                    spd_phys = max(.0038,min(.009, .0027-odz))
+                    rspd_phys = min(rspd_phys, .054)
                 kp, kd = 0.55, 0.25
         elif pre_ph == 11:  # retract (gentle clear of box, then FULL TURBO!)
             dz_r = ez - place_z
@@ -10397,6 +11049,8 @@ class DemoFreeDragV27Policy(V27Policy):
         if (act[0] * act[0] + act[1] * act[1] + act[2] * act[2]) > 1e-12:
             act[0] = incx / (0.025 * s)
             act[1] = incy / (0.025 * s)
+            if loaded_lift:
+                incz = min(incz, lift_step)
             act[2] = incz / (0.025 * s)
         if (act[3] * act[3] + act[4] * act[4] + act[5] * act[5]) > 1e-12:
             act[3] = drx / (0.10 * s)
@@ -10419,6 +11073,8 @@ def make_demo_policy(
 
 def policy_needs_vision_cameras(pol: V27Policy, observation=None) -> bool:
     """Return True iff the next ``pol.act()`` call will read RGB camera images."""
+    if (getattr(pol,'_bracing',None) or {}).get('capture'):
+        return True
     scan=getattr(pol,"_survey",None)
     if scan is not None and scan.view is not None:
         return bool(scan.view["capture"])
@@ -10436,7 +11092,7 @@ def policy_needs_vision_cameras(pol: V27Policy, observation=None) -> bool:
             return True
     mc = getattr(pol, "_motion_cache", None)
     if mc is not None and mc.valid and (mc.phase_idx in _MOTION_PHASES):
-        if mc.phase_idx == 9 and mc.age < .5:
+        if mc.phase_idx in (8,9):
             from .packet_alignment import needs_wrist
             return needs_wrist(mc)
         return False

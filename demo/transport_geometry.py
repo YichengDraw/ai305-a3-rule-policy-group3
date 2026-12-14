@@ -1436,6 +1436,125 @@ def _condition_twobox_transport_pose(
     return None
 
 
+def _condition_tilted_single_place(
+    place: np.ndarray,
+    place_q: np.ndarray,
+    pick_q: np.ndarray,
+    group_local: np.ndarray,
+    target_yaw: float,
+    jaw_open_obs: float,
+    *,
+    angled_src_yaw: float = 0.0,
+    seat_dz: float = 0.0,
+    cur_joints: np.ndarray | None = None,
+    wall_check=None,
+) -> tuple[np.ndarray, np.ndarray, bool] | None:
+    """Recover an upright (or minimum-tilt) 7-DoF placement for a large-angle single cookie.
+
+    When a far-column pitched pick (e.g. Col 2/3 at -25..-57 deg) was decoupled to a shallow
+    or 0-deg placement quaternion because unflipped steep pitch hit the inner elbow stop on a
+    left-shifted target, the held single cookie enters Phase 9 tilted 20-45 deg in X-Z so its
+    projected length exceeds the 54 mm column width and props up on the rim (~28 mm, ~25 deg).
+    Exploiting 180-deg vertical symmetry around the exact held-cookie centre converts the
+    inward -X wrist offset into an outward +X wrist offset deep inside the 7-DoF workspace,
+    yielding 0-deg insertion across all target yaws (with q5 seam protection in Phase 8).
+
+    Returns None immediately (zero intervention) for normal upright singles (tilt <= 14 deg)
+    and for roll-pinched leaning-cookie grasps (|xt_pick[2]| >= 0.08).
+    """
+    if cur_joints is not None and len(cur_joints) >= 4 and float(cur_joints[3]) > 0.01:
+        return None
+
+    cur_place = np.asarray(place, dtype=np.float64)
+    cur_q = _qnorm_np(np.asarray(place_q, dtype=np.float64))
+    pick_qn = _qnorm_np(np.asarray(pick_q, dtype=np.float64))
+    gl = np.asarray(group_local, dtype=np.float64)
+
+    # Never alter roll-pinched leaning-cookie grasps whose pick->place rotation intentionally
+    # straightens a leaning cookie upright in the target tray.
+    R_pick = _quat_to_mat_np(pick_qn)
+    if abs(float(R_pick[2, 0])) >= 0.08:
+        return None
+
+    cur_tilt = _packet_tilt_deg(cur_q, pick_qn)
+    if cur_tilt <= 14.0:
+        return None
+
+    centre = cur_place + _qrot_np(cur_q, gl)
+    eff_yaw = float(target_yaw) - float(angled_src_yaw)
+    half_eff = 0.5 * eff_yaw
+    qyaw_eff = np.array([math.cos(half_eff), 0.0, 0.0, math.sin(half_eff)], dtype=np.float64)
+    q_dir_pick = _qnorm_np(_qmul_np(qyaw_eff, pick_qn))
+    q_opp_pick = _qnorm_np(_qmul_np(_FLIP_Z_Q, q_dir_pick))
+
+    half_ty = 0.5 * float(target_yaw)
+    qyaw_t = np.array([math.cos(half_ty), 0.0, 0.0, math.sin(half_ty)], dtype=np.float64)
+    q_dir_0 = _qnorm_np(_qmul_np(qyaw_t, _CANONICAL_Q))
+    q_opp_0 = _qnorm_np(_qmul_np(_FLIP_Z_Q, q_dir_0))
+
+    z_seat = max(0.0, float(seat_dz))
+    weights = (1.0, 0.95, 0.90, 0.85, 0.80, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.35)
+    for min_slack, min_q5, min_r in ((0.020, 0.35, 0.304), (0.012, 0.22, 0.302)):
+        for w in weights:
+            best_hi = None
+            best_lo = None
+            for q_zero, q_pk, is_opp in ((q_dir_0, q_dir_pick, False), (q_opp_0, q_opp_pick, True)):
+                q_c = _blend_quat_np(q_zero, q_pk, w)
+                c_tilt = _packet_tilt_deg(q_c, pick_qn)
+                if c_tilt > cur_tilt - 6.0:
+                    continue
+                p_c = centre - _qrot_np(q_c, gl)
+
+                R_c = _quat_to_mat_np(q_c)
+                uy_c = R_c[:, 1]
+                cos_t = -float(uy_c[2])
+                if cos_t <= 0.30:
+                    continue
+                sin_t = math.sqrt(max(0.0, 1.0 - float(uy_c[2]) ** 2))
+                pad_z = float(p_c[2]) + float(_PAD_OFFSET[1]) * float(uy_c[2]) + z_seat
+                z_base = pad_z + 0.040324 * cos_t - 0.043 * sin_t
+                z_pad_bot = pad_z - 0.01675 * cos_t - 0.010 * sin_t
+                if z_base < 0.778 or z_pad_bot < 0.757:
+                    continue
+
+                wall_pen = 0.0
+                if wall_check is not None:
+                    w_hit, w_ok = wall_check(p_c, q_c)
+                    if not w_ok:
+                        continue
+                    if w_hit:
+                        wall_pen = -0.05
+
+                c_min, c_q5_045, c_q5_all, c_r0, c_r45, _, c_lower = _eval_7dof_descent(
+                    p_c, q_c, seat_dz=z_seat
+                )
+                if (
+                    c_min < min_slack
+                    or c_q5_045 < min_q5
+                    or c_r0 < min_r
+                    or c_r45 < min_r
+                    or c_r0 >= _ARM_R_MAX - 0.001
+                    or c_r45 >= _ARM_R_MAX - 0.001
+                ):
+                    continue
+
+                use_low = c_lower or (c_q5_all < 0.30) or (min(c_r0, c_r45) < 0.304)
+                score = (0.0 if not is_opp else -0.005) + c_min + wall_pen
+                if use_low:
+                    if not _transport_hover_clear(p_c, q_c, pick_qn, gl, 1.0, jaw_open_obs):
+                        continue
+                    if best_lo is None or score > best_lo[0]:
+                        best_lo = (score, p_c, q_c, True)
+                else:
+                    if best_hi is None or score > best_hi[0]:
+                        best_hi = (score, p_c, q_c, False)
+            if best_hi is not None:
+                return best_hi[1], best_hi[2], best_hi[3]
+            if best_lo is not None:
+                return best_lo[1], best_lo[2], best_lo[3]
+    return None
+
+
 def _seat_between_walls(centre, pick_q, group_local, jaw, n, box, hx, hy, side):
     """Search a small wrist cone when pitch alone cannot clear the other stack.
 
@@ -1489,3 +1608,51 @@ def _seat_between_walls(centre, pick_q, group_local, jaw, n, box, hx, hy, side):
         if best is not None and abs(yaw_deg) < .5:
             break
     return None if best is None else best[1:]
+
+
+def _level_packet(mc, jaw, offset=None):
+    if _packet_tilt_deg(mc.place_q,mc.pick_q) < 15.:
+        return None
+    center = mc.place + _qrot_np(mc.place_q,mc.group_local)
+    byaw = float(mc.target_yaw)
+    if offset is not None:
+        center[:2] += offset
+    # Both ends look alike. Rotating the wrist through the other end of
+    # the tray can restore shoulder room without tipping the load over.
+    for deg in (0., 3., 5., 7., 8., 9., 10., 12., 14.):
+        a=math.radians(deg)*.5
+        q=_qmul_np(np.array([math.cos(a),0.,math.sin(a),0.]),mc.pick_q)
+        for angle in (byaw,byaw+math.pi):
+            qz=np.array([math.cos(angle*.5),0.,0.,math.sin(angle*.5)])
+            rot=_qmul_np(qz,q)
+            if np.dot(rot,mc.pick_q)<0.:rot=-rot
+            tgt=center-_qrot_np(rot,mc.group_local)
+            slack,wrist,top,r0,r45,_,lower=_eval_7dof_descent(tgt,rot)
+            if slack<.012 or wrist<.19 or min(r0,r45)<.296:continue
+            lower = lower or top<.19
+            if lower and not _transport_hover_clear(tgt,rot,mc.pick_q,mc.group_local,mc.count,jaw):continue
+            return tgt,rot,float(lower),deg
+    return None
+
+def _redirect_moved_packet(mc, jaw):
+    # The original grasp was chosen for a different destination. A small
+    # tip toward the base can bring the new seat back inside arm reach.
+    tilt = _packet_tilt_deg(mc.place_q, mc.pick_q)
+    if tilt < 15. and _eval_7dof_descent(mc.place,mc.place_q)[0] >= -.015:
+        return None
+    center = mc.place + _qrot_np(mc.place_q,mc.group_local)
+    for deg in (6., 8., 10., 12., 14.):
+        a = math.radians(deg)*.5
+        c, s = math.cos(a), math.sin(a)
+        for angle in (mc.target_yaw,mc.target_yaw+math.pi):
+            z = np.array([math.cos(angle*.5),0.,0.,math.sin(angle*.5)])
+            for x, y in ((0.,-1.),(1.,0.),(-1.,0.),(0.,1.)):
+                q = _qmul_np(z,_qmul_np(np.array([c,x*s,y*s,0.]),mc.pick_q))
+                if float(q @ mc.pick_q)<0.:q = -q
+                pos = center - _qrot_np(q,mc.group_local)
+                slack,wrist,top,r0,r45,_,low = _eval_7dof_descent(pos,q)
+                if slack < .03 or wrist < .20 or min(r0,r45)<.296:continue
+                if low and not _transport_hover_clear(pos,q,mc.pick_q,mc.group_local,mc.count,jaw):continue
+                clearance = (.00316667*mc.count if x else .022)*2.*s*c
+                return pos,q,float(low),clearance
+    return None

@@ -55,6 +55,7 @@ STATIC_DIR = DEMO_DIR / "static"
 # The scene editor owns these inputs. The controller receives only observations.
 EXAMPLES: dict[str, str] = {
     "CORNER": "Four prefilled · corner tray · 3×",
+    "DUO": "Two boxes · 5 + 5 · 3×",
     "BERRY": "Berry · fallen cookies · 3×",
     "R1": "62° · reach warning · 1×",
     "U10": "Separated, tilted stacks · 3×",
@@ -83,7 +84,8 @@ SPEED_PERIOD_S: dict[str, float] = {
     "eco": 0.200,       # 5 Hz cap (ultra-cool for fanless MacBook Air)
     "smooth": 0.100,    # 10 Hz cap
     "realtime": 0.050,  # 20 Hz cap (exact 1.0x simulator control_hz)
-    "max": 0.0,         # Uncapped
+    "max": 0.0,         # Uncapped, render every control step
+    "sprint": 0.0,      # Uncapped, sample preview frames when the display is busy
 }
 
 
@@ -875,7 +877,7 @@ class SimWorker:
         now = time.perf_counter()
         rate_wait_s = max(0.0, self._next_step_at - now)
         rw = self._render_worker
-        if rw is None:
+        if rw is None or (self._speed_mode == "sprint" and not session.recording):
             return rate_wait_s, False
         in_flight, started_at, min_render_s = rw.pacing_snapshot()
         if in_flight >= 2:
@@ -1493,7 +1495,12 @@ class SimWorker:
 
                     # Overlap HD render + JPEG behind the next env.step() while running;
                     # wait synchronously on terminal frame so final video frame & status flush cleanly.
-                    self._submit_hd(session, payload, emit=True, wait=finished)
+                    # Never drop physics, observations, journal entries, recording or the terminal frame.
+                    # Under load only sample the live viewport when the previous picture is ready.
+                    rw = self._render_worker
+                    if (speed_mode != "sprint" or session.recording or finished or rw is None
+                            or self._camera_dirty or not rw.pacing_snapshot()[0]):
+                        self._submit_hd(session, payload, emit=True, wait=finished)
 
                     if not was_heavy and not finished and self._render_worker is not None:
                         bubble_s = self._render_worker.last_submit_bubble_s()
@@ -1664,7 +1671,7 @@ class DemoServer:
     async def handle_presets(self, _request: web.Request) -> web.Response:
         return web.json_response(
             {
-                "studio_revision": "mac158",
+                "studio_revision": "mac390",
                 "mac_host": sys.platform == "darwin",
                 "official_presets": OFFICIAL_PRESETS,
                 "examples": EXAMPLES if CASE_FILE.is_file() else {},
@@ -1676,7 +1683,7 @@ class DemoServer:
         snap = self.worker.journal.snapshot() if self.worker else None
         if not snap:
             raise web.HTTPNotFound(text="Open a custom scene to export a run.")
-        snap["studio_revision"] = "mac158"
+        snap["studio_revision"] = "mac390"
         seed = int(snap["initial"]["spec"]["seed"])
         return web.json_response(snap, headers={"Cache-Control":"no-store",
             "Content-Disposition":f'attachment; filename="studio-run-{seed}.json"'})

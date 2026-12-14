@@ -91,6 +91,8 @@
   .seg.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
   .seg.full { display: flex; width: 100%; }
   .seg.full button { flex: 1; }
+  #speedSeg button { padding-inline: 3px; font-size: 11px; }
+  #hwSpeedSeg button { padding-inline: 8px; }
 
   select, input[type="number"] {
     background: var(--bg); border: 1px solid var(--line);
@@ -320,6 +322,7 @@
   .ph-pill.active  { background: var(--accent); box-shadow: 0 0 8px rgba(76,194,255,.5); }
   .ph-pill.recover { background: var(--warn); }
   .ph-pill.done    { background: var(--ok); }
+  .ph-pill.stopped { background: var(--bad); }
   .tel-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 10px; }
   @media (max-width: 1240px) { .tel-grid { grid-template-columns: 1fr 1fr; } .tel-grid .metric-card:first-child { grid-column: 1 / -1; } }
   .metric-card { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
@@ -534,6 +537,7 @@
             <button data-speed="smooth">10 Hz</button>
             <button data-speed="realtime" class="active">20 Hz</button>
             <button data-speed="max">Max</button>
+            <button data-speed="sprint" title="Uncapped simulation · skip busy preview frames · record all steps when recording">Sprint</button>
           </div>
         </div>
         <label class="chk-lbl">
@@ -720,6 +724,8 @@
               <button data-hw="1" class="active">1×</button>
               <button data-hw="2" class="turbo2">2×</button>
               <button data-hw="3" class="turbo3">3×</button>
+              <button data-hw="5" class="turbo3" title="Experimental · may affect grasp stability">5×</button>
+              <button data-hw="10" class="turbo3" title="Experimental · fastest arm limit, may affect grasp stability">10×</button>
             </div>
           </div>
         </div>
@@ -3057,16 +3063,26 @@ function renderAllUI(st) {
 
   // Phase strip
   const pol = st.policy || {};
-  PHASE_NAMES.forEach((_, idx) => {
+  // A completed plan can still be missing cookies. Only the simulator
+  // can tell us that every tray has passed its hold condition.
+  const packed = st.status === "success";
+  const stopped = st.status === "failed";
+  const checking = !packed && !stopped && pol.phase_idx === 14;
+  const showPhase = packed || stopped ? 14 : checking ? 12 : pol.phase_idx;
+  const phName = packed ? "done"
+    : stopped ? `stopped · ${totalInTarget}/${targetCap}`
+    : st.status === "design" && !st.step ? "ready"
+    : checking ? (totalInTarget >= targetCap ? "verify" : "rechecking trays")
+    : (PHASE_NAMES[showPhase] || "ready").replace("_", " ");
+  PHASE_NAMES.forEach((name, idx) => {
     const el = document.getElementById(`ph_${idx}`);
     el.className = "ph-pill";
-    if (idx === pol.phase_idx) {
-      el.classList.add(idx === 13 ? "recover" : idx === 14 ? "done" : "active");
+    if (idx === 14) el.title = stopped ? phName : packed ? "done" : "finish";
+    if (idx === showPhase) {
+      el.classList.add(packed ? "done" : stopped ? "stopped" :
+        checking || idx === 13 ? "recover" : "active");
     }
   });
-  const phName = st.status === "success" ? "done"
-    : st.status === "design" && !st.step ? "ready"
-    : (PHASE_NAMES[pol.phase_idx] || "ready").replace("_", " ");
   document.getElementById("phaseName").textContent = phName;
 
   // Viewport HUD chip
@@ -3207,7 +3223,7 @@ document.querySelectorAll("#hwSpeedSeg button").forEach((b) => {
   b.onclick = () => {
     const hw = parseFloat(b.dataset.hw);
     sendCmd({ type: "set_options", hw_speed: hw });
-    showToast(hw > 1 ? `Arm speed ${hw}× · motion only · real time is 20 steps/s` : "Arm speed 1× · official spec");
+    showToast(hw > 3 ? "Experimental "+hw+"× · check grasp stability" : hw > 1 ? `Arm speed ${hw}× · motion only · real time is 20 steps/s` : "Arm speed 1× · official spec");
   };
 });
 

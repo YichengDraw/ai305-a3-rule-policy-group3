@@ -24,7 +24,7 @@ if "--serve" not in sys.argv:
                     print("Using standard MuJoCo without the optional Apple Silicon accelerator.")
     os.environ.update(PYTHONUTF8="1",A3_MAC_LOCAL="1",A3_SOURCE_SPACING="1",A3_NN_DEVICE="cpu",
                       A3_NN_THREADS="1",OMP_NUM_THREADS="1",MKL_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1")
-    os.environ.setdefault("A3_START_EXAMPLE","BERRY")
+    os.environ.setdefault("A3_START_EXAMPLE","CORNER")
     os.environ.pop("PYTHONPATH",None)
     if sys.platform in ("darwin","win32"):
         for k in ("MUJOCO_GL","PYOPENGL_PLATFORM","LIBGL_ALWAYS_SOFTWARE"):

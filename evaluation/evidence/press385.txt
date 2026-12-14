@@ -1,0 +1,20 @@
+2026-12-14T11:34:42+08:00
+mac383 osmesa cpu
+US001 0 [9] False sec 23.2
+US001 1 [10] True sec 23.0
+US001 2 [9] False sec 17.1
+US001 3 [10] True sec 29.3
+US001 4 [10] True sec 28.6
+US001 5 [3] False sec 19.3
+US001 6 [9] False sec 20.8
+US001 7 [10] True sec 28.6
+KL010 1 [4, 5] False sec 24.4
+KL010 0 [4, 5] False sec 28.8
+KL010 3 [4, 5] False sec 25.8
+KL010 2 [4, 5] False sec 35.8
+KL010 5 [4, 5] False sec 26.2
+KL010 7 [4, 5] False sec 26.1
+KL010 4 [3, 5] False sec 57.0
+KL010 6 [4, 5] False sec 24.3
+done {} [0, 0, 0, 0]
+2026-12-14T11:39:16+08:00

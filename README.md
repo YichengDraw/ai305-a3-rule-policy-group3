@@ -5,7 +5,11 @@
 
 ---
 
-## 双臂交互演示 · mac158
+## 双臂交互演示 · mac390
+
+[四局实测与操作说明](evaluation/Studio_placement.md) · [网页预览与发布](website/README.md) · [提速记录](evaluation/Studio_speed.md)
+
+已安装过的队友先在仓库执行 `git pull --ff-only`，继续用原启动器。依赖清单没有变化时，启动器会复用原环境。
 
 先安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)，再从仓库根目录启动。首次需要联网下载 Python 3.12、课程仿真器与推理依赖。启动器使用仓库内的 `.venv_demo`，在本机 CPU 推理，浏览器连接本机随机端口。无需课程服务器或 API 密钥。
 
@@ -15,7 +19,7 @@
 | Windows 64 位 | 双击 [Start-Windows.cmd](Start-Windows.cmd)。首次使用可在 PowerShell 执行 `winget install --id astral-sh.uv -e` 安装 uv，重新打开终端。 |
 | 通用命令 | `uv run --no-project --python 3.12 python studio.py` |
 
-浏览器打开后，确认左上角为 **mac158**。默认场景 **Berry · fallen cookies · 3×** 有 4 块预放，点 **Start** 开始。可拖动盒子、修改摆放和颜色，按空格暂停。在 **More options → Layout & edits → Save run** 保存当前局。保持终端打开，按 Ctrl+C 结束。
+浏览器打开后，确认版本为 **mac390**。默认场景 **Corner · 3×** 有 4 块预放，点 **Start** 开始。可拖动盒子、修改摆放和颜色，按空格暂停。在 **More options → Layout & edits → Save run** 保存当前局。保持终端打开，按 Ctrl+C 结束。
 
 ### 本机自检与复现
 
@@ -23,13 +27,20 @@
 uv run --no-project --python 3.12 python studio.py --check
 ```
 
-自检从独立端口核对版本、预设、网页资源和 WebSocket，并实际执行一步。出现 `Step passed 1 mac158` 即通过。加 `--install` 可重新检查依赖。无浏览器自动打开时，复制终端中的本机网址。已有本地环境请勿随项目上传。Windows 完成依赖解析，仍需实机验证图形驱动及交互。
+自检从独立端口核对版本、预设、网页资源和 WebSocket，并实际执行一步。出现 `Step passed 1 mac390` 即通过。加 `--install` 可重新检查依赖。无浏览器自动打开时，复制终端中的本机网址。已有本地环境请勿随项目上传。Windows 完成依赖解析，仍需实机验证图形驱动及交互。
 
-复跑保存的观察记录时，在 macOS 用 `.venv_demo/bin/python -m demo.reproduce evaluation/berry/run.json --finish`，Windows PowerShell 用 `.\.venv_demo\Scripts\python.exe -X utf8 -m demo.reproduce evaluation/berry/run.json --finish`。不同设备和渲染后端可能产生不同抓取轨迹。
+复跑保存的观察记录时，在 macOS 用 `.venv_demo/bin/python -m demo.reproduce evaluation/mac390/duo390/run.json --finish`，Windows PowerShell 用 `.\.venv_demo\Scripts\python.exe -X utf8 -m demo.reproduce evaluation/mac390/duo390/run.json --finish`。不同设备和渲染后端可能产生不同抓取轨迹。
 
-[平躺残局实测](evaluation/Studio_mac158.md) · [夹爪开度交互图](evaluation/Berry_grip.html) · [Berry 终局截图](evaluation/berry/final.png) · [完整轨迹数据](evaluation/berry/timeline.json)
+**速度设置**　3× 是四局实测使用的机械臂档位。想看最快的双盒演示，加载 DUO 后选 10×，点齿轮 → Display frame-rate cap → Sprint，再点 Start。5× 和 10× 为实验档，会改变抓取轨迹，复杂布局建议先用 3×。Sprint 尽快执行每个控制步，显示繁忙时略过部分预览帧。录制会保留全部帧，Max 则始终逐步显示。官方模式锁定 1×。
 
-参考 Mac 的 Berry 复测在 1,903 步达到 10/10 并稳定 5 步。整盘倒伏和遮挡仍有失败。课程评测使用独立的 [V27 助教包](submit/AI305_A3_v27_Eval.zip)，[种子 283190 的单机 EGL 逐局记录](evaluation/V27_283190_EGL_pro5000.csv) 为 140/140，含 Bonus 20/20。下方历史评测对应各自的策略版本。
+### 助教评测包
+
+| 下载 | 入口与用途 |
+|---|---|
+| [mac390 自适应策略](submit/AI305_A3_mac390_Eval.zip) | `demo.demo_policy:make_demo_policy`，来自 Studio 最新版，使用官方 1× 环境。独立计分。 |
+| [V27 官方基线](submit/AI305_A3_v27_Eval.zip) | `native_nn.v27_policy:make_v27_policy`，[种子 283190 的单机 EGL 记录](evaluation/V27_283190_EGL_pro5000.csv) 为 140/140，含 Bonus 20/20。 |
+
+任选一个包，在装好课程仿真器的 Python 3.12 环境解压并进入包目录，按包内 README 安装依赖，然后运行 `bash run_benchmark.sh`。可用 `python tools/package390.py` 重新生成 mac390 包。下方历史评测对应各自的策略版本。
 
 ---
 

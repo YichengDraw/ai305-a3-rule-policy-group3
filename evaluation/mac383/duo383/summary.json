@@ -1,0 +1,65 @@
+{
+ "mode": "duo",
+ "events": [
+  {
+   "drag": [
+    [
+     0.0265,
+     0.0918
+    ],
+    [
+     0.0395,
+     0.1038,
+     14
+    ]
+   ],
+   "ackMs": 187
+  },
+  {
+   "nudge": [
+    0.0339,
+    0.1003,
+    16
+   ],
+   "ackMs": 167
+  },
+  {
+   "wall": 12.585,
+   "frames": 232,
+   "fps": 18.4,
+   "stepsPerS": 18.4,
+   "frameMs": {
+    "avg": 52.796,
+    "p50": 50,
+    "p95": 73.60000014305115,
+    "max": 255.79999995231628
+   },
+   "policyMs": {
+    "avg": 2.909,
+    "p50": 0.0113,
+    "p95": 4.44,
+    "max": 265.6268
+   },
+   "end": {
+    "step": 232,
+    "status": "success",
+    "stable_steps": 5,
+    "counts": [
+     5,
+     5
+    ],
+    "pending": false,
+    "next_run": false
+   },
+   "final": "done",
+   "planSizes": [
+    5,
+    5
+   ],
+   "premature": 0,
+   "errors": []
+  }
+ ],
+ "errors": [],
+ "revision": "mac383"
+}
