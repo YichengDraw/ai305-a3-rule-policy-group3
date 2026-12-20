@@ -120,10 +120,6 @@ export class StudioView {
       this.rgb=this.eyes.map(()=>new Uint8Array(256*256*3))
       return
     }
-    // Only the display renderer can switch quality. The sensor renderer returned above.
-    const gl=this.renderer.getContext(), info=gl.getExtension('WEBGL_debug_renderer_info')
-    this.software=!!info&&/swiftshader|llvmpipe|software rasterizer|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
-    this.compact=false
     this.originals=['hdViewport','frontPip','leftPip'].map(id=>document.getElementById(id))
     this.pips=this.originals.slice(1).map(image=>{
       const canvas=document.createElement('canvas')
@@ -176,16 +172,10 @@ export class StudioView {
     this.cam.up.set(0,0,1)
     this.cam.position.set(x-d*Math.cos(el)*Math.cos(az),y-d*Math.cos(el)*Math.sin(az),z-d*Math.sin(el))
     this.cam.lookAt(x,y,z)
-    this.renderer.setViewport(0,0,this.renderer.domElement.width,this.renderer.domElement.height)
+    this.renderer.setViewport(0,0,800,600)
     this.renderer.render(this.scene,this.cam)
   }
-  update(state,sprint=false){
-    const compact=this.software&&sprint&&!state.finished
-    if(this.compact!==compact){
-      this.compact=compact
-      this.renderer.shadowMap.enabled=!compact
-      this.renderer.setSize(compact?560:800,compact?420:600,false)
-    }
+  update(state){
     for(const [i,obj] of this.parts) rotate(obj,state.position,state.rotation,i)
     this.renderer.shadowMap.needsUpdate=true
     if(state.step%6===0||state.finished){
@@ -193,7 +183,7 @@ export class StudioView {
         rotate(c,state.eyes,state.orient,i)
         this.renderer.setViewport(0,0,260,260)
         this.renderer.render(this.scene,c)
-        this.pips[i].getContext('2d').drawImage(this.renderer.domElement,0,this.renderer.domElement.height-260,260,260,0,0,260,260)
+        this.pips[i].getContext('2d').drawImage(this.renderer.domElement,0,340,260,260,0,0,260,260)
         const detail=document.getElementById('cameraDetail')
         if(detail.open&&this.originals[i+1].alt===document.getElementById('cameraDetailImage').alt)
           document.getElementById('cameraDetailImage').src=this.pips[i].toDataURL('image/jpeg',.87)
