@@ -170,6 +170,18 @@ export class StudioView {
       image.liveCanvas=canvas
       return canvas
     })
+    // Avoid JPEG encode/decode on each frame of a magnified live view.
+    this.detailImage=document.getElementById('cameraDetailImage')
+    this.detailCanvas=document.createElement('canvas')
+    this.detailCanvas.width=this.detailCanvas.height=260
+    this.detailCanvas.style.cssText='display:none;width:100%;border-radius:8px;cursor:zoom-out'
+    this.detailCanvas.onclick=()=>this.detailImage.closest('dialog').close()
+    this.detailImage.after(this.detailCanvas)
+    this.hideDetail=()=>{
+      this.detailImage.style.display=''
+      this.detailCanvas.style.display='none'
+    }
+    this.detailImage.closest('dialog').addEventListener('close',this.hideDetail)
     const canvas=this.renderer.domElement
     canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none'
     canvas.id='wasmView'
@@ -224,7 +236,14 @@ export class StudioView {
     this.renderer.setViewport(0,0,this.renderer.domElement.width,this.renderer.domElement.height)
     this.renderer.render(this.scene,this.cam)
   }
-  update(state,running=false,prev=null,alpha=1,replay=false){
+  interpolate(obj,xyz,r,i,alpha){
+    const j=9*i,k=3*i
+    const M=this.prevMatrix.set(r[j],r[j+1],r[j+2],xyz[k],r[j+3],r[j+4],r[j+5],xyz[k+1],r[j+6],r[j+7],r[j+8],xyz[k+2],0,0,0,1)
+    this.origin.setFromMatrixPosition(M).lerp(obj.position.setFromMatrixPosition(obj.matrix),alpha)
+    this.blend.setFromRotationMatrix(M).slerp(obj.quaternion.setFromRotationMatrix(obj.matrix),alpha)
+    obj.matrix.makeRotationFromQuaternion(this.blend).setPosition(this.origin)
+  }
+  update(state,running=false,prev=null,alpha=1){
     const compact=this.mobile||(this.software&&running&&!state.finished)
     if(this.compact!==compact){
       this.compact=compact
@@ -240,11 +259,7 @@ export class StudioView {
         Math.abs(state.position[3*i+2]-prev.position[3*i+2])>1e-5||
         Math.abs(state.rotation[9*i]-prev.rotation[9*i])+Math.abs(state.rotation[9*i+1]-prev.rotation[9*i+1])+
         Math.abs(state.rotation[9*i+5]-prev.rotation[9*i+5])>1e-4)){
-        const xyz=prev.position,r=prev.rotation,j=9*i,k=3*i
-        const M=this.prevMatrix.set(r[j],r[j+1],r[j+2],xyz[k],r[j+3],r[j+4],r[j+5],xyz[k+1],r[j+6],r[j+7],r[j+8],xyz[k+2],0,0,0,1)
-        this.origin.setFromMatrixPosition(M).lerp(obj.position.setFromMatrixPosition(obj.matrix),alpha)
-        this.blend.setFromRotationMatrix(M).slerp(obj.quaternion.setFromRotationMatrix(obj.matrix),alpha)
-        obj.matrix.makeRotationFromQuaternion(this.blend).setPosition(this.origin)
+        this.interpolate(obj,prev.position,prev.rotation,i,alpha)
       }
     }
     for(const [batch,items] of this.instances){
@@ -261,20 +276,33 @@ export class StudioView {
     const shadows=!running||!this.fast
     if(shadows!==this.renderer.shadowMap.enabled)this.renderer.shadowMap.enabled=shadows
     this.renderer.shadowMap.needsUpdate=shadows&&first
-    if(!replay&&first&&(state.step%(compact?3:5)===0||!state.running||state.advanced===false)){
-      for(const [i,c] of this.eyes.entries()){
-        rotate(c,state.eyes,state.orient,i)
-        this.renderer.setViewport(0,0,260,260)
-        this.renderer.render(this.scene,c)
-        this.pips[i].getContext('2d').drawImage(this.renderer.domElement,0,this.renderer.domElement.height-260,260,260,0,0,260,260)
-        const detail=document.getElementById('cameraDetail')
-        if(detail.open&&this.originals[i+1].alt===document.getElementById('cameraDetailImage').alt)
-          document.getElementById('cameraDetailImage').src=this.pips[i].toDataURL('image/jpeg',.87)
+    // Draw both previews side by side before copying either. Each view uses
+    // the same presentation time as the main scene, including during replay.
+    const r=this.renderer, size=260
+    r.setScissorTest(true)
+    for(const [i,c] of this.eyes.entries()){
+      rotate(c,state.eyes,state.orient,i)
+      if(prev&&alpha<1)this.interpolate(c,prev.eyes,prev.orient,i,alpha)
+      r.setScissor(i*size,0,size,size)
+      r.setViewport(i*size,0,size,size)
+      r.render(this.scene,c)
+    }
+    r.setScissorTest(false)
+    const detail=document.getElementById('cameraDetail')
+    for(const [i,pip] of this.pips.entries()){
+      pip.getContext('2d').drawImage(r.domElement,i*size,r.domElement.height-size,size,size,0,0,size,size)
+      if(detail.open&&this.originals[i+1].alt===this.detailImage.alt){
+        this.detailImage.style.display='none'
+        this.detailCanvas.style.display='block'
+        this.detailCanvas.getContext('2d').drawImage(pip,0,0)
       }
     }
     this.render()
   }
   close(){
+    this.detailImage.closest('dialog').removeEventListener('close',this.hideDetail)
+    this.hideDetail()
+    this.detailCanvas.remove()
     for(const image of this.originals||[]){
       image.style.opacity=''
       image.liveCanvas?.remove()
