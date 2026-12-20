@@ -1,31 +1,64 @@
+\section{Early V5--V10 Records and Representative Decisions}
+\label{app:early}
+Tables~\ref{tab:paired} and~\ref{tab:milestonesfull} preserve the complete matched-layout comparisons and per-task milestone breakdown from the early fixed-batch development phase (V5--V10).
 
-\section{Representative Decisions}
-The history is easier to understand through concrete examples than through version numbers alone. The following cases illustrate how we used feedback.
+\begin{table*}[t]
+\centering\small
+\caption{Matched same-layout comparisons used during V5--V10 selection (120 episodes per row, 20 seeds per task/variation setting). Positive deltas indicate paired improvements; the V7 row records the regression that motivated stricter regression checks.}
+\label{tab:paired}
+\setlength{\tabcolsep}{3.7pt}\footnotesize\begin{tabular}{llrrrrrr}
+\toprule
+Seed block & Transition & Old completion & New completion & Change & Old success & New success & Change \\
+\midrule
+15000--15019 & V5 $\rightarrow$ V6 & 42.88\% & 74.58\% & +31.71 pp & 5.83\% & 48.33\% & +42.50 pp \\
+16000--16019 & V6 $\rightarrow$ V7 & 65.12\% & 67.38\% & +2.25 pp & 36.67\% & 33.33\% & -3.33 pp \\
+17000--17019 & Composed base $\rightarrow$ V8 & 74.33\% & 81.21\% & +6.88 pp & 45.00\% & 50.83\% & +5.83 pp \\
+19000--19019 & V8 $\rightarrow$ V9 & 76.46\% & 88.12\% & +11.67 pp & 47.50\% & 75.00\% & +27.50 pp \\
+24000--24019 & V9 $\rightarrow$ V10 & 94.96\% & 98.42\% & +3.46 pp & 89.17\% & 95.83\% & +6.67 pp \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-\paragraph{A successful diagnosis: misplaced cookies in V6.}
-One early run correctly closed the gripper around five cookies, yet the transferred group arrived at the edge of the target. Inspecting the wrist view showed that the group was offset from the assumed held position. We added visual refinement near the target and used the observed group position during the approach. The lesson was to check the \emph{object being carried}, not just the wrist target.
+\input{sections/07_generated_history_table.tex}
 
-\paragraph{An unsuccessful idea: wait for certainty.}
-A development variant insisted that every placement be fully confirmed before it could advance. When cookies or the target wall were partly hidden, it repeatedly waited or observed instead of proceeding. On a 45-case test, its official success was 3/45 compared with 19/45 for the more flexible candidate. We retained the checking information but did not use it as a universal stop command.
+\paragraph{Representative early decisions.}
+\begin{itemize}
+\item \emph{Check the carried object (V6)}: wrist images showed a grasped five-cookie group offset 2--3\,mm from the assumed finger center, causing rim snags until target approach used the observed group pose.
+\item \emph{Avoid waiting for perfect visual certainty (V6)}: insisting on strong visual confirmation before every transition dropped development success from 19/45 to 3/45 due to partial occlusion stalls.
+\item \emph{Reject regressions even when average counts rise (V7 \& V10)}: V7 raised completion (+2.25 pp) while losing 4/120 full successes; a later sideways fix in V10 improved four test cases but broke 14 earlier successes across 127 cases and was discarded.
+\end{itemize}
 
-\paragraph{A regression worth keeping in the record: V7.}
-After adding more target-correction logic, some difficult scenes succeeded where the old version failed, but several old successes were lost. Across the matched 120 runs, completion improved by 2.25 percentage points while success dropped by 3.33. This result pushed later versions toward more selective corrections.
+\section{Detailed V10 Holdouts and Post-V10 A1 Regression}
+\label{app:v10}
+Tables~\ref{tab:holdouts}, \ref{tab:secondfail}, and~\ref{tab:a1} archive the per-setting V10 evaluation across two independent 120-episode grids (228/240 pooled success, 97.52\% equal-episode completion) and the paired development regression of the post-V10 A1 candidate (231/240, 98.25\% completion, zero lost V10 successes).
 
-\paragraph{A long-sequence failure: V8 and V9.}
-For \pTen, the controller could keep looking at a source location already emptied by a previous grasp. The old sequence of motions remained internally consistent, but it no longer matched the scene. Reobserving the actual remaining group and tracking the completed transfers were more helpful than just allowing additional steps.
-
-\paragraph{A rejected V10 candidate: unnecessary sideways correction.}
-A proposed sideways adjustment improved an initial small test. In a 127-case expansion, the number of successful episodes increased from 107 to 108, but fourteen previously successful episodes failed and the total valid cookie count fell from 2,425 to 2,420. We rejected this global change and preferred simpler, targeted behavior. This case is included because the \emph{cost of breaking an old success} was part of every later decision.
-
-\section{Evaluation Detail}
-\label{app:evaluation}
-
-
-The final two tests together contain 240 episodes with 40 distinct seed values, each used for all six task/variation combinations. Their joint official success is 228/240. The final valid target total is 3,496 out of 3,600 cookie opportunities. Since the \pFive\ and \pTen\ tasks have different cookie counts, the equal-episode mean completion of 97.52\% is the course metric; the cookie-weighted 3,496/3,600 value answers a different counting question.
+\begin{table*}[t]
+\centering\small
+\caption{Frozen V10 performance on two independent 120-episode grids (20 seeds per task/variation cell, original fixed-batch benchmark).}
+\label{tab:holdouts}
+\begin{tabular}{llrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{Test A: seeds 24000--24019} & \multicolumn{3}{c}{Test B: 20 fresh random seeds}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Task & Variation & Cookies & Completion & Success & Cookies & Completion & Success\\
+\midrule
+\multirow{3}{*}{\pFive} & Basic    & 200/200 & 100.00\% & 20/20 & 195/200 & 97.50\% & 19/20\\
+ & Medium   & 200/200 & 100.00\% & 20/20 & 200/200 & 100.00\% & 20/20\\
+ & Advanced & 200/200 & 100.00\% & 20/20 & 190/200 & 95.00\% & 19/20\\
+\midrule
+\multirow{3}{*}{\pTen} & Basic    & 380/400 & 95.00\% & 18/20 & 400/400 & 100.00\% & 20/20\\
+ & Medium   & 400/400 & 100.00\% & 19/20 & 391/400 & 97.75\% & 19/20\\
+ & Advanced & 382/400 & 95.50\% & 18/20 & 358/400 & 89.50\% & 16/20\\
+\midrule
+\textbf{Mean} & \textbf{120 episodes each} & \textbf{1762/1800} & \textbf{98.42\%} & \textbf{115/120} &
+ \textbf{1734/1800} & \textbf{96.62\%} & \textbf{113/120}\\
+\bottomrule
+\end{tabular}
+\end{table*}
 
 \begin{table}[!htbp]
 \centering\small
-\caption{The seven unsuccessful episodes in the second V10 test. All reached the normal step budget; failed runs were included in the reported averages.}
+\caption{The seven unsuccessful V10 episodes in fresh Test B (all reached the step budget and are included in reported averages).}
 \label{tab:secondfail}
 \begin{tabular}{llrr}
 \toprule
@@ -33,18 +66,67 @@ Task & Variation & Seed & Final target \\
 \midrule
 \pFive & Basic    & 620335 & 5/10\\
 \pFive & Advanced & 620335 & 0/10\\
-\pTen & Medium   & 620780 & 11/20\\
-\pTen & Advanced & 620382 & 10/20\\
-\pTen & Advanced & 620461 & 15/20\\
-\pTen & Advanced & 620780 & 10/20\\
-\pTen & Advanced & 620971 & 3/20\\
+\pTen  & Medium   & 620780 & 11/20\\
+\pTen  & Advanced & 620382 & 10/20\\
+\pTen  & Advanced & 620461 & 15/20\\
+\pTen  & Advanced & 620780 & 10/20\\
+\pTen  & Advanced & 620971 & 3/20\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\section{Checking a result}
-For the original tasks, the repository includes the V1--V9 snapshots and two sets of V10 scores. Run \texttt{python3 scripts/verify\_release.py} for the first set. The README gives the second check. Compare versions using the rows with shared seeds.
+\begin{table*}[t]
+\centering\small
+\caption{Post-V10 A1 candidate on the same two previously seen 120-episode grids (paired development regression, not a new holdout).}
+\label{tab:a1}
+\begin{tabular}{llrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{Seeds 24000--24019} & \multicolumn{3}{c}{Fresh-seed grid (620xxx)}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Task & Variation & Cookies & Completion & Success & Cookies & Completion & Success\\
+\midrule
+\multirow{3}{*}{\pFive} & Basic & 200/200 & 100.00\% & 20/20 & 195/200 & 97.50\% & 19/20\\
+ & Medium & 200/200 & 100.00\% & 20/20 & 200/200 & 100.00\% & 20/20\\
+ & Advanced & 200/200 & 100.00\% & 20/20 & 190/200 & 95.00\% & 19/20\\
+\midrule
+\multirow{3}{*}{\pTen} & Basic & 390/400 & 97.50\% & 18/20 & 400/400 & 100.00\% & 20/20\\
+ & Medium & 400/400 & 100.00\% & 19/20 & 391/400 & 97.75\% & 19/20\\
+ & Advanced & 382/400 & 95.50\% & 18/20 & 383/400 & 95.75\% & 19/20\\
+\midrule
+\textbf{Mean} & \textbf{120 episodes each} & \textbf{1772/1800} & \textbf{98.83\%} & \textbf{115/120} & \textbf{1759/1800} & \textbf{97.67\%} & \textbf{116/120}\\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-For the newer course tasks, each V27 result file contains a separate record for every episode. Count the official successes within each task before adding them across the four runs. The extra 140-episode run checks the packaged policy separately.
+\section{Early Timing Study: V10 CPU vs.\ Teacher SmolVLA GPU}
+\label{app:latency}
+To understand why early V10 felt sluggish, we replayed two full recorded observation trajectories (316 steps of Basic \pFive\ and 671 steps of Advanced \pTen, three alternating repeats each) on the same host (Intel i5-10500, 4 CPU threads pinned, NVIDIA RTX 3090 GPU with CUDA synchronization~\cite{torchbench}), comparing frozen V10 on CPU against the unmodified teacher SmolVLA checkpoint~\cite{smolvla} on GPU (8-action chunks, 25 diffusion steps).
 
-For the interactive tests, the pickup records describe the last cookie only. The layout records describe full runs. An action can work even if a later attempt fails. The two successful pickups in Fig.~\ref{fig:support} and the final count of nine illustrate that distinction.
+\begin{table*}[t]
+\centering\small
+\caption{Synchronous policy-call latency (ms) on two complete recorded observation trajectories, repeated three times on one host.}
+\label{tab:latency}
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llrrrrrr}
+\toprule
+& & \multicolumn{2}{c}{V10, CPU (4 thr)} & \multicolumn{2}{c}{SmolVLA, RTX 3090} & \multicolumn{2}{c}{SmolVLA call breakdown}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Task & Recorded workload & Mean & P95 & Mean & P95 & New chunk mean & Queued mean\\
+\midrule
+\pFive & Basic, 316 steps & 165.0 & 499.6 & 70.5 & 534.7 & 532.2 & 3.57\\
+\pTen  & Advanced, 671 steps & 236.7 & 596.6 & 68.7 & 523.0 & 523.5 & 3.61\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+SmolVLA averaged 70.5 and 68.7\,ms per step because generating a 0.53\,s action block amortized across seven 3.6\,ms queued calls. V10 averaged 165.0 and 236.7\,ms—finishing only 57.1\% and 30.1\% of calls inside a 50\,ms period, with rare target-retreat calls taking 5--6\,s. Excluding 32 replay-discrepancy frames in \pTen\ left both means unchanged within 0.07\,ms. Subsequent lossless caching and native pixel sampling (Cached V10) reduced CPU latency to 85.6 and 125.1\,ms with exact output parity across 360 paired episodes, motivating the phase-gated and scalar fast-path architecture adopted in V22--V27.
+
+\section{Reproducibility and Verification Guide}
+\label{app:repro}
+All code, raw evaluation records, and verification scripts are published at \url{https://github.com/YichengDraw/ai305-a3-rule-policy-group3}.
+\begin{itemize}
+\item \textbf{Final V27 benchmark (simulator revision \texttt{2c36be48})}: run \texttt{python -m a3\_dual\_arm\_sim.examples.course\_benchmark --policy native\_nn.v27\_policy:make\_v27\_policy} (or unpack \path{submit/AI305_A3_v27_Eval.zip} and run \texttt{bash run\_benchmark.sh}). Saved official JSON reports and the 6-scene timing benchmark are in \path{results/course_v1/}; the independent package run is in \path{evaluation/V27_283190_EGL_pro5000.json}.
+\item \textbf{Public-observation anti-cheating checks}: run \texttt{python tests/test\_public\_contract.py}, \texttt{python tests/test\_v26\_steep\_yaw.py}, and \texttt{python tests/test\_v27\_fixes.py}.
+\item \textbf{Early V1--V10 and A1 archives (simulator revision \texttt{0729068})}: verify hashes and tables without running a simulator via \texttt{scripts/verify\_release.py}, \texttt{scripts/verify\_retest.py}, \texttt{scripts/verify\_a1.py}, and \texttt{scripts/verify\_latency.py}.
+\item \textbf{Interactive Studio}: launch locally with \texttt{uv run --no-project --python 3.12 python studio.py}, or open the standalone browser edition at \url{https://yichengdraw.github.io/ai305-a3-rule-policy-group3/}. Interactive records are stored under \path{evaluation/}.
+\end{itemize}

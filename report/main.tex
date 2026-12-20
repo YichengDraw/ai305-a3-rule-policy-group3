@@ -14,47 +14,48 @@
 \setlist[itemize]{leftmargin=1.35em,itemsep=2pt,topsep=3pt}
 \newcommand{\pFive}{2×5}
 \newcommand{\pTen}{2×10}
-\newcommand{\srcone}{source column 1}
-\title{\vspace{-1em}\textbf{Packing Cookies by Sight and Touch}\\From Fixed Batches to Changing Layouts}
+\title{\vspace{-1em}\textbf{An Explicit Rule-Based Policy for Dual-Arm Packing}\\{\large Iterative Agent-Assisted Design, Acceleration, and Live Recovery}}
 \author{Yicheng Zhao \qquad Sihua Zhang \qquad Ruilin Gao\\[0.15em]
 \small Group 3 \quad | \quad AI305 Intelligent Agent Systems and Programming}
 \date{\small 20 December 2026}
 \begin{document}
 \maketitle
 \begin{abstract}
-We built a public-observation controller for a simulated dual-arm robot that packs thin cookies into boxes. It combines camera-based localization with gripper opening, contact force, and published CAD geometry—without accessing simulator ground truth or task identifiers. In two early fixed-batch tests the V10 controller completed 115 and 113 of 120 episodes. When the course benchmark shifted to 18 unified tasks under a single instruction, we iteratively evolved the architecture from a hybrid baseline (118/140) through V22--V26 to V27, adding 2D Hough rim calibration, wrist refinement, reachability and steep-yaw guards, CAD-clearance grasp banks, and a phase-gated dual-path execution engine that bypasses vision on $\sim$80\% of control steps. Across four official 140-episode runs, V27 completed 558 of 560 episodes (99.6\%), including all 80 bonus episodes, plus 140/140 on a separate package audit. On six matched scenes, single-thread CPU latency fell 395$\times$ from eager V22 (584.5\,ms) to V27 (1.48\,ms mean; 0.025\,ms on motion phases) with 2.92$\times$ fewer steps. We also built an interactive Studio environment to test mid-run perturbations and flat-cookie recovery.
+We present an explicit, public-observation rule-based controller for the AI305 A3 dual-arm cookie-packing benchmark. Rather than training a black-box policy from demonstrations, our controller combines camera-based tray and cookie localization, known robot and container geometry, gripper-opening and force feedback, and a structured closed-loop state machine—reading zero hidden simulator state or task labels. Throughout the project, we improved the controller using an evidence-driven AI advisor--executor workflow: an AI advisor diagnosed concrete failure modes, coding agents implemented targeted geometric fixes and ran matched tests, and the human team audited regressions and chose what to keep.
+
+In the early fixed-batch benchmark, ten iterations (V1--V10) lifted completion from 46.8\% to 98.4\% and full-episode success to 115/120 and 113/120 across two independent grids. When the course benchmark expanded to 18 varied tasks under a single instruction, we redesigned the rules for autonomous batch selection and iterated through V22--V27, addressing camera calibration drift, arm reachability, steep box rotations, and gripper-body rim clearance. Across four independent 140-episode official runs, V27 completed \textbf{558 of 560 episodes (99.6\%)}, including all 80 bonus episodes, plus \textbf{140/140} in a separate submission-package audit. By gating vision to only the $\sim$20\% of steps that require inspection and running the remaining $\sim$80\% motion steps in pure scalar kinematics, single-thread CPU decision time fell \textbf{395$\times$} from eager V22 (584.5\,ms) to \textbf{1.48\,ms} (0.025\,ms on motion steps), making full simulated runs 3.12$\times$ faster end-to-end. Finally, an interactive Studio environment tests the same visual rules under live box movements and fallen-cookie recovery.
 \end{abstract}
+
 \input{sections/01_task_and_team.tex}
-\input{sections/02_controller.tex}
-\input{sections/03_development.tex}
-\input{sections/04_evaluation.tex}
-\input{sections/09_a1.tex}
-\input{sections/08_latency.tex}
+\input{sections/02_early_foundations.tex}
 \input{sections/10_course.tex}
 \input{sections/05_discussion.tex}
+
 \section*{Acknowledgments}
-We thank the AI305 teaching staff for the A3 simulator and benchmark. The three Group 3 members supervised the project, selected experiments, checked results, and prepared the final submission. We used AI assistants for analysis, coding, and iterative testing as described in Section~\ref{sec:workflow}.
-\input{sections/07_generated_history_table.tex}
+We thank the AI305 teaching staff for the A3 simulator, benchmark, and feedback. The three Group 3 members directed the methodology, supervised experiments, audited regressions, and prepared the final repository and presentation. We used AI coding and reasoning assistants for failure diagnosis, rule implementation, and controlled testing as described in Section~\ref{sec:workflow}.
+
 \begin{thebibliography}{9}\footnotesize\setlength{\itemsep}{1pt}
 \bibitem{a3}
-Eter0109, \emph{A3 Dual-Arm Simulation}, course repository, revisions \texttt{0729068} for V10 and \texttt{2c36be48} for the current course benchmark.
+Eter0109, \emph{A3 Dual-Arm Simulation}, AI305 course repository.
 \url{https://github.com/Eter0109/a3_dual_arm_sim}.
 \bibitem{brooks}
-R. A. Brooks, 'A robust layered control system for a mobile robot,'
+R. A. Brooks, ``A robust layered control system for a mobile robot,''
 \emph{IEEE Journal of Robotics and Automation}, vol. 2, no. 1, pp. 14--23, 1986.
 \bibitem{servo}
-F. Chaumette and S. Hutchinson, 'Visual servo control, Part I: Basic approaches,'
+F. Chaumette and S. Hutchinson, ``Visual servo control, Part I: Basic approaches,''
 \emph{IEEE Robotics \& Automation Magazine}, vol. 13, no. 4, pp. 82--90, 2006.
 \bibitem{smolvla}
-M. Shukor et al., 'SmolVLA: A vision-language-action model for affordable and efficient robotics,' 2025.
+M. Shukor et al., ``SmolVLA: A vision-language-action model for affordable and efficient robotics,'' 2025.
 \url{https://arxiv.org/abs/2506.01844}.
 \bibitem{torchbench}
 PyTorch contributors, \emph{Benchmark Utils}, official documentation.
 \url{https://docs.pytorch.org/docs/stable/benchmark_utils.html}.
 \bibitem{ourrepo}
-Group 3, \emph{AI305 A3 Cookie Transfer (V27), Code and Evaluation Records}.
-\url{https://github.com/YichengDraw/ai305-a3-rule-policy-v27}.
+Group 3, \emph{AI305 A3 Rule-Based Policy: Code, History, Studio, and Evaluation Records}.
+\url{https://github.com/YichengDraw/ai305-a3-rule-policy-group3}.
 \end{thebibliography}
+
+\clearpage
 \appendix
 \input{sections/06_appendix.tex}
 \end{document}

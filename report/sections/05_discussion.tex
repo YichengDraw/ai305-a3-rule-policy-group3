@@ -1,25 +1,15 @@
 \section{Discussion and Conclusion}
 \label{sec:discussion}
-Three lessons stood out from this project.
+Three practical lessons summarize our work on this project.
 
-\paragraph{First, knowing the geometry is powerful when the task is specific.}
-The simulator provides fixed robot geometry and familiar box-and-cookie shapes. This made it possible to plan a grasp and check collisions with direct calculations. A large learned policy was not needed to discover that fingers should enter a gap, that a carried object should clear the rim, or that the next group needs room. The harder part was making the geometric estimate reflect what the cameras actually saw.
+\paragraph{1. Explicit geometry is a strong foundation when the task is physical.}
+Because the robot kinematics, finger widths, and container shapes are known, core physical constraints—entering a narrow gap, clearing a box rim with a tilted wrist, or aligning vertically into a rotated slot—can be expressed directly and audited when they fail. The hard part was never inventing complex motions, but keeping the controller's geometric model faithful to what the cameras and touch sensors actually saw.
 
-\paragraph{Second, observation and action must agree.}
-A surprisingly common failure was not a bad planned motion, but a mismatch between the observation and the situation: an old box estimate, a cookie thought to remain at the source, or a held group whose actual pose differed from the planned pose. More camera calls were not always useful. We gained the most when the controller requested \emph{the specific information needed for the next action} and updated its decisions accordingly.
+\paragraph{2. Separate \emph{when to look} from \emph{when to move}.}
+Our early V10 timing study showed that an explicit rule controller is not automatically fast if it repeats heavy visual projections at every tick. Once we gated vision to only the $\sim$20\% of steps that inspect or align and executed the remaining $\sim$80\% motion steps in direct scalar kinematics, single-thread CPU latency dropped 395$\times$ (from 584.5\,ms to 1.48\,ms) with zero accuracy loss—making simulation and rendering, rather than the policy, 98.8\% of total runtime.
 
-\paragraph{Third, the best code change is not always the most complicated one.}
-The AI advisor--executor workflow generated many plausible fixes. Some worked on small examples but hurt earlier successes, and a strict visual rule could stop the robot completely when a camera view was incomplete. Matched testing encouraged us to preserve a simple, functioning movement whenever possible and add a correction only where its evidence justified it.
+\paragraph{3. Disciplined matched testing makes AI coding assistants genuinely effective.}
+AI reasoning and coding agents accelerated hypothesis testing dramatically, but they also produced plausible rules that fixed one failure while silently breaking earlier successes. Paired evaluations on identical layouts, honest tracking of regressions (such as V7 and the four V26 blind-suite misses), and freezing verifiable snapshots turned fast iteration into steady progress: from 14.2\% on V5 to 95.8\% on V10, and finally to \textbf{558/560 (99.6\%)} and \textbf{140/140} on the full 18-task course benchmark.
 
-The role of the AI collaboration was practical. The advisor organized hypotheses, prioritized failures, and reviewed trade-offs; the executors could implement and test variants much faster than a purely manual cycle. The human team supplied the task goals, relayed information across sessions, and decided what to submit. The frozen policy is a conventional, inspectable Python controller: the AI models used during development are not running inside it at test time.
-
-\paragraph{Conclusion.}
-The robot can adapt its batch size to the available space and change grips when a cookie falls. The contrast between isolated and touching cookies suggests a concrete next experiment. Before trying a narrow gap again, the robot could separate the top cookie from its neighbors, then check that the gap is wide enough for the fingers.
-
-\section{Reproducibility}
-\label{sec:reproducibility}
-All code, evaluation scripts, and raw records are archived in our repository~\cite{ourrepo}. The original V10 report and runtime correspond to simulator \texttt{0729068}. The history contains 1,320 evaluation rows, with separate records of the two final V10 tests. The timing data for V10, SmolVLA, and the V10 efficiency rounds are in \path{results/latency/} and \path{results/efficiency_round*/}.
-
-For V22--V27 use simulator \texttt{2c36be48} and the policies in \path{native_nn/} (or the standalone V27 package in \path{submit/}). Run the official benchmark script with the seed starts in Section~\ref{sec:course}. The V26 and four V27 official CLI reports and the six timing pairs are in \path{results/course_v1/}. The single-host package test is \path{evaluation/V27_283190_EGL_pro5000.json}.
-
-For the interactive tests, see \path{evaluation/Studio_mac383.csv}, \path{evaluation/Studio_mac383_pickups.csv} and \path{evaluation/Studio_placement.md}. The course and interactive controllers have different entry points. The Studio package has its own course check of one basic episode at seed 283190. We attribute the four full runs and the separate package result to V27 alone.
+\paragraph{Outlook.}
+All runtime code, evaluation scripts, historical versions, and interactive desktop/browser Studio builds are available in our project repository~\cite{ourrepo} (detailed verification commands are listed in Appendix~\ref{app:repro}). The contrast between isolated flat cookies (80\%+ recovery) and overlapping flat piles (1/6) points directly to the next physical capability: adding a gentle decluttering push to separate stacked pieces before attempting the two-stage upright grasp.

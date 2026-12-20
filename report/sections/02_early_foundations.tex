@@ -1,0 +1,22 @@
+\section{Early Foundations (V1--V10): Lessons That Shaped the Final System}
+\label{sec:early}
+The first phase of the project targeted the original two fixed-batch tasks (\pFive\ and \pTen\ with pre-specified batch sizes across Basic, Medium, and Advanced variation). Rather than reciting every early prototype in the main text (full version tables, V10 holdout cells, and A1 follow-up records are archived in Appendices~\ref{app:early} and~\ref{app:v10}), we highlight the \textbf{four engineering lessons} from V1--V10 that directly shaped our final V27 architecture.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.97\textwidth]{figures/milestones.pdf}
+\caption{Early frozen milestones from V5 to V10 on the original fixed-batch benchmark (120 episodes per milestone across six task/variation settings). Dips such as V7 are kept intact rather than smoothed away; matched same-layout deltas are given in Appendix Table~\ref{tab:paired}.}
+\label{fig:milestones}
+\end{figure*}
+
+\paragraph{Lesson 1: Combine broad framing with close wrist refinement (V1--V6).}
+Our earliest prototypes (V1--V5) established closed-loop perception and stage transitions, reaching 46.8\% mean completion but only 14.2\% full-episode success (17/120). Giving the robot more time steps barely helped: errors occurred at millimeter scale when the fingers touched a cookie face instead of entering the gap between cookies. In V6, adding closer wrist-camera alignment, accurate finger-opening geometry, and held-cookie checks produced our largest early leap—lifting matched same-layout success from \textbf{7/120 (5.8\%) to 58/120 (48.3\%)}.
+
+\paragraph{Lesson 2: Check the held load, but do not freeze waiting for perfection.}
+An informative negative result came from comparing two placement-checking philosophies. A cautious variant that refused to advance until every camera strongly confirmed placement succeeded in only \textbf{3 of 45} development runs because partial finger occlusion stalled the robot. A more practical rule—proceeding on reasonable visual and touch evidence while tracking uncertainty—passed \textbf{19 of 45}. Equally important, inspecting wrist views revealed that picked cookies could sit 2--3\,mm off the nominal finger center, enough to snag a target rim. From V6 onward, we verified the \emph{actual carried group} via finger opening and contact force instead of trusting the commanded wrist pose.
+
+\paragraph{Lesson 3: Measure full-task regressions on matched layouts (V7--V10).}
+V7 added aggressive target-box corrections that raised average packed cookies on matched layouts (65.1\% $\rightarrow$ 67.4\%) yet \emph{dropped} full-episode success from \textbf{44/120 to 40/120} by nudging previously clean approaches off target. From that point on, we evaluated every candidate on identical layouts and explicitly counted lost successes. V8--V9 then tied scene observations to an explicit inventory of what had already moved (raising matched success from 57/120 to 90/120 on long \pTen\ sequences). For V10, we rejected a broad sideways fix that looked good on four cases but broke 14 earlier successes in a 127-case check, merging only selective, verified improvements. Frozen V10 reached \textbf{115/120 (95.8\%)} on the matched holdout (98.4\% completion) and \textbf{113/120 (94.2\%)} on 120 freshly sampled layouts (96.6\% completion). A post-V10 development candidate (A1) improved paired development success to 231/240 (96.3\%, Appendix~\ref{app:v10}).
+
+\paragraph{Lesson 4: Accuracy without speed is still a bottleneck.}
+While V10 proved that explicit visual rules could solve the task reliably, a separate timing benchmark on two recorded runs (Appendix~\ref{app:latency}) exposed a major weakness: V10 averaged \textbf{165.0\,ms} per decision on \pFive\ and \textbf{236.7\,ms} on \pTen\ across four CPU threads—more than 2--3$\times$ slower than the course teacher's SmolVLA model on an RTX 3090 GPU (70.5 and 68.7\,ms per step, amortized across 8-step action chunks) and far slower than the 50\,ms period of a 20\,Hz controller. The culprit was repeated geometric rendering and path checking on almost every step. Initial lossless caching and faster pixel sampling roughly halved V10's CPU cost to \textbf{85.6\,ms} and \textbf{125.1\,ms} (verified byte-identical across 360 paired episodes), showing that incremental patches could not make the old architecture real-time. That realization—combined with the launch of the much broader 18-task course benchmark—motivated our unified redesign from V22 to V27.

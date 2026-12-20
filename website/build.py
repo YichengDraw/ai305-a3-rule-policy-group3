@@ -15,7 +15,7 @@ from vision.runtime_packages import trim
 root = Path(__file__).resolve().parents[1]
 source = root / "evaluation"
 out = root / "_site"
-repo = os.environ.get("GITHUB_REPOSITORY", "YichengDraw/ai305-a3-rule-policy-v27")
+repo = os.environ.get("GITHUB_REPOSITORY", "YichengDraw/ai305-a3-rule-policy-group3")
 if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
     raise ValueError(repo)
 base = f"https://github.com/{repo}"

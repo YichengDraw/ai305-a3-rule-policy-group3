@@ -1,52 +1,45 @@
-\section{Task and Setting}
-\label{sec:task}
-Our assignment is a small but demanding robot-packing task in the A3 dual-arm MuJoCo simulator~\cite{a3}. A robot must move thin, closely packed cookies from a \emph{source box} into a \emph{target box}. It must take the correct number of cookies in each grasp and place them neatly without leaving cookies hanging over an edge, knocking over its earlier work, or accidentally dragging extra cookies out of the source.
+\section{Approach: Explicit Visual and Geometric Rules}
+\label{sec:approach}
+Packing thin upright cookies in the A3 dual-arm simulator~\cite{a3} is a precision geometry problem before it is a learning problem. Each cookie is roughly 6.3\,mm thick, sits tightly beside its neighbors, and must land cleanly inside narrow target rows without tipping onto the box rim or disturbing the remaining stock. At the same time, the robot's kinematics, gripper dimensions, and nominal tray shapes are fully known from public specifications.
 
-The original evaluation had two tasks. Section~\ref{sec:course} introduces the later course rules. In \pFive, the robot transfers two groups of five cookies, making ten target cookies. In \pTen, it makes four transfers: first $n$ cookies, then $10-n$, and repeats that pattern for the second target column. The first-group size $n$ may vary between trials. Thus, \pTen\ is not merely a longer \pFive: the robot must handle a thin single cookie as well as a large group, and the first group affects the space available for later ones.
+We therefore built an \textbf{explicit, inspectable rule-based policy} rather than training an end-to-end neural network from demonstrations. Classical layered feedback control and visual servoing~\cite{brooks,servo} fit this setting naturally: when a run fails, we can inspect the exact visual estimate, reachability check, or stage transition that misfired and fix it directly, rather than guessing which training examples to collect next.
 
-The source has four columns, each containing twenty cookies. The course's standard six-setting evaluation uses \srcone; the simulator also supports selecting the other three columns. Each task is tested under \emph{Basic}, \emph{Medium}, and \emph{Advanced} scene variation. The environment changes relevant box and cookie positions, camera parameters, lighting, and, for the hardest setting, cookie colors. These changes are applied by the official benchmark, not by our policy.
-
-\paragraph{What the robot can know.}
-The policy receives RGB images from a front camera and two wrist cameras, together with public robot motion and gripper/force observations. It can use the known shape of the robot and its fingers. It does not read the simulator's hidden positions of cookies to decide what to do. Figure~\ref{fig:v27-arch} gives an overview of our final V27 closed-loop architecture, showing how public observations are routed through a 15-phase recurrent finite-state machine into either the full vision-and-planning path or an RGB-free scalar motion fast path. During development, the evaluator records hidden simulator information separately, so we can explain a failure after a run without giving the policy an unfair advantage.
+\paragraph{Strict public-observation contract.}
+Every version of our controller uses only what a real robot could observe: RGB images from the front and wrist cameras, joint states and velocities, end-effector pose, gripper opening, contact force, and published robot/container geometry. It never imports simulator internals, never reads ground-truth cookie positions, and never inspects task identifiers or random seeds. Hidden simulator states are logged separately by the evaluator solely for post-hoc diagnosis.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.98\textwidth]{figures/fig1_v27_architecture.png}
-\caption{System architecture of the final V27 public-observation policy (\texttt{V27Policy} + \texttt{V27Fast v6}). Public RGB cameras, joint/EEF/force readings, and published CAD geometry enter a 15-phase recurrent Phase Gate with zero simulator ground truth or task identifiers. On inspecting and aligning phases ($\sim$20\% of steps, 6--11\,ms), the blue Vision \& Planning Path runs 2D Hough rim calibration, wrist gap/fill-edge estimation, and batch/CAD-clearance planning, latching the resulting plan and pose cache. On lifting, transport, vertical insertion, and retract phases ($\sim$80\% of steps), the amber Scalar Motion Fast Path bypasses RGB and PyTorch entirely in 0.025\,ms (408$\times$ faster than V26), yielding 1.48\,ms mean latency on one CPU thread.}
+\caption{Overview of our final rule-based controller (V27). Public camera images, joint/force readings, and known robot geometry enter a 15-stage Phase Gate with no hidden simulator state. On the $\sim$20\% of steps that inspect or align (blue lane, 6--11\,ms), visual calibration locates tray rims and cookie gaps, and a geometry-safe planner selects a 1--5 cookie batch with verified rim and rotation clearance, saving the plan. On the remaining $\sim$80\% pure-motion steps (amber lane, 0.025\,ms), the controller skips camera processing completely and executes direct scalar kinematics with touch verification, averaging 1.48\,ms per decision on one CPU thread while achieving 558/560 (99.6\%) official benchmark success.}
 \label{fig:v27-arch}
 \end{figure*}
 
-\paragraph{What counts as success.}
-The original benchmark uses two complementary measures. \emph{Completion} counts how many cookies end in valid target positions; \emph{success} requires the entire task to satisfy the simulator's placement and source-box conditions. For example, ten cookies may appear to have arrived in \pFive, but disturbing a separate cookie in the source can still make the run unsuccessful. This distinction shaped much of our later work.
+\paragraph{How the controller operates at runtime.}
+Figure~\ref{fig:v27-arch} summarizes the final closed-loop architecture. Instead of running one heavy pipeline at every tick, the controller separates \emph{when to look} from \emph{when to move}:
+\begin{itemize}
+\item \textbf{Public sensing (left)}: broad front views find the source and target boxes; close wrist views measure millimeter gaps between cookies and confirm what is already seated in the target box.
+\item \textbf{Vision and rule planning ($\sim$20\% of steps, blue)}: active only during observation, approach, alignment, and post-release checks. It calibrates the tray rims against camera and lighting shifts, estimates row occupancy, selects an adaptive batch size (1--5 cookies), checks that the gripper body clears rims and neighboring cookies, and saves the target grasp and placement plan.
+\item \textbf{Fast geometric motion ($\sim$80\% of steps, amber)}: once the fingers are committed to grasping, lifting, carrying, inserting, or retreating, re-scanning the full scene adds little value. A lightweight scalar motion path bypasses camera processing entirely, tracks the saved trajectory in exact kinematics, and monitors finger opening and contact force to confirm that the held cookies did not slip.
+\end{itemize}
+This split lets a single transparent rule controller stay accurate under heavy scene randomization while running far faster than the 20\,Hz (50\,ms) control rate on a single CPU thread.
 
-\section{The AI Advisor--Executor Workflow}
+\section{How We Built It: The AI Advisor--Executor Loop}
 \label{sec:workflow}
-The policy was built in an iterative collaboration between a human team and AI assistants. It is useful to distinguish their roles because the project is about \emph{improving software through experiments}, not training one neural model to control the robot.
+A central theme of our project is \emph{how} this rule controller evolved from a fragile early script into a 99.6\%-reliable, millisecond-fast system. Rather than writing rules ad hoc or training a single end-to-end model, we organized development around an iterative \textbf{AI advisor--executor loop} (Figure~\ref{fig:advisor}) supervised by the human team.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.99\textwidth]{figures/advisor_executor_loop.png}
-\caption{The development loop. The advisor diagnoses and proposes a focused change; the human team relays the plan and sets priorities; a coding executor implements and tests it; the resulting successes and failures guide the next iteration.}
+\includegraphics[width=0.95\textwidth]{figures/advisor_executor_loop.png}
+\caption{Our iterative development workflow, used consistently from V1--V10 through V22--V27 and interactive Studio recovery. An AI advisor diagnoses the earliest meaningful failure and proposes one testable rule change; coding agents implement the change and evaluate it on matched layouts; the human team audits regressions and decides which updates to freeze.}
 \label{fig:advisor}
 \end{figure*}
 
-\paragraph{Advisor: decide what to investigate.}
-The advisor was GPT-6 in the Astra configuration. It read run summaries, inspected source code and failure evidence, compared alternative explanations, and proposed concrete experiments. Its main output was a decision such as: \emph{check whether the robot is following an outdated box position before changing the grasp force}. The advisor also decided whether promising small-test changes deserved a larger evaluation and which regressions mattered.
+Each party played a focused role:
+\begin{itemize}
+\item \textbf{AI advisor}: reviewed failure traces, video frames, and code paths, separated root causes from symptoms, and proposed one focused hypothesis at a time (for example, checking whether an outdated box pose caused a rim collision before changing grasp force).
+\item \textbf{Coding executors}: implemented the proposed geometric or visual change in Python, ran controlled comparisons on matched layouts, and reported both newly fixed episodes and any regressions.
+\item \textbf{Human team}: defined the rule-based strategy, coordinated plans and logs across agent sessions, inspected visual evidence directly, and enforced strict acceptance criteria before freezing any milestone.
+\end{itemize}
 
-\paragraph{Executor: make and measure the change.}
-The coding executors were separate, high-reasoning agent processes, including GPT-6.1 Sol (xhigh), GLM-5.3 (xhigh), and DeepSeek V4 Flash 1017 (high), as available at different stages. They worked on local files and the authorized compute machines. An executor typically read the preceding implementation, modified the Python policy, ran simulator trials, collected errors, and returned results and saved code. This separation let the advisor reason about the overall approach while the executor handled the detailed implementation and repeated tests.
-
-\paragraph{Human team: coordinate and verify.}
-Group 3 set the research goal, chose the rule-based approach, transferred plans and results between otherwise separate agent sessions, checked important decisions, and assembled the final submission. In practice, the human often acted as the messenger between advisor and executor. The files exchanged were plans, code locations, experimental outputs, and short summaries rather than a single uninterrupted AI conversation.
-
-\paragraph{One iteration in practice.}
-The working cycle had five steps:
-\begin{enumerate}[leftmargin=1.45em,itemsep=1pt,topsep=2pt]
-\item \textbf{Find the first meaningful failure.} Was a group misidentified, missed during grasp, lost while carrying, or placed incorrectly?
-\item \textbf{Write a small, testable explanation.} For instance, the target camera may be seeing an old object position.
-\item \textbf{Make one targeted change.} Keep unrelated parts of the controller unchanged.
-\item \textbf{Test both failures and previous successes.} Compare the new code with the old version on matched seeds where possible.
-\item \textbf{Keep, revise, or discard.} Freeze a version only when its complete-run results justify the change.
-\end{enumerate}
-
-This process made a useful distinction between an attractive idea and a successful policy. Some changes solved one visible problem but created another. We kept those negative results and used them to narrow later improvements. Figures~\ref{fig:advisor} and~\ref{fig:controller} illustrate the software-development loop and the robot's own feedback loop, which operate at different time scales.
+\paragraph{One rule that saved us from dead ends.}
+Every candidate change followed a five-step discipline: (1)~locate the \emph{first} meaningful physical error in a failed run, (2)~state a concrete geometric explanation, (3)~apply one isolated change, (4)~test both the target failures \emph{and} previously passing layouts under identical seeds, and (5)~keep a version only when full-episode completion and official success improved without breaking established cases. This same discipline guided both our early V1--V10 phase and our later V22--V27 full-benchmark and speed iterations.

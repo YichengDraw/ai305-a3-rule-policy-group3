@@ -10,7 +10,7 @@
 
 [四局实测与操作说明](evaluation/Studio_placement.md) · [浏览器版与发布](website/README.md) · [提速记录](evaluation/Studio_speed.md)
 
-**免安装体验**　从 [GitHub Actions](https://github.com/YichengDraw/ai305-a3-rule-policy-v27/actions/workflows/pages.yml) 最近一次成功构建下载 **A3-Studio-offline**，完整解压，用桌面 Chrome 或 Edge 打开 `A3-Studio.html`。默认选 **Vision β**，直接点 **Start**。建议先试 DUO，再拖动盒子或修改角度。浏览器在本机处理相机图像和物理仿真。需要对照原生效果时，使用下面的 Python 版。轻量下载 **A3-Studio-Lite** 只支持两个固定演示。
+**免安装体验**　从 [GitHub Actions](https://github.com/YichengDraw/ai305-a3-rule-policy-group3/actions/workflows/pages.yml) 最近一次成功构建下载 **A3-Studio-offline**，完整解压，用桌面 Chrome 或 Edge 打开 `A3-Studio.html`。默认选 **Vision β**，直接点 **Start**。建议先试 DUO，再拖动盒子或修改角度。浏览器在本机处理相机图像和物理仿真。需要对照原生效果时，使用下面的 Python 版。轻量下载 **A3-Studio-Lite** 只支持两个固定演示。
 
 **`mac390` 是 Windows 和 Mac 共用的版本号。** 想先试一局，打开本机版，左上方选 DUO，选 3×，点击 Start。目标是两个盒子各装 5 块。
 
@@ -104,7 +104,7 @@ git checkout 2c36be484fe4f3eb5abc1c73c03597a887ef68fd
 pip install -e .
 
 # 2. This policy repository
-cd /path/to/ai305-a3-rule-policy-v27
+cd /path/to/ai305-a3-rule-policy-group3
 pip install -r requirements.txt
 pip install -e .
 ```

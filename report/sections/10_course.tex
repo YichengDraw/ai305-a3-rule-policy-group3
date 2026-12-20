@@ -1,220 +1,205 @@
-\section{One instruction for 18 different tasks}
+\section{Scaling to the Full Benchmark: From V10 to V27}
 \label{sec:course}
-The earlier task specified how many cookies to move per trip. In the new benchmark every episode starts with the same instruction, ``Fill the target box.'' A box may already contain nine cookies. A second box may be waiting beside it. The controller must decide what is missing.
+When the course benchmark expanded from two fixed-batch tasks to \textbf{18 varied tasks} under a single prompt (\emph{``Fill the target box''}), the problem changed in kind. A target box may already hold prefilled cookies, a second target box may sit beside it, the target box may be rotated sharply, or source columns may be sparse, missing, or leaning. The robot can no longer follow a scripted batch list—it must decide on its own \emph{how many} cookies to pick, \emph{where} to take them from, and \emph{how} to pack them safely, while running fast enough to evaluate hundreds of episodes cleanly on CPU.
 
-\paragraph{How V27 chooses a grasp.}
-The front camera locates tray edges and visible rows. The wrist camera refines the grasp. Moving five cookies together saves four trips when they fit. When one slot remains, an extra cookie can spoil the placement. Finger opening and force readings help check the load during the lift.
+\subsection{Redesigning the rules for self-selected batches}
+We rebuilt the controller around a unified 15-stage state machine (observe, approach, align, pre-close, descend, close, trial lift, lift, transport, place, open, retract, verify, recover, done). At each cycle, the front camera locates the trays and visible rows, while the wrist camera refines millimeter gaps and measures how full each target column already is. When five empty slots remain and a clean row is available, grasping five cookies together saves four trips; when only one slot remains, picking a single cookie prevents an extra piece from spilling onto the rim. During the cautious trial lift, finger opening and contact forces verify the true carried count before moving toward the target box.
 
-At the far edge of the tray, tilting the wrist extends the reach of the fingers but lowers the bulky gripper base. We check candidate angles and heights against the published gripper dimensions. If the ordinary grasp falls short, the controller looks for a reachable pose that clears the rim and nearby cookies. Its numerical weights implement geometric rules. As summarized in Figure~\ref{fig:v27-arch}, it uses public robot measurements and images, with no hidden object poses or task identifier.
-
-\subsection{From V10 to V27: capability and efficiency progression}
+\subsection{Capability progression: closing failure modes from V22 to V27}
 \label{sec:v10-to-v27}
-Moving from the legacy fixed-batch V10 controller to V27 required coordinated progress along two axes: expanding task capability from two fixed-batch tasks to all 18 unified \texttt{course-v1} tasks, and reducing single-thread CPU computation by more than two orders of magnitude. Figure~\ref{fig:v10-v27-evol} and Table~\ref{tab:v10-v27-milestones} record the intermediate milestones between V10 and V27 without smoothing away suite shifts or regressions.
+Moving from V10 to V27 was not a single jump, but a sequence of targeted milestones driven by the same advisor--executor loop. Figure~\ref{fig:v10-v27-evol} and Table~\ref{tab:v10-v27-milestones} trace both capability and speed across every intermediate milestone, keeping test-suite shifts and regressions transparent.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.99\textwidth]{figures/fig_v10_to_v27_evolution.pdf}
-\caption{Intermediate progression from V10 to V27 along capability and efficiency axes. \textbf{(a)} Official episode success across 18-task \texttt{course-v1} milestones; shaded regions separate evaluation suites (\texttt{dev140} $s{=}30000$, \texttt{blind140} $s{=}50000/70000$, and unmodified official CLI $s{=}100000$). V26's unseen-seed dip (136/140) exposed four far-corner and single-cookie margin boundaries that V27 resolved on the same suite (140/140; 558/560 across four rounds). \textbf{(b)} CPU decision latency (log scale) comparing legacy 4-thread replay (V10 and lossless V10-R4/N7 on 2$\times$10) with single-thread \texttt{course-v1} execution (eager V22 Base, bit-exact phase-gated V22--V26, and scalar-accelerated V27Fast v6), showing both all-step mean and motion-phase mean relative to the 20\,Hz (50\,ms) control period.}
+\caption{End-to-end progression from V10 to V27 across capability and CPU efficiency. \textbf{(a)} Official full-episode success on 18-task 140-episode suites (60 standard, 60 missing/sparse/leaning, 20 bonus); shaded bands distinguish development, unseen test, and official blind evaluation suites so suite transitions remain transparent. V26's dip on the new official blind suite (136/140) exposed four rare physical edge cases that V27 fixed on the exact same suite (140/140; 558/560 across four rounds). \textbf{(b)} Single-decision CPU latency (log scale), comparing early 4-thread V10 replays with single-thread full-benchmark policies (both all-step mean and motion-phase mean relative to the 20\,Hz / 50\,ms real-time budget).}
 \label{fig:v10-v27-evol}
 \end{figure*}
 
-\paragraph{Capability progression (V10 $\rightarrow$ V22--V27).}
-After V10 (115/120 and 113/120 on legacy \texttt{0729068}) and the A1 regression candidate (231/240), the course benchmark upgraded to \texttt{2c36be48} (\texttt{course-v1}), replacing requested batch sizes with 18 varied scenes (60 standard, 60 expanded missing/sparse/leaning, and 20 bonus episodes). On the 140-episode development suite (\texttt{dev140}, $s{=}30000$), an initial hybrid baseline (\texttt{dove667}) reached \textbf{118/140 (84.3\%)}. Rebuilding the controller as a unified public-observation self-batching recurrent actor (\texttt{CompactActor}, V22) raised \texttt{dev140} to \textbf{135/140 (96.4\%)}, passing all 60 expanded and 20 bonus tasks while losing 5 standard scenes to front/wrist calibration drift under medium/advanced camera randomization.
+On the initial 140-episode development suite, an early hybrid baseline passed \textbf{118/140 (84.3\%)}. Rebuilding the controller as a unified self-batching rule policy (\textbf{V22}) jumped immediately to \textbf{135/140 (96.4\%)}, passing every missing, leaning, sparse, and bonus task, while losing five standard scenes to camera calibration drift under randomized viewpoints and lighting. Five focused iterations closed each remaining physical failure class:
 
-Each subsequent frozen version closed a concrete failure class:
 \begin{itemize}
-\item \textbf{V23 (\texttt{dev140}: 140/140, 100\%)}: widened front-rim search, decoupled persistent wrist/source calibration caches, and added active wrist-calibration seek waypoints when home FOV clipped a rim or finger pad.
-\item \textbf{V24 (\texttt{blind140\_A}: 139/140, 99.3\%)}: replaced single-axis scans with 2D Hough outermost-rim consensus ($\sim$0.15\,px RMS under extreme domain randomization) and interleaved dual-quota two-box scheduling.
-\item \textbf{V25 (5 EGL suites: 542/542, 100\%, incl.\ 280/280 on \texttt{blind140\_A+B})}: enforced rigid source--target non-interpenetration, scored all 80 slots with \texttt{ReachablePitch}, and added pick-failure backoff and clear-view retreat.
-\item \textbf{V26 (steep-yaw stress: 30/30; official blind CLI $s{=}100000$: 136/140, 97.1\%, Bonus 20/20)}: froze V25 byte-identically and added low-pitch column priority and a Phase-9 vertical insertion guard for rotated boxes ($|\text{yaw}| > 0.7$\,rad), raising 30-seed rotated-target accuracy from 28/30 to 30/30. Running unmodified official CLI on unseen $s{=}100000$ exposed four new edge cases: Robotiq 2F-85 base-cylinder collisions on far-corner \texttt{col~3} rows (\texttt{sparse-exact-ten}, \texttt{2x10-sparse-exact-twenty}) and two early halts caused by inflated single-cookie target fill-edge estimates (\texttt{2x5@medium}, \texttt{2x5@advanced}).
-\item \textbf{V27 (same official CLI $s{=}100000$: 140/140, 100\%; 4-suite total: 558/560, 99.6\%)}: added the CAD-clearance-certified \texttt{V27ReachablePitch} grasp bank (keeping the 43\,mm gripper cylinder strictly above source rims and placed cookies), non-destructive source recovery opening, settled single-cookie fill-edge updates with a 2.0\,mm final-slot cushion, and official two-box quota safety.
+\item \textbf{V23 — Active wrist calibration (140/140 on development)}: widened the tray-edge search window, separated wrist and source calibration memory, and added a short repositioning move whenever the initial camera view clipped a tray rim or fingertip.
+\item \textbf{V24 — Robust 2D rim fitting and two-box interleaving (139/140 on first unseen suite)}: replaced brittle single-axis edge scans with 2D Hough-line consensus across the outermost tray rims ($\sim$0.15\,px accuracy even under severe lighting and arm occlusion), and interleaved filling across two boxes so both single-column and full-box quotas finish cleanly.
+\item \textbf{V25 — Physical non-overlap and reachability checks (542/542 across five dev and unseen suites, including 280/280 on two unseen 140-episode suites)}: added a rigid-body rule preventing noisy target detections from overlapping the source bin wall, scored all 80 source slots for kinematic arm reachability, and added backoff and clear-view retreat whenever a grasp attempt missed.
+\item \textbf{V26 — Handling steep box rotations (30/30 on rotated-box stress test; 136/140 on a brand-new official blind suite, 20/20 bonus)}: when a target box rotated past $40^\circ$, grasping far source columns forced a steep wrist tilt that saturated the shoulder joint mid-carry or clipped the box rim on descent. Freezing V25 untouched, V26 added two targeted rules active only for steep rotations: prefer low-tilt source columns when available, and hold wrist height at least 22\,mm above the box rim until wrist rotation finishes to within $1.5^\circ$ before descending straight down. This lifted 30-seed rotated-box success from 28/30 to \textbf{30/30}. Running a brand-new official 140-episode blind suite then exposed \textbf{four rare unseen edge cases}:
+  \begin{enumerate}[leftmargin=1.35em,itemsep=1pt,topsep=2pt]
+  \item \emph{Gripper-housing rim collision (2 sparse runs)}: on extreme far-corner rows, tilting the wrist to reach further lowered the bulky cylindrical gripper base below the tray rim and placed cookie tops, nudging the tray wall or neighboring cookies.
+  \item \emph{Over-conservative last-slot accounting (2 standard runs)}: when placing single cookies one by one, inflating the estimated occupied width for worst-case yaw error falsely made the controller believe the fifth slot had no room left, causing an early stop at 9/10.
+  \end{enumerate}
+\item \textbf{V27 — CAD-verified clearance bank and settled fill-edge margin (140/140 on that exact same blind suite; 558/560 across four rounds)}: introduced an ordered bank of reachable grasp tilts and fingertip offsets verified directly against the published gripper cylinder and cookie dimensions—keeping the gripper housing strictly above source rims and placed cookies even at far corners. V27 also opens the fingers gently before lifting out of a failed source grasp (so a partially pinched cookie is never dragged outside), updates the target fill-edge from settled cookie geometry with a 2\,mm final-slot cushion, and adds a low-contrast rescue check when the idle arm casts a shadow over the final remaining cookie.
 \end{itemize}
 
 \begin{table*}[t]
 \centering\small
-\caption{Milestone evolution from legacy V10 through V27 across capability and CPU efficiency. Legacy (\texttt{0729068}) and \texttt{course-v1} (\texttt{2c36be48}) use different tasks and thread budgets and are separated explicitly.}
+\caption{Summary of milestones from early V10 to final V27 across capability and CPU efficiency. Early fixed-batch tests and full 18-task benchmark runs use different tasks and CPU thread counts and are separated explicitly.}
 \label{tab:v10-v27-milestones}
 \setlength{\tabcolsep}{4.0pt}\footnotesize
-\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{5.2cm}llr@{}}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{4.55cm}llr@{}}
 \toprule
-Milestone & Key architectural / engineering upgrade & Evaluation suite & Official success & CPU latency (ms/step) \\
+Milestone & Main geometric or engineering upgrade & Evaluation suite & Official success & CPU time (ms/step) \\
 \midrule
-V10 (legacy) & Explicit camera/force rules, fixed batches & \texttt{0729068} (2$\times$120) & 228/240 (95.0\%) & 165.0 / 236.7\textsuperscript{a} \\
-V10-R4 / N7 & Lossless geometry caching \& native sampling & \texttt{0729068} (360 paired) & Exact V10 parity & 85.6 / 125.1\textsuperscript{a} \\
+Early V10 & Explicit visual/force rules, fixed batches & Original 2-task (2$\times$120) & 228/240 (95.0\%) & 165.0 / 236.7\textsuperscript{a} \\
+Cached V10 & Lossless geometry caching \& native sampling & Original 2-task (360 paired) & Exact V10 parity & 85.6 / 125.1\textsuperscript{a} \\
 \midrule
-Hybrid base & Initial \texttt{course-v1} hybrid baseline (\texttt{dove667}) & \texttt{dev140} ($s{=}30000$) & 118/140 (84.3\%) & --- \\
-V22 Base & Unified self-batching \texttt{CompactActor} (eager) & \texttt{dev140} ($s{=}30000$) & 135/140 (96.4\%)\textsuperscript{b} & 584.5 (mot.\ 570.4)\textsuperscript{c} \\
-FastV22--V23 & Bit-exact phase-gated fast path; active calib.\ seek & \texttt{dev140} ($s{=}30000$) & 140/140 (100.0\%) & $\sim$23\textsuperscript{c} \\
-V24 & 2D Hough outermost-rim cal.; dual-quota 2-box & \texttt{blind140\_A} ($s{=}50000$) & 139/140 (99.3\%) & $\sim$23\textsuperscript{c} \\
-V25 (frozen) & Rigid non-overlap; \texttt{ReachablePitch}; backoff & 5 EGL suites (\texttt{blind\_A+B}) & 542/542 (100.0\%) & $\sim$23\textsuperscript{c} \\
-V26 (frozen) & Steep-yaw low-pitch priority; Phase-9 vertical guard & Official CLI $s{=}100000$ & 136/140 (97.1\%) & 23.10 (mot.\ 10.07)\textsuperscript{c} \\
-\textbf{V27 (final)} & \textbf{CAD-clearance bank; fill-edge margin; V27Fast v6} & \textbf{CLI $s{=}100000$ / 4$\times$140} & \textbf{140/140 / 558/560} & \textbf{1.48 (mot.\ 0.025)}\textsuperscript{c} \\
+Hybrid baseline & Initial 18-task baseline & Development (140) & 118/140 (84.3\%) & --- \\
+Eager V22 & Unified self-batching rule controller & Development (140) & 135/140 (96.4\%)\textsuperscript{b} & 584.5 (mot.\ 570.4)\textsuperscript{c} \\
+V23 (gated) & Phase-gated vision skip; active wrist calib. & Development (140) & 140/140 (100.0\%) & $\sim$23\textsuperscript{c} \\
+V24 & 2D Hough rim fit; interleaved two-box filling & Unseen suite A (140) & 139/140 (99.3\%) & $\sim$23\textsuperscript{c} \\
+V25 & Non-overlap rule; 80-slot reachability; backoff & 5 suites (incl.\ unseen A+B) & 542/542 (100.0\%) & $\sim$23\textsuperscript{c} \\
+V26 & Steep-rotation column priority \& vertical drop & Official blind (140) & 136/140 (97.1\%) & 23.10 (mot.\ 10.07)\textsuperscript{c} \\
+\textbf{V27 (final)} & \textbf{CAD-clearance bank; fill-edge margin; fast path} & \textbf{Same blind / 4$\times$140} & \textbf{140/140 / 558/560} & \textbf{1.48 (mot.\ 0.025)}\textsuperscript{c} \\
 \bottomrule
 \end{tabular}
 \par\vspace{2pt}
-\parbox{0.98\textwidth}{\scriptsize \textsuperscript{a}4-thread CPU on recorded legacy 2$\times$5 / 2$\times$10 tapes. \textsuperscript{b}Measured with bit-exact \texttt{FastV22Policy} (0.0 numerical diff vs.\ V22 Base). \textsuperscript{c}Single-thread \texttt{pro5000} CPU on \texttt{course-v1}.}
+\parbox{0.98\textwidth}{\scriptsize \textsuperscript{a}Four CPU threads on recorded \pFive\ / \pTen\ replays. \textsuperscript{b}Evaluated with bit-exact phase gating (zero numerical difference vs.\ eager V22). \textsuperscript{c}Single CPU thread on the full 18-task benchmark.}
 \end{table*}
 
-\paragraph{Efficiency progression (V10 $\rightarrow$ V10-R4 $\rightarrow$ V22 Base $\rightarrow$ V26 $\rightarrow$ V27).}
-On legacy V10, four-thread CPU replays averaged 165.0\,ms (2$\times$5) and 236.7\,ms (2$\times$10) per decision. Lossless caching and native sampling in the V10 efficiency rounds (R4/N7) roughly halved replay cost to 85.6 and 125.1\,ms with verified byte-level parity across 360 paired episodes, yet still exceeded the 50\,ms period of a 20\,Hz controller.
+\subsection{Efficiency progression: 395$\times$ faster decisions on one CPU thread}
+When V22 first unified all 18 tasks inside a single eager tensor graph, single-thread CPU latency rose to \textbf{584.5\,ms per step} (570.4\,ms even during simple lifting and carrying), because every control tick recomputed full image projections and occupancy grids. Three architectural changes—matching Figure~\ref{fig:v27-arch}—eliminated that overhead with virtually zero numerical drift:
 
-When V22 unified all 18 \texttt{course-v1} tasks inside a single eager PyTorch graph, unaccelerated single-thread CPU inference initially climbed to \textbf{584.5\,ms/step} (570.4\,ms on motion phases) because every step recomputed full vision and geometry tensors. Three architectural accelerations eliminated this bottleneck without sacrificing accuracy:
-\begin{enumerate}[leftmargin=1.45em,itemsep=1pt,topsep=2pt]
-\item \textbf{Bit-exact phase gating (\texttt{FastCompactActor}, FastV22--V26)}: skipping strictly dead perception subgraphs masked out by recurrent phase gates cut latency \textbf{25.3$\times$} to \textbf{23.10\,ms/step} (10.07\,ms on motion phases) with zero action difference, crossing below the 50\,ms real-time threshold.
-\item \textbf{Pure-scalar motion fast path + zero-\texttt{Conv2d} vision (\texttt{V27Fast v6})}: across the six matched scenes, 2,901 of 3,633 steps (\textbf{79.9\%}) lie in motion phases (\texttt{preclose} through \texttt{retract} and \texttt{recover}). Executing those steps in float64 scalar kinematics outside \texttt{torch.inference\_mode()}—touching zero RGB images—slashed motion latency \textbf{408.4$\times$} vs.\ V26 (\textbf{23,136$\times$} vs.\ V22 Base) to \textbf{0.025\,ms/step} (24.7\,$\mu$s). On the remaining $\sim$20\% vision phases, uint8 zero-\texttt{Conv2d} features, cached binary masks, and local 245-pose target refinement cut vision steps from 75--105\,ms down to 6.1--10.8\,ms (max fast/slow action diff $\le 2.58\times 10^{-6}$).
-\item \textbf{Step-count reduction}: safe fast dynamics and $0^\circ$-vertical \texttt{col~0} batching cut total control steps across the six scenes from 10,624 to 3,633 (\textbf{2.92$\times$} fewer steps), yielding a \textbf{45.6$\times$} reduction in total policy CPU time (245.37\,s $\rightarrow$ 5.38\,s) and \textbf{3.12$\times$} faster end-to-end wall clock.
+\begin{enumerate}[leftmargin=1.45em,itemsep=2pt,topsep=2pt]
+\item \textbf{Skip unused vision branches (584.5 $\rightarrow$ 23.1\,ms, 25$\times$ faster)}: during most stages, downstream state gates discard vision outputs anyway. Skipping strictly unused perception branches (introduced in V22--V26) cut latency 25$\times$ with \emph{zero} numerical difference in actions, bringing the controller below the 50\,ms budget of 20\,Hz control.
+\item \textbf{Pure-scalar fast motion path (23.1 $\rightarrow$ 1.48\,ms overall; 10.1 $\rightarrow$ 0.025\,ms on motion steps)}: across six matched scenes, 2,901 of 3,633 control steps (\textbf{79.9\%}) are pure motion phases (closing, lifting, carrying, inserting, retracting) where the grasp and target poses are already known. Running those steps in direct float64 scalar kinematics—touching zero camera images and bypassing tensor dispatch—cut motion latency \textbf{408$\times$} vs.\ V26 (\textbf{23,136$\times$} vs.\ eager V22) to \textbf{25 microseconds per step}. On the remaining $\sim$20\% vision steps, lightweight integer color features, cached binary masks, and local box tracking cut vision time from 75--105\,ms to 6.1--10.8\,ms (maximum fast-vs.-slow action difference $\le 2.6\times 10^{-6}$).
+\item \textbf{Fewer trips and shorter motions (10,624 $\rightarrow$ 3,633 steps, 2.92$\times$ fewer)}: prioritizing clean vertical 5-cookie batches and safe fast approach profiles cut total steps nearly three-fold across the six matched scenes.
 \end{enumerate}
 
-\subsection{Official results under the new rules}
-The course simulator at revision \texttt{2c36be48} defines 14 base tasks and four bonus tasks. Each run includes 60 standard episodes, 60 with missing, scattered or leaning cookies and 20 bonus episodes. The bonus covers fixed and variable prefills, two boxes and a rotated box. The official runner uses the original speed limits, five stable steps and budgets of 6,000 or 12,000 actions. The earlier V10 tasks and budgets differ, so we report them separately.
+\subsection{Official benchmark results and runtime breakdown}
+We evaluated V27 across four independent 140-episode runs of the unmodified official course runner (each containing 60 standard, 60 missing/scattered/leaning, and 20 bonus episodes with original speed limits and 5-step stability checks), plus one separate 140-episode audit of the packaged submission on an independent seed range (Table~\ref{tab:official}).
 
 \begin{table}[htbp]
-\centering\small
-\caption{Successful episodes from the official course runner. The last row is a separate test of the packaged V27 policy.}
+\centering\footnotesize
+\caption{Official 140-episode course benchmark results for V27. The bottom row is an independent audit of the standalone submission package.}
+\label{tab:official}
+\setlength{\tabcolsep}{3.8pt}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Seed start & Standard & Other base & Bonus & Total\\
+Seed block & Standard & Missing/tilted & Bonus & Total \\
 \midrule
-100000 & 60/60 & 60/60 & 20/20 & 140/140\\
-120000 & 60/60 & 60/60 & 20/20 & 140/140\\
-140000 & 60/60 & 59/60 & 20/20 & 139/140\\
-160000 & 60/60 & 59/60 & 20/20 & 139/140\\
+100000 & 60/60 & 60/60 & 20/20 & 140/140 \\
+120000 & 60/60 & 60/60 & 20/20 & 140/140 \\
+140000 & 60/60 & 59/60 & 20/20 & 139/140 \\
+160000 & 60/60 & 59/60 & 20/20 & 139/140 \\
 \midrule
-Four runs & 240/240 & 238/240 & 80/80 & 558/560\\
+\textbf{Four rounds} & \textbf{240/240} & \textbf{238/240} & \textbf{80/80} & \textbf{558/560} \\
 \midrule
-283190 & 60/60 & 60/60 & 20/20 & 140/140\\
+283190 (pkg.) & 60/60 & 60/60 & 20/20 & 140/140 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Both misses occurred when the source held exactly the required number of cookies. One involved a long reach. In the other, the idle arm cast a shadow over the last cookie. Neither layout offered a spare. Later checks of these cases leave the original scores unchanged. The separate package run on one RTX PRO 5000 host earned all 1,951 available points.
-
-\subsection{Where the time goes}
-The replay in Section~\ref{sec:latency} showed that the teacher's SmolVLA on an RTX 3090 averaged 70.48 and 68.69 ms per action. V10 on the CPU took 165.02 and 236.69 ms on those same two recordings.
-
-During a lift, the immediate question is how far the gripper has moved. Finding every tray edge again adds little. V27 uses direct arithmetic for movement and reuses visual measurements while their inputs stay valid. Grouped grasps also reduce the number of steps.
+Across all 560 episodes, V27 passed \textbf{240/240} standard runs, \textbf{80/80} bonus runs (prefilled, variable-prefill, two-boxes, and rotated-target), and \textbf{238/240} missing/tilted runs (\textbf{99.64\%} overall). Both misses occurred in exact-count sparse layouts with zero spare cookies: one extreme-reach pick and one final cookie darkened by the idle arm's shadow. Follow-up targeted fixes resolved both cases without affecting normal episodes while leaving the original 558/560 scores intact. The independent package check earned all 1,951 available points (140/140).
 
 \begin{table}[htbp]
 \centering\small
-\caption{Six identical starting layouts on one host. Both versions completed all six. One CPU thread computed actions and the GPU rendered camera images through EGL.}
+\caption{Paired efficiency on six identical starting layouts (one CPU thread for policy, GPU for camera rendering). Both versions passed all six scenes.}
+\label{tab:v26v27}
 \begin{tabular}{@{}lrr@{}}
 \toprule
-Measurement & V26 & V27\\
+Measurement (6 scenes combined) & V26 & V27 \\
 \midrule
-Control steps & 10,624 & 3,633\\
-Mean time per decision (ms) & 23.10 & 1.48\\
-Total time in the policy (s) & 245.37 & 5.38\\
-Elapsed time including simulation (s) & 1,418.16 & 455.08\\
+Total control steps & 10,624 & 3,633 \\
+Mean time per decision (ms) & 23.10 & 1.48 \\
+Mean time on motion steps (ms) & 10.07 & 0.025 \\
+Total time spent in policy (s) & 245.37 & 5.38 \\
+Total wall time incl.\ simulation (s) & 1,418.16 & 455.08 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-For motion steps alone, the recorded means fell from 10.07 to 0.025 ms, roughly a 408-fold speedup (and 23,136-fold vs.\ unaccelerated V22). Including visual decisions, total policy time divided by all control steps improved by a factor of 15.6 (and 395-fold vs.\ unaccelerated V22). V27 spent only 1.18\% of elapsed wall time computing actions (98.82\% is MuJoCo \texttt{mj\_step} and EGL rendering), compared with 17.3\% in V26. Figure~\ref{fig:v26-v27-scenes} breaks down both control steps and end-to-end wall time across all six matched scenes; the episodes ran 3.12 times as fast overall (up to 8.50$\times$ on \texttt{2x5@advanced}). The SmolVLA experiment used different hardware and inputs, so a direct speed ratio between V27 and SmolVLA would mix those differences with the policy change.
+Table~\ref{tab:v26v27} and Figure~\ref{fig:v26-v27-scenes} show where wall-clock time actually goes. Policy computation dropped \textbf{45.6$\times$} in aggregate (from 245.4\,s, or 17.3\% of runtime, down to 5.38\,s, or just \textbf{1.18\%}), leaving 98.82\% of elapsed time in MuJoCo physics and camera rendering. Combined with the 2.92$\times$ reduction in steps, full simulated episodes ran \textbf{3.12$\times$ faster end-to-end} (up to 8.50$\times$ on hard \pFive).
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.99\textwidth]{figures/fig_v26_vs_v27_scenes.pdf}
-\caption{Per-scene paired comparison between V26 and V27 across six matched \texttt{course-v1} layouts ($s{=}100000$, single-thread CPU policy + EGL rendering). \textbf{(a)} Control steps to official success drop 2.92$\times$ in aggregate (10,624 $\rightarrow$ 3,633), led by a 10.75$\times$ reduction on \texttt{2x5@advanced}. \textbf{(b)} Stacked end-to-end wall time showing MuJoCo simulation/rendering versus policy CPU: policy compute shrinks from 245.4\,s (17.3\% of wall time) in V26 to 5.38\,s (1.18\%) in V27, reducing total wall clock 3.12$\times$ (1,418\,s $\rightarrow$ 455\,s).}
+\caption{Per-scene paired comparison between V26 and V27 across six matched benchmark tasks (single-thread CPU policy + GPU camera rendering). \textbf{(a)} Total control steps fall 2.92$\times$ overall (10,624 $\rightarrow$ 3,633), led by a 10.75$\times$ reduction on hard \pFive. \textbf{(b)} End-to-end runtime split into physics/rendering versus policy CPU: policy compute shrinks from 17.3\% of wall time in V26 to just 1.18\% in V27, speeding up complete runs 3.12$\times$.}
 \label{fig:v26-v27-scenes}
 \end{figure*}
 
-\section{What happens when the scene changes?}
+\section{Live Perturbations and Flat-Cookie Recovery}
 \label{sec:studio}
-We built Studio so that a person can move either tray, rotate a box, change the stock or tip a row during a run. The simulator applies each change. The controller has to see the result through its usual observations. We store the initial layout and the edits to repeat the test. These are separate experiments with an interactive controller.
+The course benchmark randomizes scenes only at reset. To test how far the same visual rules generalize when the world changes \emph{mid-run}, we built an interactive desktop and browser Studio environment where a user can drag trays, rotate a target box, remove stock, or tip cookies flat while the robot is moving (Figure~\ref{fig:live-edits}). The controller receives no notification of these edits and must detect them through its normal cameras and force sensors.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.323\textwidth]{figures/green.jpg}\hfill
 \includegraphics[width=.323\textwidth]{figures/green2.jpg}\hfill
 \includegraphics[width=.323\textwidth]{figures/06-TwoTrays.jpg}
-\caption{Left and center show the same run. The green target turns from $73.1^\circ$ to $-41.0^\circ$ during approach. The source then shifts during placement. The robot finished with ten cookies. Right shows a separate run with two rotated boxes. The last two trips filled one remaining space in each box.}
+\caption{Live mid-run perturbations in Studio. Left and center: the target box rotates from $73.1^\circ$ to $-41.0^\circ$ during approach and the source tray shifts during placement; the robot adapts and packs all ten cookies. Right: two rotated target boxes packed cleanly in a separate run.}
+\label{fig:live-edits}
 \end{figure*}
 
-\paragraph{A stale image can cost one cookie.}
-In a two-box test the robot stopped at nine. It reused a detection from the preceding scene and counted an empty slot as occupied. Clearing this memory at the start of each scene restored two trips of five. On the same host the old version showed 76 errors in 96 scene changes. The corrected version showed none. In 14 full trials, the number completed in two trips rose from five to fourteen.
+\paragraph{Resetting stale visual memory.}
+In early two-box interactive trials, the robot occasionally stopped at nine cookies because a cached occupancy reading from a previous layout caused an empty slot to look full. Clearing transient visual memory on scene resets eliminated all 76 stale-slot errors observed across 96 scene changes and raised two-trip completion from 5/14 to 14/14.
 
-\paragraph{Why the fingers open twice.}
-A standing cookie measures about 6.3 mm across its thickness. Lying flat, it spans 25 mm along the same closing direction. A narrow pinch can land on the upper face. In Fig.~\ref{fig:turn}, the hand first grips the wide dimension, turns the cookie and sets it on edge. It opens again to grasp the thin sides. After a miss the controller remembers both the planned point and the actual finger position to avoid trying the same gap again.
+\paragraph{Picking up a flat cookie takes two grips and a brace.}
+An upright cookie is only 6.3\,mm thick, whereas a cookie lying flat spans 25\,mm across the gripper's closing direction. A standard narrow pinch simply taps the top face. Our revised recovery rule uses two distinct grasps (Figure~\ref{fig:turn}): first, open wide across the 25\,mm face, turn the cookie onto its edge, and brace it against a nearby cookie or the inner tray wall (Figure~\ref{fig:support}); then release and re-grasp the thin 6.3\,mm sides cleanly. After any miss, the controller remembers both the planned and actual finger positions so it avoids repeating the same failed gap.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.323\textwidth]{figures/flat.jpg}\hfill
 \includegraphics[width=.323\textwidth]{figures/upright.jpg}\hfill
 \includegraphics[width=.323\textwidth]{figures/lift.jpg}
-\caption{A local test with nine cookies already in the box. Follow the left cookie. After the arm selected it, the test placed it flat. The hand turned it onto its edge and picked it up again. The other cookie stayed on the right. The box reached ten after 226 steps.}
+\caption{Two-stage flat-cookie recovery when nine slots are already filled. After the target cookie is knocked flat mid-approach (left), the fingers span its 25\,mm wide face, stand it upright on edge (center), and open again to pinch the 6.3\,mm thin edge (right), finishing at 10/10 in 226 steps.}
 \label{fig:turn}
 \end{figure*}
-
-\paragraph{Where can the cookie lean?}
-The controller first looks for a neighboring cookie that can support one edge. It checks the gap between the two pieces and whether the gripper can reach the proposed contact point. If no pair works, it searches along the tray rim. The raised edge gives the fingers room to close on both sides.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/support.jpg}
-\caption{Two ways to turn a flat cookie in the same Studio run. On the left, a second cookie props up one edge. On the right, the inner wall holds a cookie upright. Both grasps worked. The run ended at nine out of ten.}
+\caption{Choosing a physical brace in the same run. Left: a neighboring cookie props up one edge so the fingers can re-grip. Right: when no neighbor is suitably spaced, the controller uses the tray's inner wall instead. Both pickups succeeded (run finished at 9/10).}
 \label{fig:support}
 \end{figure}
 
-We replayed the recorded starting layout and speed changes on the Mac. The attempts, gripper events and final counts matched the original run through step 5,846. Figure~\ref{fig:support} shows the two grasps that began bracing at steps 4,517 and 4,881. This run illustrates the choice of support. It is separate from the tests below.
-
-\paragraph{A controlled test of the last pickup.}
-We prefilled nine slots and changed the selected cookie's pose during approach. Each test stopped at success, the first return to observation or recovery after failure, or 520 steps. In 384 pairs the earlier Studio controller (158) passed 191 cases and version 383 passed 280. The change recovered 93 cases and lost four. Two of those four recovered with extra attempts. The other two ended at nine.
+To measure this rule cleanly, we ran 384 matched single-opportunity last-cookie trials (nine slots prefilled, final cookie knocked tilted or flat during approach). Overall first-attempt success rose from \textbf{191/384 (49.7\%)} with the initial interactive controller to \textbf{280/384 (72.9\%)} with two-stage recovery (Table~\ref{tab:flat-recovery}): isolated flat cookies gained the most (26 $\rightarrow$ 59 near, 10 $\rightarrow$ 44 far), while a flat cookie pressed tight against a neighbor gained only 38 $\rightarrow$ 40 because finger clearance remains tight.
 
 \begin{table}[htbp]
 \centering\small
-\caption{Successful finishes in one opportunity. Each row uses 64 matched cases. Isolated flat cookies benefited most.}
+\caption{First-attempt success on the final cookie (64 matched trials per condition). Isolated flat cookies benefited most from two-stage recovery.}
+\label{tab:flat-recovery}
 \begin{tabular}{@{}lrr@{}}
 \toprule
-Starting condition & Earlier & Revised\\
+Final-cookie condition & Initial & Revised \\
 \midrule
-Flat, near another cookie & 38 & 40\\
-Tilted $33^\circ$ to $48^\circ$ & 28 & 33\\
-Tilted $48^\circ$ to $60^\circ$ & 47 & 55\\
-Tilted $60^\circ$ to $70^\circ$ & 42 & 49\\
-Flat, isolated, near & 26 & 59\\
-Flat, isolated, far & 10 & 44\\
+Flat, isolated, near & 26 & 59 \\
+Flat, isolated, far & 10 & 44 \\
+Tilted $33^\circ$--$48^\circ$ & 28 & 33 \\
+Tilted $48^\circ$--$60^\circ$ & 47 & 55 \\
+Tilted $60^\circ$--$70^\circ$ & 42 & 49 \\
+Flat, next to another cookie & 38 & 40 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Placing a short row in a crowded box.}
-In one two-box layout a row came to rest on the rim. When a neighboring column is full and a short row sits off-center in the fingers, Studio 390 shifts the release point inward by up to 2.2 mm at the $3\times$ arm setting. On the same Mac layout, versions 383, 389 and 390 finished with 15, 19 and 20 cookies. This example guided the change. Four new two-box layouts also finished with 20 each, a small follow-up sample.
-
-\paragraph{When one end rests on the rim.}
-In a local Studio 390 run, the second batch of five landed at about $24^\circ$ to the horizontal. The wrist camera saw cookie color across the tray rim. The arm brought the fingers together and swept inward just above the height of a seated cookie. Four cookies dropped into place. Another pass farther along the rim settled the last one. The simulator logged each angle for analysis after the run. The controller chose the contact points from the image.
+\paragraph{Correcting rows caught on the rim.}
+When a placed row lands crooked with one end resting on the box wall, the wrist camera spots cookie color across the rim. The gripper closes its fingers and sweeps gently inward just above seated cookie height to settle the row inside (Figure~\ref{fig:rim-push}), completing the 5-step stability check without re-grasping.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=.323\textwidth]{figures/rim311.jpg}\hfill
 \includegraphics[width=.323\textwidth]{figures/rim385.jpg}\hfill
 \includegraphics[width=.323\textwidth]{figures/rim518.jpg}
-\caption{Look at the right half of the box. All five ends rest on the rim at step 311. At step 385 just the back cookie remains raised. All ten count from step 514 through step 518, completing the five stable steps.}
+\caption{Rim-push recovery after release. Five cookies catch on the right box rim (left, step 311). A first inward finger sweep drops four into place (center, step 385); a second pass settles the final cookie (right, step 518), reaching 10/10 stable.}
 \label{fig:rim-push}
 \end{figure*}
 
-\subsection{Where recovery still fails}
-On 132 previously used layouts the earlier and revised Studio controllers passed 120 and 131 cases on the same host with the same renderer. All 120 earlier successes held. We then froze version 383 and ran each of 132 new layouts once.
+\paragraph{Where recovery still fails.}
+On 132 fresh interactive scenes (Table~\ref{tab:studio-fresh}), the revised controller completed \textbf{126/132 (95.5\%)}, including \textbf{54/54} scenes with mid-run tray moves, rotations, stock edits, or single-cookie tips. However, when many cookies started flat and overlapping at once, full completion dropped to \textbf{1/6} (and 6/12 in a separate stress check): even when the camera sees the top cookie clearly, stacked neighbors leave no gap for the fingers to enter. Separating overlapping cookies before grasping remains an open problem.
 
 \begin{table}[htbp]
 \centering\small
-\caption{New Studio layouts on an RTX 4090 with CPU inference. All requested changes took effect in the 54 edited runs.}
+\caption{Full-run completion on 132 fresh interactive Studio layouts (CPU inference). All 54 mid-run edits took effect during execution.}
+\label{tab:studio-fresh}
 \begin{tabular}{@{}lr@{}}
 \toprule
-Initial state or intervention & Passed / tried\\
+Scene category & Passed / tried \\
 \midrule
-Ordinary static layout & 71/72\\
-Move, rotate, add or remove & 48/48\\
-Widespread falls at the start & 1/6\\
-Tip and move during a run & 6/6\\
+Static new layouts & 71 / 72 \\
+Mid-run move, rotate, or stock edit & 48 / 48 \\
+Mid-run tip and tray move & 6 / 6 \\
+Many cookies starting flat & 1 / 6 \\
 \midrule
-Total & 126/132\\
+\textbf{Total} & \textbf{126 / 132} \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-A separate stress test on another RTX 4090 gave 6/12 for widespread falls at the start and 8/12 for falls and movement during execution. When flat cookies overlap, the camera may see the top cookie clearly while the fingers have no room to reach its edges.
-
-\paragraph{What the audience sees.}
-The Mac clips use local CPU inference. We accelerated playback and cut out travel between some actions. With a $3\times$ arm setting, the two-box, corner, heavily tilted and rotated two-box scenes finished in 232, 357, 1,705 and 883 steps. The setting controls permitted movement per step. In a separate timing test the GitHub build took 14.70 seconds for the first scene at $3\times$ and 14.34 seconds at $10\times$ with reduced preview work. Both include simulation and rendering through receipt of the last message, excluding browser painting.
-
-The offline browser edition uses a browser camera renderer and its own end checks. The course results use the original course runner.

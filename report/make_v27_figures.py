@@ -53,8 +53,8 @@ def make_report_evolution_figure():
 
     # (a) Capability progression
     ax1.set_facecolor("#FFFFFF")
-    labels = ["Hybrid", "V22", "V23", "V24", "V25", "V26", "V27"]
-    tags = ["dove667", "Self-batch", "Calib+seek", "Hough rim", "Reach guard", "Steep yaw", "CAD clear."]
+    labels = ["Baseline", "V22", "V23", "V24", "V25", "V26", "V27"]
+    tags = ["Hybrid", "Self-batch", "Calib+seek", "Rim fit", "Reach guard", "Steep yaw", "Clearance"]
     rates = [84.29, 96.43, 100.0, 99.29, 100.0, 97.14, 100.0]
     counts = ["118/140", "135/140", "140/140", "139/140", "280/280", "136/140", "140/140"]
     x = np.arange(len(labels))
@@ -62,9 +62,9 @@ def make_report_evolution_figure():
     ax1.axvspan(-0.48, 2.48, color="#F8FAFC", zorder=0)
     ax1.axvspan(2.52, 4.48, color="#F1F5F9", zorder=0)
     ax1.axvspan(4.52, 6.48, color="#EFF6FF", zorder=0)
-    ax1.text(1.0, 76.5, "dev140 (s=30k)", ha="center", va="bottom", fontsize=7.7, color="#64748B", fontweight="bold")
-    ax1.text(3.5, 76.5, "blind140 (s=50k/70k)", ha="center", va="bottom", fontsize=7.7, color="#64748B", fontweight="bold")
-    ax1.text(5.5, 76.5, "official CLI (s=100k)", ha="center", va="bottom", fontsize=7.7, color=BLUE_PAPER, fontweight="bold")
+    ax1.text(1.0, 76.5, "Development (140)", ha="center", va="bottom", fontsize=7.6, color="#64748B", fontweight="bold")
+    ax1.text(3.5, 76.5, "Unseen Suites (140)", ha="center", va="bottom", fontsize=7.6, color="#64748B", fontweight="bold")
+    ax1.text(5.5, 76.5, "Official Blind (140)", ha="center", va="bottom", fontsize=7.6, color=BLUE_PAPER, fontweight="bold")
 
     ax1.grid(axis="y", color=GRID, linewidth=0.75, zorder=1)
     ax1.set_axisbelow(True)
@@ -108,18 +108,18 @@ def make_report_evolution_figure():
     ax1.set_ylabel("Official Episode Success (%)", fontsize=8.8, color=SLATE)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
-    ax1.set_title("(a) Capability Progression Across 18-Task course-v1 Suites", loc="left", fontsize=10.3, fontweight="bold", color=SLATE_DARK, pad=8)
+    ax1.set_title("(a) Capability Progression Across 18-Task Suites", loc="left", fontsize=10.3, fontweight="bold", color=SLATE_DARK, pad=8)
 
     # (b) CPU decision latency progression
     ax2.set_facecolor("#FFFFFF")
-    elabels = ["V10\n(2x10)", "V10-R4\n(2x10)", "V22 Base\n(eager)", "V22-V26\n(gated)", "V27\n(fast v6)"]
+    elabels = ["Early\nV10", "Cached\nV10", "Eager\nV22", "Gated\nV22-V26", "Fast-Path\nV27"]
     ex = np.arange(len(elabels))
     ax2.grid(axis="y", color=GRID, linewidth=0.75, zorder=1)
     ax2.set_axisbelow(True)
     ax2.axvspan(-0.55, 1.50, color="#F8FAFC", zorder=0)
     ax2.axvline(1.50, color="#CBD5E1", linestyle=":", linewidth=1.2, zorder=2)
-    ax2.text(0.48, 2250, "Legacy (4-thr)", ha="center", va="top", fontsize=7.7, color="#64748B", fontweight="bold")
-    ax2.text(3.05, 2250, "Course-v1 (1-thr CPU)", ha="center", va="top", fontsize=7.7, color=BLUE_PAPER, fontweight="bold")
+    ax2.text(0.48, 2250, "Early Task (4-thr CPU)", ha="center", va="top", fontsize=7.6, color="#64748B", fontweight="bold")
+    ax2.text(3.05, 2250, "Full Benchmark (1-thr CPU)", ha="center", va="top", fontsize=7.6, color=BLUE_PAPER, fontweight="bold")
 
     ax2.bar([0, 1], [236.7, 125.1], width=0.50, color=["#B0B5BC", "#94A3B8"], edgecolor="#FFFFFF", hatch="///", zorder=3)
     w = 0.34
@@ -167,7 +167,7 @@ def make_report_evolution_figure():
 def make_report_v26_v27_scenes_figure():
     bench = load_bench()
     pairs = bench["pairs"]
-    names = ["2x5\nbasic", "2x5\nadv", "2x10\nbasic", "2x10\nadv", "rotated\ntarget", "sparse\nexact-10"]
+    names = ["2x5\nBasic", "2x5\nHard", "2x10\nBasic", "2x10\nHard", "Rotated\nBox", "Exact-10\nSparse"]
     v26_steps = [p["v26"]["steps"] for p in pairs]
     v27_steps = [p["v27"]["steps"] for p in pairs]
     v26_sim = [p["v26"]["sim_s"] for p in pairs]
@@ -193,17 +193,17 @@ def make_report_v26_v27_scenes_figure():
     ax1.set_yticklabels(names, fontsize=8.3)
     ax1.invert_yaxis()
     ax1.set_xlim(0, 4250)
-    ax1.set_xlabel("Control Steps to Official Success", fontsize=8.6, color=SLATE)
+    ax1.set_xlabel("Control Steps to Completion", fontsize=8.6, color=SLATE)
     ax1.spines["top"].set_visible(False)
     ax1.spines["right"].set_visible(False)
     ax1.legend(loc="lower right", fontsize=7.5, frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1")
-    ax1.set_title("(a) Control Steps per Matched Scene (s=100000)", loc="left", fontsize=10.1, fontweight="bold", color=SLATE_DARK, pad=8)
+    ax1.set_title("(a) Control Steps Across Six Matched Scenes", loc="left", fontsize=10.1, fontweight="bold", color=SLATE_DARK, pad=8)
 
     ax2.grid(axis="x", color=GRID, linewidth=0.75, zorder=1)
     ax2.set_axisbelow(True)
-    ax2.barh(y - h / 2, v26_sim, height=h, color="#CBD5E1", label="V26 Sim + EGL Render", zorder=3)
+    ax2.barh(y - h / 2, v26_sim, height=h, color="#CBD5E1", label="V26 Physics + Rendering", zorder=3)
     ax2.barh(y - h / 2, v26_pol, left=v26_sim, height=h, color=AMBER, label="V26 Policy CPU (245.4 s; 17.3%)", zorder=3)
-    ax2.barh(y + h / 2, v27_sim, height=h, color="#93C5FD", label="V27 Sim + EGL Render", zorder=3)
+    ax2.barh(y + h / 2, v27_sim, height=h, color="#93C5FD", label="V27 Physics + Rendering", zorder=3)
     ax2.barh(y + h / 2, v27_pol, left=v27_sim, height=h, color=BLUE_PAPER, label="V27 Policy CPU (5.38 s; 1.18%)", zorder=3)
     for i in range(len(names)):
         w26 = pairs[i]["v26"]["wall_s"]
@@ -216,11 +216,11 @@ def make_report_v26_v27_scenes_figure():
     ax2.set_yticklabels(names, fontsize=8.3)
     ax2.invert_yaxis()
     ax2.set_xlim(0, 455)
-    ax2.set_xlabel("End-to-End Wall Time (seconds)", fontsize=8.6, color=SLATE)
+    ax2.set_xlabel("Total Runtime (seconds)", fontsize=8.6, color=SLATE)
     ax2.spines["top"].set_visible(False)
     ax2.spines["right"].set_visible(False)
     ax2.legend(loc="lower right", fontsize=7.2, frameon=True, facecolor="#FFFFFF", edgecolor="#CBD5E1")
-    ax2.set_title("(b) End-to-End Wall Time Breakdown (1,418 s to 455 s)", loc="left", fontsize=10.1, fontweight="bold", color=SLATE_DARK, pad=8)
+    ax2.set_title("(b) End-to-End Runtime Breakdown (1,418 s to 455 s)", loc="left", fontsize=10.1, fontweight="bold", color=SLATE_DARK, pad=8)
 
     fig.subplots_adjust(left=0.08, right=0.985, top=0.88, bottom=0.17)
     for ext in ("png", "pdf"):

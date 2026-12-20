@@ -1,15 +1,16 @@
-# Group 3 research report — V1–V10, A1, V22–V27, and Interactive Studio
+# Group 3 technical report — explicit rule-based dual-arm cookie-packing policy
 
-**Latest Full PDF (V1–V27 & Studio):** [Group3_Report.pdf](Group3_Report.pdf)  
+**Latest Full PDF (9-page main paper + 4-page appendix):** [Group3_Report.pdf](Group3_Report.pdf)  
 **Legacy V1–V10 + A1 Archive PDF:** [group3_rule_policy_v10.pdf](group3_rule_policy_v10.pdf)
 
 **Authors:** Yicheng Zhao, Sihua Zhang, Ruilin Gao (Group 3).
 
-The two-column paper covers:
-- **Figure 1 (`figures/fig1_v27_architecture.png`)**: Full closed-loop V27 dual-path public-observation architecture (`Phase Gate`, `Vision & Planning Path`, `Latched Plan & Pose Cache`, `Scalar Motion Fast Path`).
-- **Sections 1–7**: Legacy `0729068` V1–V10 advisor–executor loop, A1 development regression, and V10-vs-SmolVLA computation latency study.
-- **Section 8 (`10_course.tex`)**: Intermediate capability and efficiency progression from V10 through V22–V26 to V27 (`figures/fig_v10_to_v27_evolution.pdf`, Table 6), official `course-v1` 4×140 results (558/560, 99.6%, plus 140/140 package check), and per-scene V26-vs-V27 step/wall-time analysis (`figures/fig_v26_vs_v27_scenes.pdf`).
-- **Section 9**: Interactive Studio perturbation and flat-cookie recovery experiments.
+The report presents our explicit, public-observation rule-based policy and its iterative agent-assisted evolution:
+- **Section 1 & Figure 1 (`figures/fig1_v27_architecture.png`)**: Final dual-path rule-based architecture (Public Sensors → Phase Gate → Vision & Rule Planning ~20% vs. Fast Geometric Motion ~80%, 0.025 ms).
+- **Sections 2–3**: The AI advisor–executor workflow and the four core lessons from V1–V10.
+- **Section 4 (`10_course.tex`)**: Full V10→V27 capability and efficiency progression (`figures/fig_v10_to_v27_evolution.pdf`, Table 1), official 4×140 benchmark results (558/560, 99.6%, plus 140/140 package audit), and per-scene runtime breakdown (`figures/fig_v26_vs_v27_scenes.pdf`).
+- **Section 5**: Interactive Studio live perturbations and two-stage flat-cookie recovery.
+- **Appendices A–D**: Archived V5–V10 matched tables, V10/A1 per-cell records, V10-vs-SmolVLA replay latency study, and reproducibility guide.
 
 **Read in this order:** the PDF; [final code](../frozen_policy_v10/); [historical versions](../history/README.md); [first test](../results/v10_official_grid_summary.json); [independent replication](../results/retest/README.md). The public assignment's source column 1 is used in both numerical headline tables.
 

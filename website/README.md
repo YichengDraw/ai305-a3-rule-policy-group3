@@ -2,7 +2,7 @@
 
 ## 从浏览器开始
 
-1. 打开 [私有构建记录](https://github.com/YichengDraw/ai305-a3-rule-policy-v27/actions/workflows/pages.yml)，从最近一次成功运行下载 **A3-Studio-offline**，解压。下载需要仓库访问权限。文件过期后可以重新运行构建。
+1. 打开 [私有构建记录](https://github.com/YichengDraw/ai305-a3-rule-policy-group3/actions/workflows/pages.yml)，从最近一次成功运行下载 **A3-Studio-offline**，解压。下载需要仓库访问权限。文件过期后可以重新运行构建。
 2. 电脑可用 Chrome 或 Edge 打开 `A3-Studio.html`，手机可用支持 WebGL 2、WebAssembly 和 Worker 内 OffscreenCanvas 的浏览器打开网站。先选 **Vision**、**DUO** 和 **3×**，点 **Start**。首次启动会加载浏览器内的 Python 环境。单文件运行时可以断网。
 3. 在 **Scene** 拖动托盘、旋转目标盒或编辑饼干。运行中可换速、暂停、单步、用 **Nudge** 轻推目标盒或用 **Remove 1** 移走一块饼干。夹爪伸到盒内时，相关移动会等待抬手。暂停后先继续运行，排队的改动才有机会生效。**Reset** 保留自定义布局，选预设可重新载入初始布局。
 4. 暂停或结束后可用 **Replay** 回看动作，拖动时间轴逐步查看。回放保留最近一段画面，长度取决于设备与场景。**Record** 按实际显示时间录制主画面，浏览器支持时可下载 MP4 或 WebM。手机上单指旋转视角，双指缩放或平移。
@@ -43,7 +43,7 @@
 在 GitHub CLI 已登录、有仓库管理权限、main 分支与远端一致的环境运行。直接推送不发布。
 
 1. 私有演练用 `bash website/publish.sh --check`。检查构建并在 Windows、macOS 离线跑完 DUO 和 CORNER，部署任务保持跳过。另可手动运行 Actions → Studio launch check，分别在 Windows x64 与 Apple Silicon 环境解压、启动并完成 DUO。
-2. **仅在团队明确同意公开整个仓库和历史之后**，运行 `bash website/publish.sh --publish`。该命令会将 YichengDraw/ai305-a3-rule-policy-v27 设为公开，启用 Pages，触发部署并匿名检查站点首页、两份下载、初始图和回放。若网络中断，先检查工作流状态，可用 `python3 website/verify_public.py <站点地址>` 单独检查成品。
-3. 默认地址为 https://yichengdraw.github.io/ai305-a3-rule-policy-v27/ ，实际链接以 GitHub Pages 返回值为准。
+2. **仅在团队明确同意公开整个仓库和历史之后**，运行 `bash website/publish.sh --publish`。该命令会将 YichengDraw/ai305-a3-rule-policy-group3 设为公开，启用 Pages，触发部署并匿名检查站点首页、两份下载、初始图和回放。若网络中断，先检查工作流状态，可用 `python3 website/verify_public.py <站点地址>` 单独检查成品。
+3. 默认地址为 https://yichengdraw.github.io/ai305-a3-rule-policy-group3/ ，实际链接以 GitHub Pages 返回值为准。
 
 仓库历史包含课程报告、成员署名、提交者邮箱和旧实验路径。仓库变为公开后这些内容也会公开。只想发布编辑器时，保留本仓库私有并另建获准的公开仓库。
