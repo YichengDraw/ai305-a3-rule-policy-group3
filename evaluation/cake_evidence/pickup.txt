@@ -1,0 +1,27 @@
+1 observe batch 0.0 pick [0. 0. 0.] place [0. 0. 0.] jaw 1.0 touch [0. 0.] score 0
+1 observe running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 16.88
+4 approach running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 25.56
+8 approach batch 1.0 pick [0.0434 0.4347 0.7638] place [0.0429 0.0223 0.7656] jaw 1.0 touch [0. 0.] score 0
+16 align batch 1.0 pick [0.0439 0.4347 0.7638] place [0.0429 0.0223 0.7656] jaw 1.0 touch [0. 0.] score 0
+24 preclose batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.847 touch [0. 0.] score 0
+25 preclose running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 41.77
+32 descend batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.031 touch [0. 0.] score 0
+40 descend batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.031 touch [0.09 0.  ] score 0
+48 descend batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.033 touch [0.13 0.8 ] score 0
+50 close running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 49.66
+56 close batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.011 touch [0.25 0.42] score 0
+64 lift batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.011 touch [0.34 0.34] score 0
+72 transport batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.011 touch [0.52 0.51] score 0
+75 transport running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 58.46
+80 transport batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.011 touch [0.51 0.52] score 0
+88 transport batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.011 touch [0.51 0.52] score 0
+96 place batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.011 touch [0.52 0.51] score 0
+100 place running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 68.67
+104 place batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.011 touch [0.52 0.52] score 0
+112 open batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.031 touch [0.   0.01] score 0
+120 retract batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.031 touch [0. 0.] score 1
+125 retract running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 77.51
+128 verify batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 0.46 touch [0. 0.] score 1
+136 verify batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 1.0 touch [0. 0.] score 1
+144 verify batch 1.0 pick [0.0436 0.4201 0.7638] place [0.0429 0.0223 0.7656] jaw 1.0 touch [0. 0.] score 1
+150 verify running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 97.29

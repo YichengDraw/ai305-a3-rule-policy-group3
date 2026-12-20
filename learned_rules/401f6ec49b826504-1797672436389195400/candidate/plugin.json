@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "analysis": "青色盒沿和紫色物料分别导致零目标和空库存。拆分两路颜色校正，共享连通域与阴影计算。复用原生空间建模和抓取，验收范围仅限双曝光感知与进入接近阶段。",
+  "plugins": [
+    {
+      "id": "appearance.cyan_tray",
+      "stage": "appearance",
+      "module": "tray",
+      "change": "algorithm"
+    },
+    {
+      "id": "appearance.violet_stock",
+      "stage": "appearance",
+      "module": "stock",
+      "change": "algorithm"
+    }
+  ]
+}

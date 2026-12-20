@@ -131,6 +131,11 @@
     display: flex; flex-direction: column; gap: 12px;
   }
   .pop-title { font-size: 12px; font-weight: 650; }
+  #pluginPanel { margin-top: 8px; font-size: 12px; }
+  #pluginPanel summary { cursor: pointer; color: var(--muted); }
+  #pluginNeed { width: 100%; margin: 9px 0 4px; padding: 8px; font: inherit;
+    background: var(--bg); color: var(--text); border: 1px solid var(--line-hi); border-radius: 7px; }
+  #pluginPlan { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .pop-note { font-size: 11px; color: var(--muted); line-height: 1.45; }
   .field { display: flex; flex-direction: column; gap: 6px; }
   .field > label, .field > .lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
@@ -185,7 +190,7 @@
   details.more > summary:hover { color: var(--text); }
 
   .swatches {
-    display: flex; align-items: center; gap: 3px; margin-bottom: 10px; padding: 3px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 3px; margin-bottom: 10px; padding: 3px;
     background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
   }
   .swatch {
@@ -235,6 +240,7 @@
   .ck-cell.on.c-cocoa { background: #7c4223; border-color: #a65e36; }
   .ck-cell.on.c-matcha { background: #669933; border-color: #88be4f; }
   .ck-cell.on.c-berry { background: #c74d61; border-color: #e67084; }
+  .ck-cell.on.c-teal { background: #0ddeb3; border-color: #57eac9; }
   .ck-cell.tilt-mild { box-shadow: inset 0 0 0 1.5px #fde68a; background: #f59e0b !important; }
   .ck-cell.tilt-fallen { box-shadow: inset 0 0 0 1.5px #fecaca; background: #e11d48 !important; }
   .tgt-prefill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
@@ -629,6 +635,7 @@
         <button type="button" class="swatch" data-color="cocoa" style="--chip:#9a5a35" aria-pressed="false" title="Cocoa · all cookies">Cocoa</button>
         <button type="button" class="swatch" data-color="matcha" style="--chip:#669933" aria-pressed="false" title="Matcha · all cookies">Matcha</button>
         <button type="button" class="swatch" data-color="berry" style="--chip:#c74d61" aria-pressed="false" title="Berry · all cookies">Berry</button>
+        <button type="button" class="swatch" id="tealSwatch" data-color="teal" style="--chip:#0ddeb3;display:none" aria-pressed="false" title="Test recovery with a color outside the original detector palette">Teal</button>
       </div>
       <div class="toolbar">
         <div class="seg" id="brushSeg">
@@ -749,6 +756,14 @@
         <div class="phase-strip" id="phaseStrip"></div>
         <span class="card-meta" id="stepClockLabel">Step 0</span>
       </div>
+      <div class="m-sub" id="recoveryAgent" hidden></div>
+      <details id="pluginPanel" hidden>
+        <summary>Task changes &amp; active plugins</summary>
+        <input id="pluginNeed" aria-label="Describe task changes" autocomplete="off"
+               placeholder="Optional · e.g. purple triangular slices, octagonal trays">
+        <div class="pop-note">Applied on Start. Leave blank to diagnose from observations.</div>
+        <div class="pop-note" id="pluginPlan"></div>
+      </details>
       <div class="tel-grid">
         <div class="metric-card">
           <div class="m-label">Cookies in target</div>
@@ -1394,6 +1409,13 @@ function connectWS() {
   };
   ws.onmessage = (ev) => {
     const msg = JSON.parse(ev.data);
+    if (msg.type === "coding") {
+      const banner = document.getElementById("recoveryAgent");
+      banner.hidden = false;
+      banner.textContent = "Coding Agent · " + msg.stage +
+        (msg.stage.startsWith("background") ? " · control running" : " · simulation paused");
+      return;
+    }
     const accepted = !!awaitingEdit && msg.edit_id === awaitingEdit;
     if (accepted) { awaitingEdit = null; pendingEpochBump = false; }
     if (waitingNudge && msg.edit_id === waitingNudge) nudgeStatus(null);
@@ -1617,6 +1639,10 @@ function sendCmd(obj) {
   if (ws && ws.readyState === WebSocket.OPEN) {
     // Commit any pending local designer edit before starting, stepping, or changing settings.
     if (["start", "step", "pause"].includes(obj.type)) {
+      const field = document.getElementById("pluginNeed");
+      if (obj.type !== "pause" && appState?.policy?.agent && field.dataset.edited) {
+        obj.requirement = field.value.trim();
+      }
       // A keypress can arrive while the pointer is still held down.
       finishBoxDrag();
       finishPainting();
@@ -1912,7 +1938,7 @@ function cookieFlavor() {
   return spec.cookie_color === "auto" ? (appState?.auto_color || "golden") : spec.cookie_color;
 }
 function getCookieFillHex() {
-  const map = { golden: "#e8a33a", cocoa: "#9a5a35", matcha: "#79b045", berry: "#d9637a", auto: "#e8a33a" };
+  const map = { golden: "#e8a33a", cocoa: "#9a5a35", matcha: "#79b045", berry: "#d9637a", teal: "#0ddeb3", auto: "#e8a33a" };
   return map[cookieFlavor()] || "#e8a33a";
 }
 function rrect(x, y, w, h, r) {
@@ -3085,6 +3111,41 @@ function renderAllUI(st) {
     }
   });
   document.getElementById("phaseName").textContent = phName;
+  const recovery = document.getElementById("recoveryAgent");
+  const agent = pol.agent;
+  document.getElementById("pluginPanel").hidden = !agent?.coding;
+  document.getElementById("tealSwatch").style.display = agent ? "" : "none";
+  recovery.hidden = !agent;
+  if (agent) {
+    const info = agent.last;
+    const coding = agent.coding;
+    if (coding) {
+      const field = document.getElementById("pluginNeed");
+      if (!field.dataset.edited) field.value = coding.request || "";
+      field.disabled = st.status === "running" || st.status === "paused";
+      if (document.getElementById("pluginPanel").open) {
+        const review = new Set(coding.requirement.review);
+        const lines = Object.entries(coding.pipeline).map(([stage, names]) => {
+          const decision = coding.review?.[stage];
+          return (review.has(stage) || decision ? "Check " : "Reuse ") + stage + " · " +
+            names.join(" → ") + (decision ? "\n  " + decision : "");
+        });
+        if (coding.mode === "1" && coding.remaining_s != null) {
+          const active = coding.background ? coding.status + " · background " + coding.background : coding.status;
+          lines.unshift(active + " · " + Math.ceil(coding.remaining_s) +
+            " s left · " + coding.confirmed_batches + " confirmed batches");
+        }
+        document.getElementById("pluginPlan").textContent = lines.join("\n");
+      }
+    }
+    const label = coding?.mode === "1" || coding?.version ? "Coding Agent" : "Recovery agent";
+    const elapsed = coding?.seconds > 0.1 ? " · blocking " + coding.seconds.toFixed(1) + " s"
+      : agent.vision_ms ? " · vision " + (agent.vision_ms / 1000).toFixed(2) + " s" : "";
+    recovery.textContent = info
+      ? label + " · " + info.reason + " → " + info.decision + elapsed
+      : label + " · monitoring";
+    recovery.title = agent.history.map(e => "Step " + e.step + " · " + e.reason + " → " + e.decision).join("\n");
+  }
 
   // Viewport HUD chip
   const latStr = pol.last_ms < 0.5 ? `${(pol.last_ms * 1000).toFixed(0)} μs` : `${pol.last_ms.toFixed(2)} ms`;
@@ -3189,6 +3250,8 @@ document.querySelectorAll("#layoutSeg button").forEach((b) => {
   };
 });
 
+document.getElementById("pluginNeed").oninput = e => { e.target.dataset.edited = "1"; };
+document.getElementById("pluginPanel").ontoggle = () => { if (appState) renderAllUI(pendingValues(appState)); };
 document.querySelectorAll("#colorSwatches .swatch").forEach((s) => {
   s.onclick = () => {
     if (s.disabled || !appState || activeGesture() || !canEdit() || (!window.studioPreview && ws?.readyState !== WebSocket.OPEN)) return;

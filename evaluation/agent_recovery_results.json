@@ -1,0 +1,108 @@
+{
+  "initial_layout": "mac390/duo390/run.json",
+  "arm_speed": 3,
+  "scope": "Appearance only. Original collision bodies and scoring. Timed from the first control step.",
+  "runs": [
+    {
+      "case": "mixed",
+      "baseline": false,
+      "status": "success",
+      "steps": 243,
+      "locked_s": 16.156,
+      "total_s": 176.43,
+      "score": 10,
+      "agent": {
+        "last": {
+          "step": 1,
+          "reason": "calibration",
+          "decision": "vision adapted",
+          "trials": 1,
+          "occupied": 79,
+          "boxes": 2
+        },
+        "vision": {
+          "trays": [
+            [
+              0.5096524953842163,
+              0.04639175161719322,
+              0.4433497488498688
+            ],
+            [
+              0.07586207240819931,
+              0.19266055524349213,
+              0.7324414849281311
+            ]
+          ],
+          "material": [
+            0.032258063554763794,
+            0.5360000133514404,
+            0.4316546618938446
+          ],
+          "tolerance": 0.075,
+          "seal": 0
+        },
+        "vision_ms": 4039.83,
+        "motion": null,
+        "gain": 1.0,
+        "history": [
+          {
+            "step": 1,
+            "reason": "calibration",
+            "decision": "vision adapted",
+            "trials": 1,
+            "occupied": 79,
+            "boxes": 2
+          }
+        ]
+      }
+    },
+    {
+      "case": "outline",
+      "baseline": false,
+      "status": "success",
+      "steps": 241,
+      "locked_s": 16.589,
+      "total_s": 166.769,
+      "score": 10,
+      "agent": {
+        "last": {
+          "step": 1,
+          "reason": "calibration",
+          "decision": "vision adapted",
+          "trials": 1,
+          "occupied": 79,
+          "boxes": 2
+        },
+        "vision": {
+          "trays": [
+            [
+              0.07580175250768661,
+              0.1919642835855484,
+              0.733137845993042
+            ]
+          ],
+          "material": [
+            0.032258063554763794,
+            0.5360000133514404,
+            0.4316546618938446
+          ],
+          "tolerance": 0.075,
+          "seal": 0
+        },
+        "vision_ms": 3848.08,
+        "motion": null,
+        "gain": 1.0,
+        "history": [
+          {
+            "step": 1,
+            "reason": "calibration",
+            "decision": "vision adapted",
+            "trials": 1,
+            "occupied": 79,
+            "boxes": 2
+          }
+        ]
+      }
+    }
+  ]
+}

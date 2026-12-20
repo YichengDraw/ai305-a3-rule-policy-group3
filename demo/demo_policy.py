@@ -26,6 +26,7 @@ from torch import Tensor
 from torch.nn import functional as F
 
 from .slot_reader import initial_slots
+from .plugin_spec import NATIVE
 from .source_reader import (
     SourceSelectionMemory,
     calibrate_wrist_packet_span,
@@ -1745,11 +1746,8 @@ class DemoFreeDragV27Policy(V27Policy):
         self._upright_map_cache: tuple[int, dict[str, Any]] | None = None
         self._reset_eff_state()
         super().__init__(device=device, **kwargs)
-        self._install_wide_rgb_vision()
-        self._install_calibration_fallbacks()
-        self._install_adaptive_freedrag_pitch()
-        self._install_universal_prefill_and_planner()
-        self._install_control_guards()
+        for _, install in NATIVE:
+            getattr(self, install)()
 
     def _install_calibration_fallbacks(self):
         source = self.actor._estimator.source
@@ -6371,6 +6369,9 @@ class DemoFreeDragV27Policy(V27Policy):
                 p_in["source_lean_evidence"] = p_in["source_lean_evidence"].clone()
                 p_in["source_lean_evidence"][0, outer_u10] = 0.0
 
+            inventory_plugin = getattr(self, "_refine_inventory", None)
+            if inventory_plugin is not None:
+                p_in = inventory_plugin(p_in)
             act, ns, dbg = orig_ctrl_forward(p_in, public, state_in)
 
             if public.shape[0] == 1:
@@ -11073,6 +11074,9 @@ def make_demo_policy(
 
 def policy_needs_vision_cameras(pol: V27Policy, observation=None) -> bool:
     """Return True iff the next ``pol.act()`` call will read RGB camera images."""
+    custom = getattr(pol, "task_cameras", None)
+    if custom is not None:
+        return bool(custom(observation))
     if (getattr(pol,'_bracing',None) or {}).get('capture'):
         return True
     scan=getattr(pol,"_survey",None)
@@ -11101,6 +11105,9 @@ def policy_needs_vision_cameras(pol: V27Policy, observation=None) -> bool:
 
 def read_policy_telemetry(pol: V27Policy) -> dict[str, Any]:
     """Read non-intrusive live HUD telemetry from V27Policy."""
+    custom = getattr(pol, "task_telemetry", None)
+    if custom is not None:
+        return custom()
     mc = getattr(pol, "_motion_cache", None)
     in_tier1 = bool(mc is not None and mc.valid and (mc.phase_idx in _MOTION_PHASES))
     if in_tier1:
@@ -11118,9 +11125,9 @@ def read_policy_telemetry(pol: V27Policy) -> dict[str, Any]:
     tgt_known = bool(pol.state["initial_target_known"][0, 0].item() > 0.5)
     detected_targets = []
     if tgt_known:
-        tg = pol.state["target_geometry"][0].detach().cpu().numpy().reshape(2, 7)
-        tv = pol.state["target_geometry_valid"][0].detach().cpu().numpy().reshape(2)
-        for bi in range(2):
+        tg = pol.state["target_geometry"][0].detach().cpu().numpy().reshape(-1, 7)
+        tv = pol.state["target_geometry_valid"][0].detach().cpu().numpy().reshape(-1)
+        for bi in range(len(tv)):
             if float(tv[bi]) > 0.5:
                 detected_targets.append(
                     {

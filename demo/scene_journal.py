@@ -50,6 +50,13 @@ class SceneJournal:
         pol=payload.get("policy") or {}
         phase=pol.get("phase_idx",-1)
         with self.lock:
+            coding = (pol.get("agent") or {}).get("coding")
+            if coding:
+                if result["step"] == 1 and coding.get("request"):
+                    self.initial["requirement"] = coding["request"]
+                if coding.get("version"):
+                    result["plugins"] = coding["pipeline"]
+                    result["version"] = coding["version"]
             method = pol.get("grip_action") or ""
             grip = (phase, method)
             if grip != self.last_grip and (phase in (3,4,5,6) or method):

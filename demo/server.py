@@ -1013,6 +1013,7 @@ class SimWorker:
                 own_hd_renderer=(self._render_worker is None),
                 defer_design_cameras=True,
             )
+            session.coding_progress = self._emit
             if self._render_worker is not None:
                 session._before_env_close_cb = self._on_before_env_close
                 session._before_model_edit_cb = self._drain_render
@@ -1270,6 +1271,8 @@ class SimWorker:
                                 if payload is not None:
                                     self._submit_hd(session, payload, emit=True, wait=True)
                                 raise ValueError(shortage_err)
+                            if session.step_count == 0 and "requirement" in cmd and hasattr(session.policy, "agent"):
+                                session.policy.agent.code.set_requirement(str(cmd["requirement"]))
                             session.status = "running"
                             self._clear_fps()
                             self._next_step_at = 0.0
@@ -1309,6 +1312,8 @@ class SimWorker:
                                     self._submit_hd(session, settle_pl, emit=True, wait=True)
                                 raise ValueError(shortage_err)
                             if session.status in ("design", "paused", "running"):
+                                if session.step_count == 0 and "requirement" in cmd and hasattr(session.policy, "agent"):
+                                    session.policy.agent.code.set_requirement(str(cmd["requirement"]))
                                 session.status = "paused"
                                 payload = session.step_once(
                                     render_ui=True,

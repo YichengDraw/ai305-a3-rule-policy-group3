@@ -7,6 +7,12 @@
 
 ## 双臂交互演示 · mac390
 
+**[Coding Agent](demo/CODING_AGENT.md)**　双击 [Start-Coding-Agent.cmd](Start-Coding-Agent.cmd) 使用已登录的 Codex CLI。在本机 Studio 的 Adaptive 模式下，Agent 每局复用同一个 Codex 会话，结合[项目手册](demo/AGENT_MEMORY.md)、相机图和执行反馈在后台分析与编写插件。在线修改直接进入仿真控制流程，整局成功后将已用的插件保存到 [learned_rules](learned_rules/)。
+
+**[需求与插件组合](demo/CODING_AGENT.md#需求与插件组合)**　展开 **Task changes & active plugins**，在 Start 前填写变化描述。Agent 根据[需求映射](demo/requirement_map.json)和[常驻记忆](demo/AGENT_MEMORY.md)定位受影响的阶段。除了局部插件，Agent 还可在[同一条控制流程](demo/CODING_AGENT.md#底层控制程序)中重写底层公式、替换策略模块、重排原生安装顺序或重写控制入口。[控制进程](demo/CODING_AGENT.md#控制输入与隔离)只接收公开传感器数据和显式任务要求。底层插件与仿真器分进程运行，只应使用可信代码。已有[青色盒沿与紫色物料组合](learned_rules/401f6ec49b826504-1797672436389195400/composition.json)可离线复用。
+
+普通启动器默认离线复用已验证的规则，并保留[内置故障恢复](demo/RECOVERY.md)。选 **Adaptive → DUO → Teal → Start** 可以试验原色表以外的物料。冻结版 V27 和纯浏览器版沿用原策略。
+
 [四局实测与操作说明](evaluation/Studio_placement.md) · [浏览器版与发布](website/README.md) · [提速记录](evaluation/Studio_speed.md)
 
 **免安装体验**　从 [GitHub Actions](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/workflows/pages.yml) 最近一次成功构建下载 **A3-Studio-offline**，完整解压，用桌面 Chrome 或 Edge 打开 `A3-Studio.html`。默认选 **Vision β**，直接点 **Start**。建议先试 DUO，再拖动盒子或修改角度。浏览器在本机处理相机图像和物理仿真。需要对照原生效果时，使用下面的 Python 版。轻量下载 **A3-Studio-Lite** 只支持两个固定演示。

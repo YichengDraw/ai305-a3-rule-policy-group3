@@ -27,6 +27,8 @@ def play(record, *, finish=False):
         s.journal=SceneJournal()
         s.set_hw_speed(initial["arm_speed"])
         state=s.apply_scene(CustomSceneSpec(**initial["spec"]))
+        if initial.get("requirement") and hasattr(s.policy, "agent"):
+            s.policy.agent.code.set_requirement(initial["requirement"])
         s.status="running"
         when=iter(events)
         ev=next(when,None)

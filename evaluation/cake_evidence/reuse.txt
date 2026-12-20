@@ -1,0 +1,16 @@
+1 observe running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 16.37
+4 approach running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 24.37
+25 preclose running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 37.97
+50 close running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 45.93
+75 transport running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 53.29
+100 place running 0 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 59.23
+125 retract running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 65.12
+150 verify running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 84.14
+175 verify running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 103.81
+200 verify running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 123.61
+225 verify running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 137.74
+250 align running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 153.31
+275 descend running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 163.58
+300 lift running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 172.22
+325 place running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 182.05
+350 retract running 1 {'step': 1, 'reason': 'target+material', 'decision': 'Python rule reused', 'version': '401f6ec49b826504-1797667848092541800'} 190.87

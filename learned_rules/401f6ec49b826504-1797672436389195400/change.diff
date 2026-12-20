@@ -1,0 +1,79 @@
+--- a/plugin.json
++++ b/plugin.json
+@@ -0,0 +1,18 @@
++{
++  "schema": 1,
++  "analysis": "青色盒沿和紫色物料分别导致零目标和空库存。拆分两路颜色校正，共享连通域与阴影计算。复用原生空间建模和抓取，验收范围仅限双曝光感知与进入接近阶段。",
++  "plugins": [
++    {
++      "id": "appearance.cyan_tray",
++      "stage": "appearance",
++      "module": "tray",
++      "change": "algorithm"
++    },
++    {
++      "id": "appearance.violet_stock",
++      "stage": "appearance",
++      "module": "stock",
++      "change": "algorithm"
++    }
++  ]
++}
+--- a/rule.py
++++ b/rule.py
+@@ -1,16 +1,10 @@
+-"""Editable robot policy plugin. Full Python, with numpy and OpenCV available.
+-
+-adapt is called on public RGB observations before the existing vision pipeline.
+-Return a dict containing the original sensor fields, with any RGB edits.
+-For motion incidents add control(action, obs, context), returning 14 Cartesian
+-commands. This file is loaded as candidate.rule, so relative imports work.
+-"""
++"""Connected components and shaded edges, shared by independent tray and stock plugins."""
+ from __future__ import annotations
+ import cv2
+ import numpy as np
+ 
+ 
+-def _canonical(rgb):
++def _canonical(rgb, component):
+     r, g, b = rgb.astype(np.float32).transpose(2, 0, 1)
+     out = rgb.copy()
+     # Cyan tray faces and violet stock share a blue maximum. Require
+@@ -18,7 +12,7 @@
+     for low, mid, ratio, base, target in (
+         (r, g, .82, 230., [185, 193, 202]),
+         (g, r, .57, 183., [226, 155, 30]),
+-    ):
++    )[component:component+1]:
+         span = b - low
+         hue = (mid - low) / np.maximum(span, 1)
+         core = (b >= 12) & (span > .58*b) & (abs(hue-ratio) < .19)
+@@ -37,9 +31,9 @@
+     return out
+ 
+ 
+-def adapt(obs, context):
++def recolor(obs, component):
+     result = dict(obs)
+     for key in ('observation.images.front', 'observation.images.left_wrist'):
+         if key in obs:
+-            result[key] = _canonical(obs[key])
++            result[key] = _canonical(obs[key], component)
+     return result
+--- a/stock.py
++++ b/stock.py
+@@ -0,0 +1,5 @@
++from .rule import recolor
++
++
++def adapt(obs, context):
++    return recolor(obs, 1)
+--- a/tray.py
++++ b/tray.py
+@@ -0,0 +1,5 @@
++from .rule import recolor
++
++
++def adapt(obs, context):
++    return recolor(obs, 0)

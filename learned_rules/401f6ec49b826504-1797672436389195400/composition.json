@@ -1,0 +1,66 @@
+{
+  "requirement": {
+    "id": "98a34deaa83ae13a",
+    "description": "青色八边形目标盒，紫色三角形蛋糕",
+    "explicit": [
+      "appearance",
+      "container_geometry",
+      "object_geometry"
+    ],
+    "inferred": [],
+    "signal": "target+material",
+    "review": [
+      "appearance",
+      "inventory",
+      "verification",
+      "geometry",
+      "placement",
+      "grasp"
+    ],
+    "reuse": [
+      "motion"
+    ]
+  },
+  "parent": "401f6ec49b826504-1797667848092541800",
+  "active": [],
+  "pipeline": {
+    "appearance": [
+      "appearance.cyan_tray",
+      "appearance.violet_stock",
+      "mac390.wide_rgb"
+    ],
+    "geometry": [
+      "mac390.wide_rgb"
+    ],
+    "inventory": [
+      "mac390.inventory_planner"
+    ],
+    "grasp": [
+      "mac390.grasp_pitch"
+    ],
+    "placement": [
+      "mac390.inventory_planner"
+    ],
+    "motion": [
+      "mac390.control_guards"
+    ],
+    "verification": [
+      "mac390.release_verifier"
+    ]
+  },
+  "analysis": "青色盒沿和紫色物料分别导致零目标和空库存。拆分两路颜色校正，共享连通域与阴影计算。复用原生空间建模和抓取，验收范围仅限双曝光感知与进入接近阶段。",
+  "plugins": [
+    {
+      "id": "appearance.cyan_tray",
+      "stage": "appearance",
+      "module": "tray",
+      "change": "algorithm"
+    },
+    {
+      "id": "appearance.violet_stock",
+      "stage": "appearance",
+      "module": "stock",
+      "change": "algorithm"
+    }
+  ]
+}

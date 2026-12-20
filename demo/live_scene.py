@@ -1451,7 +1451,12 @@ def commit_if_clear(session, *, on_submit=False):
         session._set_front_rgb(after)
         session._fresh_cams.add("front")
         session.obs["observation.images.front"] = after
-        observe_change(session.policy, before, after)
+        if hasattr(session.policy, "observe_edit"):
+            session.policy.observe_edit(before, after)
+        else:
+            observe_change(session.policy, before, after)
+    elif hasattr(session.policy, "observe_edit"):
+        session.policy.observe_edit(None, None)
     else:
         session.policy._init_frame_cache = session.policy._init_front_cache = None
         session.policy._tray_check = None

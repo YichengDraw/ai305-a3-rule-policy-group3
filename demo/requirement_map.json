@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "goal": "把物体从源容器搬运到目标容器，并使用观测验证放置结果",
+  "stages": {
+    "appearance":   {"kind":"vision", "function":"adapt", "native":"wide_rgb", "purpose":"前视、腕部外观与标定特征", "test":"两档曝光下两路相机均可用，保留原来可见的目标"},
+    "geometry":     {"kind":"vision", "function":"refine", "native":"wide_rgb", "purpose":"容器边界、位姿和内部尺寸", "test":"逐个对应目标姿态，复核可用内区和边缘净空"},
+    "inventory":    {"kind":"vision", "function":"refine", "native":"inventory_planner", "purpose":"物料几何与占用证据", "test":"比较逐槽占用、腕部空位和实际抓取，记录不确定项"},
+    "grasp":        {"kind":"motion", "function":"refine", "native":"grasp_pitch", "purpose":"接触点与抓取中心", "test":"对照选取数量、指间距、双侧接触与试提升结果"},
+    "placement":    {"kind":"motion", "function":"refine", "native":"inventory_planner", "purpose":"空隙、目标位置与释放空间", "test":"核对局部和世界落点、放置前占用、张开及撤离轨迹"},
+    "motion":       {"kind":"motion", "function":"control", "native":"control_guards", "purpose":"左臂运动响应与运输轨迹", "test":"核对指令和末端位移、接触保持与恢复原因"},
+    "verification": {"kind":"motion", "function":"refine", "native":"release_verifier", "purpose":"放置前后的可见轮廓证据", "test":"比较释放前后可见轮廓、接触消退和控制器实际确认的批次"}
+  },
+  "requirements": {
+    "appearance": {
+      "terms":["颜色","色彩","变色","蓝色","紫色","青色","光照","纹理","外观","color","colour","lighting","texture","teal","purple"],
+      "review":["appearance","inventory","verification"],
+      "change":"parameter",
+      "check":"比较两路相机、盒沿标定与新旧库存，保持物理和轨迹不变"
+    },
+    "source_geometry": {
+      "terms":["源盒","源容器","料盘","source tray","source bin"],
+      "review":["geometry","inventory","grasp"],
+      "change":"algorithm",
+      "check":"检查源盒标定参考、排列、夹爪可达性与边缘物料"
+    },
+    "container_geometry": {
+      "terms":["盒子形状","盒形","目标盒","圆盒","圆形盒","异形盒","多边形","八边形","容器形状","圆盘","octagon","polygon","round box","circular","container shape"],
+      "review":["geometry","placement","verification"],
+      "change":"algorithm",
+      "check":"外包框不等于可用空间，验证内边界、已占区域、张开与撤离净空"
+    },
+    "object_geometry": {
+      "terms":["蛋糕","三角","圆柱","物体形状","物料形状","厚度","物体尺寸","物料尺寸","cake","triang","cylinder","thickness","object shape"],
+      "review":["inventory","grasp","placement","verification"],
+      "change":"algorithm",
+      "check":"核对高度、可见截面、夹持面、重心、批量可行性、落座与放置证据"
+    },
+    "contact": {
+      "terms":["滑落","摩擦","重量","质量","柔软","易碎","接触力","slip","friction","weight","fragile","soft"],
+      "review":["grasp","motion","verification"],
+      "change":"parameter",
+      "check":"实际接触、提升稳定性和放置反馈，避免把颜色推断为摩擦或质量"
+    },
+    "layout": {
+      "terms":["预填充","重排","遮挡","散乱","排列","布局","间距","layout","occlusion","spacing","prefill"],
+      "review":["inventory","grasp","placement"],
+      "change":"data",
+      "check":"重算物料位置、占用和空隙，优先复用原算法"
+    },
+    "robot": {
+      "terms":["机械臂","夹爪","关节","末端","robot","arm reach","gripper","joint"],
+      "review":["grasp","motion"],
+      "change":"algorithm",
+      "check":"确认动作接口、工作空间和夹具，超出当前机器人接口时明确报告"
+    },
+    "goal": {
+      "terms":["分类","排序","按颜色","配额","任务目标","classify","sort","quota"],
+      "review":["inventory","grasp","placement","verification"],
+      "change":"algorithm",
+      "check":"先核对任务语义、目标分配与完成判据，不能通过修改评分标准解决"
+    },
+    "release": {
+      "terms":["放置核验","放置失败","放置确认","placement not confirmed","release verification"],
+      "review":["verification","placement","grasp","motion"],
+      "change":"algorithm",
+      "check":"区分未放稳与已放入但视觉未确认，比较释放前后证据和接触力"
+    }
+  },
+  "signals": {
+    "calibration":["appearance","source_geometry"],
+    "target":["appearance","container_geometry"],
+    "material":["appearance","object_geometry"],
+    "empty":["layout","object_geometry"],
+    "fallen_blocked":["layout","contact"],
+    "group_fail":["object_geometry","contact"],
+    "slipped":["contact"],
+    "placement not confirmed":["release"],
+    "arm stalled":["robot"],
+    "placement interrupted":["release","contact"],
+    "approach rejected":["layout","object_geometry"],
+    "pace shortfall":["goal","layout","contact","robot"]
+  }
+}

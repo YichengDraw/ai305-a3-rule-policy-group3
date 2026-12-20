@@ -39,11 +39,12 @@ from a3_dual_arm_sim.workflows.course_protocol import (
     course_max_steps,
 )
 
+from .camera_plan import requested_cameras
 from . import live_scene
 from . import source_spacing as _source_spacing
 from .layout_constraints import project, valid
+from .recovery_policy import make_agent_policy as make_demo_policy
 from .demo_policy import (
-    make_demo_policy,
     policy_needs_vision_cameras,
     read_policy_telemetry,
 )
@@ -56,6 +57,7 @@ COOKIE_PALETTE: dict[str, list[float]] = {
     "cocoa": [0.38, 0.18, 0.08, 1.0],
     "matcha": [0.40, 0.60, 0.20, 1.0],
     "berry": [0.78, 0.30, 0.38, 1.0],
+    "teal": [0.05, 0.87, 0.70, 1.0],  # Outside the original detector palette.
 }
 
 CAMERA_PRESETS: dict[str, dict[str, Any]] = {
@@ -125,7 +127,7 @@ class CustomSceneSpec:
     # list of target slot indices 0..9 (2x5) or 0..19 (2x10)
     target_prefill: list[int] = field(default_factory=list)
     profile: str = "basic"  # "basic" | "medium" | "advanced"
-    cookie_color: str = "auto"  # "auto" | "golden" | "cocoa" | "matcha" | "berry"
+    cookie_color: str = "auto"  # "auto" or a key from COOKIE_PALETTE
     cookie_jitter: bool = True
     seed: int = 100001
 
@@ -428,6 +430,9 @@ class InteractiveCookieSession:
 
         self.policy_mode: str = "freedrag"  # "freedrag" | "frozen"
         self._policy_dual_quota: bool = False
+        # A user may explicitly request the Studio-only 10+10 goal. Never infer
+        # this flag from a loaded preset, rendered objects, or the simulator.
+        self._requested_dual_quota: bool = False
         self.hw_speed: float = 1.0  # 1.0 (Official 1 rad/s) | 2.0 (Turbo) | 3.0 (Industrial)
         self._base_env_cfg: Any = None
         self.policy = make_demo_policy(self.policy_mode, dual_quota_two_boxes=False, hw_speed=1.0)
@@ -615,8 +620,9 @@ class InteractiveCookieSession:
         mode = "frozen" if mode == "frozen" else "freedrag"
         if mode == "frozen" and self.hw_speed != 1.0:
             self.set_hw_speed(1.0)
-        want_dual = (self.spec.mode == "two-boxes-20") and (mode == "freedrag")
+        want_dual = self._requested_dual_quota and mode == "freedrag"
         if mode != self.policy_mode or want_dual != self._policy_dual_quota:
+            self.policy.close()
             self.policy_mode = mode
             self._policy_dual_quota = want_dual
             self.policy = make_demo_policy(mode, dual_quota_two_boxes=want_dual, hw_speed=self.hw_speed)
@@ -803,7 +809,9 @@ class InteractiveCookieSession:
         self.stop_recording()
         self._fresh_cams.clear()
         # Official presets ALWAYS use single-quota rules (never dual-quota 2-Box 10+10!)
+        self._requested_dual_quota = False
         if self._policy_dual_quota:
+            self.policy.close()
             self._policy_dual_quota = False
             self.policy = make_demo_policy(self.policy_mode, dual_quota_two_boxes=False, hw_speed=self.hw_speed)
         prof = profile if task in COURSE_STANDARD_TASKS else "basic"
@@ -924,6 +932,7 @@ class InteractiveCookieSession:
         if not keep_epoch:
             self.scene_epoch += 1
 
+        self._requested_dual_quota = spec.kind == "custom" and spec.mode == "two-boxes-20"
         self._ensure_env_for_custom(spec.mode, spec.source_layout)
         clamp_rep: dict[str, Any] | None = None
         if self.source_spacing:
@@ -942,9 +951,10 @@ class InteractiveCookieSession:
             self._last_spacing_clamp = None
         self.spec = spec
         # Keep policy dual-quota setting synced when switching between 2-Box (5+5) and 2-Box (10+10)
-        want_dual = (spec.mode == "two-boxes-20") and (self.policy_mode == "freedrag")
+        want_dual = self._requested_dual_quota and self.policy_mode == "freedrag"
         if want_dual != self._policy_dual_quota:
             self._policy_dual_quota = want_dual
+            self.policy.close()
             self.policy = make_demo_policy(self.policy_mode, dual_quota_two_boxes=want_dual, hw_speed=self.hw_speed)
         self._apply_hw_speed_to_env()
         self._prev_eef_pos = None
@@ -1518,47 +1528,12 @@ class InteractiveCookieSession:
         # - Step-0 (and immediately after scene edits) reuses already-rendered _fresh_cams unless strict_3cam.
         # - Once locked (source_geometry_known, initial_target_known, calibration_locked), V27FastVision
         #   skips front on ph in (1, 2) and skips left_wrist on ph in (12, 14): exact action equivalence.
-        needs_vis = self.next_step_needs_vision()
+        requested = ({"front", "left_wrist", "right_wrist"} if self.strict_3cam
+                     else requested_cameras(self.policy, self.obs))
+        needs_vis = bool(requested)
         if needs_vis:
-            want_front = True
-            want_left = True
-            if not self.strict_3cam:
-                state = self.policy.state
-                mc = getattr(self.policy, "_motion_cache", None)
-                view = getattr(self.policy, "_tray_check", None)
-                if view and not view["done"]:
-                    # The inspection step already holds the unobstructed
-                    # front view. Only the wrist image will be consumed.
-                    want_front = False
-                if mc is not None and mc.valid:
-                    from .packet_alignment import needs_wrist
-                    want_left = (needs_wrist(mc) or
-                                 bool((getattr(self.policy, "_bracing", None) or {}).get("capture")))
-                    want_front = not want_left or bool(getattr(self.policy, "_recheck_moved_target", None))
-                elif (
-                    float(state["source_geometry_known"][0, 0].item()) > 0.5
-                    and float(state["initial_target_known"][0, 0].item()) > 0.5
-                    and float(state["calibration_locked"][0, 0].item()) > 0.5
-                ):
-                    ph = int(state["phase"][0].argmax().item())
-                    if ph in (1, 2):
-                        need_clear_front = (
-                            ph == 1
-                            and bool(getattr(self.policy, "_recheck_moved_target", None))
-                            and float(self.obs["observation.eef_pose"][1]) >= 0.22
-                        )
-                        if not need_clear_front:
-                            want_front = False
-                    elif ph in (12, 14):
-                        want_left = False
-                    scan=getattr(self.policy,"_survey",None)
-                    if scan is not None and scan.view is not None and scan.view['capture']:
-                        want_left=True
-                        want_front=False
-                    audit=getattr(self.policy, "_stocktake", None)
-                    if audit and audit.get("active") and audit.get("capture"):
-                        want_left=True
-                        want_front=False
+            want_front = "front" in requested
+            want_left = "left_wrist" in requested
 
             need_front = want_front and (
                 self.strict_3cam
@@ -1570,7 +1545,7 @@ class InteractiveCookieSession:
                 or self.last_left_rgb is None
                 or "left_wrist" not in self._fresh_cams
             )
-            need_right = self.strict_3cam
+            need_right = "right_wrist" in requested
 
             if need_front or need_left or need_right:
                 env.render_cameras = True
@@ -1588,6 +1563,8 @@ class InteractiveCookieSession:
                 self.obs["observation.images.left_wrist"] = self.last_left_rgb
 
         # Public-observation-only inference!
+        if hasattr(self.policy, "agent"):
+            self.policy.agent.code.progress = getattr(self, "coding_progress", None)
         action = self.policy.act(self.obs, COURSE_PROMPT)
 
         # Physics step (env.render_cameras is False so zero wasted right_wrist render)
@@ -1627,6 +1604,10 @@ class InteractiveCookieSession:
         elif getattr(self.policy, "finished", False):
             # Policy requested halt after exhausting retries
             self.status = "failed"
+
+        if self.status in ("success", "failed") and hasattr(self.policy, "agent"):
+            # Publication only. No score or scene state goes to the controller.
+            self.policy.agent.code.finish(self.status == "success")
 
         # The environment may award the fifth stable step before the fingers
         # clear a queued destination. Keep the achieved state and the request.
@@ -1742,6 +1723,8 @@ class InteractiveCookieSession:
         force_all_images: bool = False,
     ) -> dict[str, Any]:
         pol_tel = read_policy_telemetry(self.policy)
+        if hasattr(self.policy, "agent"):
+            pol_tel["agent"] = self.policy.agent.report()
         # All of this is one-way telemetry, sampled after the action.
         phase = pol_tel.get("phase_idx")
         reading = getattr(self.policy, "_grasp_reading", None)
@@ -1939,4 +1922,5 @@ class InteractiveCookieSession:
 
     def close(self) -> None:
         self.stop_recording()
+        self.policy.close()
         self._close_env()
