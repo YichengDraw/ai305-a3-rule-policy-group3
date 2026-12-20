@@ -7413,19 +7413,23 @@ class DemoFreeDragV27Policy(V27Policy):
                 y1 = min(SIZE - 1, int(math.ceil(float(poly[:, 1].max()) + 11.0)))
                 if x1 < x0 or y1 < y0:
                     continue
-                xx = np.arange(x0, x1 + 1, dtype=np.float64)[None, None, :]
-                yy = np.arange(y0, y1 + 1, dtype=np.float64)[None, :, None]
-                dx = xx - poly[:, 0:1, None]
-                dy = yy - poly[:, 1:2, None]
-                sd = (edge[:, 0:1, None] * dy - edge[:, 1:2, None] * dx) / elen[:, None, None]
-                pred = np.all(sd >= -0.5, axis=0)
-                halo = np.all(sd >= -10.0, axis=0)
-                src_sub = src_excl[y0 : y1 + 1, x0 : x1 + 1]
-                b1_sub = b1_mask[y0 : y1 + 1, x0 : x1 + 1]
-                valid_pix = halo & (~src_sub) & (~(b1_sub & (~pred)))
-                obs = fg_bool[y0 : y1 + 1, x0 : x1 + 1] & valid_pix
-                pred_v = pred & valid_pix
-                iou = float(np.count_nonzero(pred_v & obs)) / max(1.0, float(np.count_nonzero(pred_v | obs)))
+                def reference_iou():
+                    xx = np.arange(x0, x1 + 1, dtype=np.float64)[None, None, :]
+                    yy = np.arange(y0, y1 + 1, dtype=np.float64)[None, :, None]
+                    dx = xx - poly[:, 0:1, None]
+                    dy = yy - poly[:, 1:2, None]
+                    sd = (edge[:, 0:1, None] * dy - edge[:, 1:2, None] * dx) / elen[:, None, None]
+                    pred = np.all(sd >= -0.5, axis=0)
+                    halo = np.all(sd >= -10.0, axis=0)
+                    src_sub = src_excl[y0 : y1 + 1, x0 : x1 + 1]
+                    b1_sub = b1_mask[y0 : y1 + 1, x0 : x1 + 1]
+                    valid_pix = halo & (~src_sub) & (~(b1_sub & (~pred)))
+                    obs = fg_bool[y0 : y1 + 1, x0 : x1 + 1] & valid_pix
+                    pred_v = pred & valid_pix
+                    return float(np.count_nonzero(pred_v & obs)) / max(1.0, float(np.count_nonzero(pred_v | obs)))
+                iou = (silhouette(poly, edge, elen, src_excl, b1_mask, fg_bool,
+                                  (x0, x1, y0, y1), reference_iou)
+                       if silhouette else reference_iou())
                 # 48-point perimeter edge contrast along polygon (masking outward samples that hit excl_out!)
                 ends = np.cumsum(elen)
                 d_s = (np.arange(48) + 0.5) * ends[-1] / 48.0
@@ -7461,10 +7465,11 @@ class DemoFreeDragV27Policy(V27Policy):
         refine_cache = {}
         refine_camera = None
 
-        project_edges = None
+        project_edges = silhouette = None
         if sys.platform != "emscripten" and self.device.type == "cpu" and SIZE == 256:
-            from .cpu_edges import make_projector
+            from .cpu_edges import make_projector, make_silhouette
             project_edges = make_projector(vision)
+            silhouette = make_silhouette()
 
         def _edge_grid(points):
             pix_pair = vision.project(points)
@@ -7504,8 +7509,10 @@ class DemoFreeDragV27Policy(V27Policy):
             keep = ~col[0]
             has_keep = bool(keep.any().item())
             eval_poses = poses[:, keep] if has_keep else poses
-            points = vision._rotate_local(loc_pair, eval_poses)
-            grid = project_edges(points, _edge_grid) if project_edges and refine_camera is not None else _edge_grid(points)
+            if project_edges and refine_camera is not None:
+                grid = project_edges(loc_pair, eval_poses, TARGET_BODY_Z, _edge_grid)
+            else:
+                grid = _edge_grid(vision._rotate_local(loc_pair, eval_poses))
             return eval_poses, has_keep, grid
 
         def _score_target_poses(fg: Tensor, base_pose: Tensor, deltas: Tensor, excl_t: Tensor | None = None):

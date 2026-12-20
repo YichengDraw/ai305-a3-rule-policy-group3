@@ -59,7 +59,7 @@ def benchmark(rows, baseline, candidate):
             times.append((perf_counter_ns() - start) * 1e-6)
             if not np.array_equal(action, expected):
                 raise AssertionError(f"CPU action differs at step {i}")
-        return np.mean(times), max(times)
+        return np.mean(times), max(times), 1e3 * policy.forward_seconds / policy.forward_count
 
     os.environ["A3_AUDIT_EDGES"] = "1"
     try:
@@ -71,6 +71,6 @@ def benchmark(rows, baseline, candidate):
         for name in order:
             runs[name].append(once(baseline if name == "old" else candidate))
     for name, values in runs.items():
-        mean, peak = np.median(values, axis=0)
+        mean, peak, studio = np.median(values, axis=0)
         print(f"CPU DUO {name} {len(rows)} exact actions, median {mean:.4f} ms/step, "
-              f"slowest step {peak:.2f} ms, means {np.round(np.array(values)[:,0], 3)}", flush=True)
+              f"Studio {studio:.4f} ms/step, slowest step {peak:.2f} ms, means {np.round(np.array(values)[:,0], 3)}", flush=True)
