@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 12
     env:
       PYTHONUTF8: '1'
+      A3_REQUIRE_ACCEL: '1'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -39,6 +40,13 @@ jobs:
       - name: Check Windows launcher from an empty environment
         working-directory: dist/A3-Studio
         shell: cmd
+        run: call Start-Windows.cmd --check --full < NUL
+      - name: Compare the same scene without contact acceleration on this runner
+        working-directory: dist/A3-Studio
+        shell: cmd
+        env:
+          A3_WIN_ACCEL: '0'
+          A3_REQUIRE_ACCEL: '0'
         run: call Start-Windows.cmd --check --full < NUL
       - uses: actions/upload-artifact@v4
         with:

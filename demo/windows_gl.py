@@ -39,6 +39,10 @@ def prepare(directory):
 def activate(directory):
     global _search_path, _driver
     os.environ.setdefault("GALLIUM_DRIVER","llvmpipe")
+    # Each view has its own rendering context. Do not let all of them
+    # start one rasterizer thread per CPU while the physics solver runs.
+    os.environ.setdefault("LP_NUM_THREADS", "1")
+    os.environ.setdefault("A3_VIEW_MSAA", "0")
     _search_path = os.add_dll_directory(str(directory))
     _driver = ctypes.WinDLL(str(directory/"opengl32.dll"))
     # Display only. The policy camera resolution belongs to the simulation.

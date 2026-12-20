@@ -26,6 +26,8 @@ def custom_env_class():
     windows = sys.platform == 'win32'
     if windows:
         binary = Path(__file__).parent / 'studio-win64.dll'
+        if not binary.exists() and os.getenv('A3_REQUIRE_ACCEL') == '1':
+            raise FileNotFoundError(binary)
         if not binary.exists() or os.getenv('A3_WIN_ACCEL') == '0':
             return cached_scene(A3CookieScenarioEnv)
     elif sys.platform == 'darwin' and platform.machine() == 'arm64':
@@ -38,6 +40,8 @@ def custom_env_class():
         advance.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
         advance.restype = ctypes.c_int
     except (OSError, AttributeError) as e:
+        if windows and os.getenv('A3_REQUIRE_ACCEL') == '1':
+            raise
         print('Using standard MuJoCo', e, flush=True)
         return cached_scene(A3CookieScenarioEnv) if windows else A3CookieScenarioEnv
 
