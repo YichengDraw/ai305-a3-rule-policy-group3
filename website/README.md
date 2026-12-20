@@ -13,7 +13,7 @@
 | Quick | 网页或 A3-Studio-Lite，约 28 MiB | 两个按示范拟合的关节反馈控制器，限原始 DUO 和 CORNER、3×。|
 | 原生 Studio | Windows x64 或 Apple Silicon 启动包 | Python、PyTorch、课程仿真器。适合需要原生视觉、录制、回放和完整实时编辑的场合。|
 
-网页与本机版复用 [同一份 HTML](../demo/static/index.html)。点击开始前，右侧图片显示原始预设。仿真开始后大图和两个相机窗口实时更新。调整机械臂速度会改变运动轨迹。切换运行速率只改变节奏。网页中的 Max 与 Sprint 均解除速率限制。**Run traces** 单独展示四局历史曲线。
+网页与本机版复用 [同一份 HTML](../demo/static/index.html)。点击开始前，右侧图片显示原始预设。仿真开始后大图和两个相机窗口实时更新。调整机械臂速度会改变运动轨迹。切换运行速率只改变节奏。机械臂可选 1×、2×、3×。点击 3× 旁的 Sprint 解除仿真限速，再点恢复 20 Hz。网页中的 Max 与 Sprint 均解除速率限制。**Run traces** 单独展示四局历史曲线。
 
 ## 视觉控制与验证
 
@@ -36,7 +36,7 @@
 
 在 GitHub CLI 已登录、有仓库管理权限、main 分支与远端一致的环境运行。直接推送不发布。
 
-1. 私有演练用 `bash website/publish.sh --check`。检查构建并在 Windows、macOS 离线打开首帧，部署任务保持跳过。另可手动运行 Actions → Studio launch check，分别在 Windows x64 与 Apple Silicon 环境解压、启动并执行一步。
+1. 私有演练用 `bash website/publish.sh --check`。检查构建并在 Windows、macOS 离线跑完 DUO 和 CORNER，部署任务保持跳过。另可手动运行 Actions → Studio launch check，分别在 Windows x64 与 Apple Silicon 环境解压、启动并完成 DUO。
 2. **仅在团队明确同意公开整个仓库和历史之后**，运行 `bash website/publish.sh --publish`。该命令会将 YichengDraw/ai305-a3-rule-policy-v10 设为公开，启用 Pages，触发部署并匿名检查站点首页、两份下载、初始图和回放。若网络中断，先检查工作流状态，可用 `python3 website/verify_public.py <站点地址>` 单独检查成品。
 3. 默认地址为 https://yichengdraw.github.io/ai305-a3-rule-policy-v10/ ，实际链接以 GitHub Pages 返回值为准。
 

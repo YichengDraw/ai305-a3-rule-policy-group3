@@ -130,7 +130,7 @@ class _CameraPair:
     """Display-only front and wrist views. One render thread owns this GL context."""
 
     def __init__(self, model: mujoco.MjModel) -> None:
-        size = 512
+        size = 320 if os.environ.get("A3_PIP_RES") == "320" else 512
         self.renderer = create_hd_renderer(model, width=size, height=size)
         self.data = mujoco.MjData(model)
         self.options = mujoco.MjvOption()

@@ -43,6 +43,7 @@ window.studioPreview = (() => {
   }
   function dispose() {
     cancelAnimationFrame(nextRender);
+    nextRender=0;
     worker?.terminate();
     view?.close();
     view = worker = lastFrame = null;

@@ -103,9 +103,10 @@ function advance(command){
   d.ctrl.set(controls(command))
   for(let i=0;i<50;i++){
     mj.mj_step(m,d)
-    const v=d.qvel
-    if(!d.qpos.every(Number.isFinite)||!v.every(x=>Math.abs(x)<=1000)||meta._robot_dof_ids.some(i=>Math.abs(v[i])>40))
-      throw Error('Simulation stopped at velocity limit')
+    const q=d.qpos,v=d.qvel
+    for(let j=0;j<q.length;j++)if(!Number.isFinite(q[j]))throw Error('Non-finite position')
+    for(let j=0;j<v.length;j++)if(!(Math.abs(v[j])<=1000))throw Error('Simulation stopped at velocity limit')
+    for(const j of meta._robot_dof_ids)if(Math.abs(v[j])>40)throw Error('Robot velocity limit')
   }
   mj.mj_forward(m,d)
   steps++
@@ -120,15 +121,20 @@ function emit(elapsed=0,advanced=true){
   if(steps&&advanced)hold=state.ok?hold+1:0
   finished=hold>=5||steps>=meta.limit
   if(finished)running=false
-  postMessage({type:'frame',step:steps,elapsed,hold,finished,running,...state,visionSteps,
+  const frame={type:'frame',step:steps,elapsed,hold,finished,running,...state,visionSteps,
     gap:(.0904-d.qpos[7]-d.qpos[8])*1000,force:Math.max(d.sensordata[6],d.sensordata[7]),
-    position:d.geom_xpos.slice(),rotation:d.geom_xmat.slice(),eyes:d.cam_xpos.slice(),orient:d.cam_xmat.slice()})
+    position:d.geom_xpos.slice(),rotation:d.geom_xmat.slice(),eyes:d.cam_xpos.slice(),orient:d.cam_xmat.slice()}
+  postMessage(frame,[frame.position.buffer,frame.rotation.buffer,frame.eyes.buffer,frame.orient.buffer])
 }
 function fail(e){
   running=false
   clearTimeout(timer)
   postMessage({type:'error',message:String(e.message||e).slice(-350)})
 }
+// Yield to input without the nested timer delay on uncapped or overdue steps.
+const stepQueue=new MessageChannel()
+let generation=0
+stepQueue.port1.onmessage=e=>{if(running&&e.data===generation)tick()}
 function tick(){
   if(finished)return
   try{
@@ -139,14 +145,18 @@ function tick(){
     const elapsed=performance.now()-t
     advance(u)
     emit(elapsed)
-    if(running)timer=setTimeout(tick,Math.max(0,({eco:200,smooth:100,realtime:50}[rate]||0)-(performance.now()-t)))
+    if(running){
+      const delay=({eco:200,smooth:100,realtime:50}[rate]||0)-(performance.now()-t)
+      if(delay>0)timer=setTimeout(tick,delay)
+      else stepQueue.port2.postMessage(generation)
+    }
   }catch(e){fail(e)}
 }
 async function boot({key,speed:display,arm,layout}){
   const root='../runtime/'
   speed=arm
   rate=display
-  if(![1,2,3,5,10].includes(arm))throw Error('Unsupported scene or speed')
+  if(![1,2,3].includes(arm))throw Error('Unsupported scene or speed')
   await Promise.all([loadPolicy(),loadModel(key,root)])
   if(layout)(await import('./scene.js')).editScene(mj,m,d,meta,layout)
   const {StudioView}=await import(root+'view.js')
@@ -160,7 +170,7 @@ self.onmessage=({data:msg})=>{
   if(msg.type==='init'){boot(msg).catch(fail);return}
   if(msg.type==='perturb'){try{disturb(msg.kind)}catch(e){fail(e)}return}
   if(msg.type==='speed'){rate=msg.speed;return}
-  if(msg.type==='pause'){running=false;clearTimeout(timer);postMessage({type:'paused'});return}
+  if(msg.type==='pause'){generation++;running=false;clearTimeout(timer);postMessage({type:'paused'});return}
   if(running||finished||!renderer)return
   if(msg.type==='start'||msg.type==='step'){running=msg.type==='start';tick()}
 }

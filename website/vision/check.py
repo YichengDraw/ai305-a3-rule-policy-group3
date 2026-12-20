@@ -50,7 +50,7 @@ def main():
     parser.add_argument(
         "--move", action="store_true", help="Translate target 5 mm in x and turn it 5 degrees"
     )
-    parser.add_argument("--arm", type=int, choices=(1, 2, 3, 5, 10), default=3)
+    parser.add_argument("--arm", type=int, choices=(1, 2, 3), default=3)
     args = parser.parse_args()
     if not all(k.isascii() and k.isalnum() for k in args.keys):
         parser.error("Expected scene keys")

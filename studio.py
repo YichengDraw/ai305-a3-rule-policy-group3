@@ -38,7 +38,7 @@ if "--serve" not in sys.argv:
         rc = subprocess.call([*launch, "--software-gl"])
     raise SystemExit(rc)
 
-if "--check" in sys.argv and os.environ.get("GITHUB_ACTIONS")=="true":
+if "--check" in sys.argv and "--full" not in sys.argv and os.environ.get("GITHUB_ACTIONS")=="true":
     import faulthandler
     faulthandler.dump_traceback_later(100, repeat=False)
 
@@ -75,12 +75,30 @@ async def main():
                     async with client.get(url+path) as r:
                         assert await r.read()==(ROOT/"demo/static"/(path or "index.html")).read_bytes()
                 async with client.ws_connect(url+"ws",max_msg_size=16000000) as ws:
-                    async with asyncio.timeout(75):
+                    async with asyncio.timeout(480 if "--full" in sys.argv else 75):
                         while True:
                             msg=await ws.receive_json()
                             if msg.get("status")=="design":
                                 print("Design ready",msg.get("target_counts"))
                                 break
+                        if "--full" in sys.argv:
+                            if os.getenv("A3_START_EXAMPLE")!="DUO" or msg.get("hw_speed")!=3:
+                                raise RuntimeError("Full check requires DUO at 3×")
+                            await ws.send_json({"type":"set_speed","speed":"sprint"})
+                            start=asyncio.get_running_loop().time()
+                            await ws.send_json({"type":"start"})
+                            while True:
+                                state=await ws.receive_json()
+                                if state.get("type")=="error":
+                                    raise RuntimeError(state.get("message"))
+                                if state.get("status") in ("success","failed") or state.get("step",0)>500:
+                                    elapsed=asyncio.get_running_loop().time()-start
+                                    print("DUO",state["status"],state["step"],state["target_counts"],
+                                          state["stable_steps"],round(elapsed,2),"seconds",flush=True)
+                                    assert state["speed_mode"]=="sprint" and state["hw_speed"]==3
+                                    assert state["status"]=="success" and state["stable_steps"]>=5
+                                    assert state["target_counts"]==[5,5] and state["outside"]==0
+                                    return
                         await ws.send_json({"type":"step"})
                         while True:
                             msg=await ws.receive_json()

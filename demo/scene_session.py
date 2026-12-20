@@ -634,7 +634,7 @@ class InteractiveCookieSession:
         s = float(hw_speed)
         if not np.isfinite(s):
             raise ValueError("Expected a finite arm speed")
-        s = float(np.clip(s, 1.0, 10.0))
+        s = float(np.clip(s, 1.0, 3.0))
         if self.policy_mode == "frozen":
             s = 1.0
         self.hw_speed = s

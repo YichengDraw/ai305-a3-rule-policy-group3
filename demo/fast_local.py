@@ -1,4 +1,4 @@
-"""Optional acceleration for the Mac studio's custom scenes only.
+"""Optional acceleration for the desktop studio's custom scenes only.
 
 The course package and its module globals remain untouched. A private copy of
 the course control loop links only mj_step to the local sparse matrix kernel.
@@ -21,8 +21,11 @@ from a3_dual_arm_sim.tasks.cookie_scenarios import A3CookieScenarioEnv
 
 @lru_cache(maxsize=1)
 def custom_env_class():
-    if (os.environ.get('A3_MAC_LOCAL') != '1' or sys.platform != 'darwin'
-            or platform.machine() != 'arm64' or mujoco.mj_version()!=3017000):
+    if os.environ.get('A3_MAC_LOCAL') != '1' or mujoco.mj_version()!=3017000:
+        return A3CookieScenarioEnv
+    if sys.platform == 'win32':
+        return cached_scene(A3CookieScenarioEnv)
+    if sys.platform != 'darwin' or platform.machine() != 'arm64':
         return A3CookieScenarioEnv
     try:
         binary = Path(__file__).parent / 'mac' / 'studio.dylib'
@@ -48,9 +51,8 @@ def custom_env_class():
         step = FunctionType(loop.__code__, dict(loop.__globals__, mujoco=Runtime()),
                             loop.__name__, loop.__defaults__, loop.__closure__)
 
-    class Studio(A3CookieScenarioEnv, Driver):
+    class MacScene(A3CookieScenarioEnv, Driver):
         def __init__(self,*a,**kw):
-            self._step_cache = None
             super().__init__(*a,**kw)
             mujoco.mju_threadpool(self.data, 2)
 
@@ -61,6 +63,15 @@ def custom_env_class():
                                                  width=self.config.image_width)
                 self._renderer.update_scene(self.data, camera=self._camera_ids["front"])
                 self._renderer.render()
+
+    print('Studio · native Mac contact projection · 50 substeps per frame', flush=True)
+    return cached_scene(MacScene)
+
+
+def cached_scene(base):
+    # Reuse final-pose checks on either engine without changing the physics driver.
+    class Studio(base):
+        _step_cache = None
 
         def step(self,action):
             # The parent and scenario score the same final poses in succession.
@@ -144,5 +155,4 @@ def custom_env_class():
                 cache[key] = super()._cookie_inside_target(index)
             return cache[key]
 
-    print('Studio · native Mac contact projection · 50 substeps per frame', flush=True)
     return Studio

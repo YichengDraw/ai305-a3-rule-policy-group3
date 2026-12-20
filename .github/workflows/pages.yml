@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -50,7 +50,7 @@ jobs:
       matrix:
         os: [windows-2025, macos-15]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -68,6 +68,8 @@ jobs:
           python -m playwright install chromium --only-shell
       - name: Open the portable file with network disabled
         run: python website/check_portable.py portable/A3-Studio.html
+      - name: Complete offline DUO and CORNER at 3x with live controls
+        run: python website/test_browser.py --sprint --portable portable/A3-Studio.html
   deploy:
     needs: build
     if: inputs.deploy && github.event.repository.private == false && github.ref == 'refs/heads/main'

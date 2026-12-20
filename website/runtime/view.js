@@ -115,11 +115,19 @@ export class StudioView {
       this.parts.push([i,part])
     }
     this.sun=sun
-    if(sensor)return
+    if(sensor){
+      this.rgba=new Uint8Array(256*256*4)
+      this.rgb=this.eyes.map(()=>new Uint8Array(256*256*3))
+      return
+    }
     this.originals=['hdViewport','frontPip','leftPip'].map(id=>document.getElementById(id))
-    this.pips=this.originals.slice(1).map(()=>{
+    this.pips=this.originals.slice(1).map(image=>{
       const canvas=document.createElement('canvas')
       canvas.width=canvas.height=260
+      canvas.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none'
+      image.after(canvas)
+      image.style.opacity='0'
+      image.liveCanvas=canvas
       return canvas
     })
     const canvas=this.renderer.domElement
@@ -137,7 +145,7 @@ export class StudioView {
       this.head.position.setFromMatrixColumn(cam.matrix,2)
       this.head.target.position.set(0,0,0)
       this.renderer.render(this.scene,cam)
-      const rgba=new Uint8Array(256*256*4), rgb=new Uint8Array(256*256*3)
+      const rgba=this.rgba, rgb=this.rgb[i]
       gl.readPixels(0,0,256,256,gl.RGBA,gl.UNSIGNED_BYTE,rgba)
       let k=0
       for(let y=255;y>=0;y--)for(let x=0;x<256;x++){
@@ -176,13 +184,19 @@ export class StudioView {
         this.renderer.setViewport(0,0,260,260)
         this.renderer.render(this.scene,c)
         this.pips[i].getContext('2d').drawImage(this.renderer.domElement,0,340,260,260,0,0,260,260)
-        this.originals[i+1].src=this.pips[i].toDataURL('image/jpeg',.87)
+        const detail=document.getElementById('cameraDetail')
+        if(detail.open&&this.originals[i+1].alt===document.getElementById('cameraDetailImage').alt)
+          document.getElementById('cameraDetailImage').src=this.pips[i].toDataURL('image/jpeg',.87)
       }
     }
     this.render()
   }
   close(){
-    this.originals[0].style.opacity=''
+    for(const image of this.originals){
+      image.style.opacity=''
+      image.liveCanvas?.remove()
+      delete image.liveCanvas
+    }
     this.renderer.domElement.remove()
     for(const [,p] of this.parts){p.geometry.dispose();p.material.dispose()}
     this.sun.shadow.dispose()
