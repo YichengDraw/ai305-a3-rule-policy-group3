@@ -10,6 +10,7 @@ from pathlib import Path
 from browser_build import build_runtime
 from offline import bundle
 from vision.bundle import build_vision
+from vision.runtime_packages import trim
 
 root = Path(__file__).resolve().parents[1]
 source = root / "evaluation"
@@ -29,7 +30,10 @@ if out.exists():
 out.mkdir()
 (out / ".nojekyll").touch()
 build_runtime(root, out)
+web = root / "website"
+shutil.copyfile(web / "fast/mujoco.wasm", out / "runtime/mujoco.wasm")
 build_vision(out,os.environ.get("A3_WASM_CACHE",Path.home()/".cache"/"a3-studio"))
+trim(out / "vision")
 for sample in shots:
     case = Path("mac390") / (sample["key"] + "390")
     (out / case).mkdir(parents=True)
@@ -65,16 +69,18 @@ for key in labels:
     for cam in ("hd","front","left"):
         name = f"{key}-{cam}.jpg"
         shutil.copyfile(root/"website"/"views"/name,out/"views"/name)
-config = {"studioCases":cases,"studioLabels":labels,"studioRepo":base,
+course = json.loads((web / "vision/course_examples.json").read_text(encoding="utf8"))
+config = {"studioCourse": course, "studioCases":cases,"studioLabels":labels,"studioRepo":base,
           "studioRevisionName":(root/"studio-version").read_text().strip()}
 if "--downloads" in sys.argv:
     from desktop import build, WHEELS
     config["studioInstallers"] = {target:build(target,out) for target in WHEELS}
 settings = "Object.assign(window," + json.dumps(config).replace("<",r"\u003c") + ");\n"
-(out/"preview.js").write_text(settings+(root/"website/preview.js").read_text(encoding="utf-8"),encoding="utf-8")
+(out/"preview.js").write_text(settings+(web/"browser_media.js").read_text()+"\n"+(root/"website/preview.js").read_text(encoding="utf-8"),encoding="utf-8")
 tag = '<script src="./source_spacing.js"></script>'
 assert studio.count(tag)==1
 studio = studio.replace(tag,tag+'\n<script src="./preview.js"></script>')
+studio = studio.replace('<title>A3 Live Studio · On this Mac</title>', (web / 'mobile_head.html').read_text())
 (out/"index.html").write_text(studio,encoding="utf-8")
 for path in out.rglob("*"):
     if path.suffix in (".html",".csv",".json"):

@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 
 const cameraPresets={
-  overview:[.135,.195,.785,.78,135,-34],
+  overview:[.135,.195,.807,.66,135,-34],
   front:[.15,.23,.77,.72,130,-40],
   side:[.13,.195,.79,.68,0,-18],
   top:[.135,.2,.77,.68,90,-88],
@@ -74,7 +74,7 @@ export class StudioView {
       this.head=new T.DirectionalLight(0xffffff,.4*Math.PI)
       this.scene.add(new T.AmbientLight(0xffffff,.1*Math.PI),this.head,this.head.target)
       for(const [x,y,z,dx,dy,k] of [[.4,-.8,2.4,-.2,.3,.9],[-.6,.8,1.8,.2,-.3,.45]]){
-        const lamp=new T.SpotLight(0xffffff,k*Math.PI,0,Math.PI/4,1,0)
+        const lamp=new T.SpotLight(0xffffff,(g.light?.[x>0?0:1]??k)*Math.PI,0,Math.PI/4,1,0)
         lamp.position.set(x,y,z)
         lamp.target.position.set(x+dx,y+dy,z-1)
         lamp.castShadow=true
@@ -88,14 +88,16 @@ export class StudioView {
     }
     const shapes=new Map(),materials=new Map()
     this.parts=[]
+    this.sensor=sensor
+    this.cookies=new Set(g.color_geoms||[])
     for(let i=0;i<g.geom_type.length;i++){
-      if(g.geom_group[i]===3||g.geom_rgba[i*4+3]<.01)continue
+      if(g.geom_group[i]===3||g.geom_rgba[i*4+3]<.01&&!this.cookies.has(i))continue
       const mat=g.geom_matid[i], geo=g.geom_dataid[i]
       const rgb=mat>=0?g.mat_rgba.slice(4*mat,4*mat+3):g.geom_rgba.slice(4*i,4*i+3)
       const key=geo>=0?'mesh'+geo:'g'+i
       if(!shapes.has(key))shapes.set(key,shape(g,i))
       const color=new T.Color(...rgb).convertSRGBToLinear()
-      const materialKey=color.getHexString()+'-'+(g.geom_bodyid[i]<=38)
+      const materialKey=color.getHexString()+'-'+(g.geom_bodyid[i]<=38)+(this.cookies.has(i)?'-'+i:'')
       if(sensor&&!materials.has(materialKey)){
         const mat=new T.MeshPhongMaterial({color:new T.Color(...rgb),specular:new T.Color(.035,.035,.035),shininess:64,side:T.DoubleSide,shadowSide:T.BackSide})
         mat.onBeforeCompile=shader=>{
@@ -111,6 +113,7 @@ export class StudioView {
       }))
       const part=new T.Mesh(shapes.get(key),materials.get(materialKey))
       part.matrixAutoUpdate=false;part.receiveShadow=true;part.castShadow=i>1
+      part.visible=g.geom_rgba[i*4+3]>=.01
       this.scene.add(part)
       this.parts.push([i,part])
     }
@@ -120,6 +123,43 @@ export class StudioView {
       this.rgb=this.eyes.map(()=>new Uint8Array(256*256*3))
       return
     }
+    // Batch identical cookies in the display only. Maintain original draw order,
+    // meshes and materials on both sensor cameras, including depth ties.
+    const batches=new Map()
+    for(const [i,obj] of this.parts){
+      if(!this.cookies.has(i)||g.geom_type[i]!==6)continue
+      const key=g.geom_size.slice(3*i,3*i+3).join(',')
+      if(!batches.has(key))batches.set(key,[])
+      batches.get(key).push(obj)
+    }
+    this.instances=[]
+    for(const items of batches.values()){
+      const first=items[0],mat=first.material.clone()
+      mat.color.setRGB(1,1,1)
+      const batch=new T.InstancedMesh(first.geometry,mat,items.length)
+      batch.frustumCulled=false
+      batch.castShadow=batch.receiveShadow=true
+      batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      for(const obj of items)this.scene.remove(obj)
+      this.scene.add(batch)
+      this.instances.push([batch,items])
+    }
+    this.recolor=true
+    // Only the display renderer can switch quality. The sensor renderer returned above.
+    const gl=this.renderer.getContext(), info=gl.getExtension('WEBGL_debug_renderer_info')
+    this.software=!!info&&/swiftshader|llvmpipe|software rasterizer|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
+    this.compact=false
+    this.mobile=matchMedia("(max-width: 740px), (pointer: coarse)").matches
+    if(this.mobile)this.sun.shadow.mapSize.set(512,512)
+    // Display lighting only. Never feed the inspection view to the controller.
+    sky.intensity=1.12;sun.intensity=2.35
+    sun.position.set(.02,-.25,2.2)
+    const fill=new T.PointLight(0xffecd7,.42,1.5,2)
+    fill.position.set(.11,.18,1.35)
+    this.scene.add(fill)
+    this.blend=new T.Quaternion()
+    this.origin=new T.Vector3()
+    this.prevMatrix=new T.Matrix4()
     this.originals=['hdViewport','frontPip','leftPip'].map(id=>document.getElementById(id))
     this.pips=this.originals.slice(1).map(image=>{
       const canvas=document.createElement('canvas')
@@ -136,11 +176,20 @@ export class StudioView {
     this.originals[0].after(canvas)
     this.originals[0].style.opacity='0'
   }
-  capture(data) {
+  updateCookies(rgba){
+    this.recolor=true
+    for(const [i,obj] of this.parts)if(this.cookies.has(i)){
+      obj.visible=rgba[4*i+3]>.01
+      obj.material.color.setRGB(rgba[4*i],rgba[4*i+1],rgba[4*i+2])
+      if(!this.sensor)obj.material.color.convertSRGBToLinear()
+    }
+  }
+  capture(data,frontOnly=false) {
     for(const [i,obj] of this.parts) rotate(obj,data.geom_xpos,data.geom_xmat,i)
     this.renderer.shadowMap.needsUpdate=true
     const gl=this.renderer.getContext()
     return this.eyes.map((cam,i)=>{
+      if(frontOnly&&i>0)return undefined
       rotate(cam,data.cam_xpos,data.cam_xmat,i)
       this.head.position.setFromMatrixColumn(cam.matrix,2)
       this.head.target.position.set(0,0,0)
@@ -172,18 +221,52 @@ export class StudioView {
     this.cam.up.set(0,0,1)
     this.cam.position.set(x-d*Math.cos(el)*Math.cos(az),y-d*Math.cos(el)*Math.sin(az),z-d*Math.sin(el))
     this.cam.lookAt(x,y,z)
-    this.renderer.setViewport(0,0,800,600)
+    this.renderer.setViewport(0,0,this.renderer.domElement.width,this.renderer.domElement.height)
     this.renderer.render(this.scene,this.cam)
   }
-  update(state){
-    for(const [i,obj] of this.parts) rotate(obj,state.position,state.rotation,i)
-    this.renderer.shadowMap.needsUpdate=true
-    if(state.step%6===0||state.finished){
+  update(state,running=false,prev=null,alpha=1,replay=false){
+    const compact=this.mobile||(this.software&&running&&!state.finished)
+    if(this.compact!==compact){
+      this.compact=compact
+      this.renderer.setSize(compact?640:800,compact?480:600,false)
+    }
+    const first=this.shown!==state
+    this.shown=state
+    for(const [i,obj] of this.parts){
+      if(!obj.visible)continue
+      rotate(obj,state.position,state.rotation,i)
+      if(prev&&alpha<1&&(
+        Math.abs(state.position[3*i]-prev.position[3*i])+Math.abs(state.position[3*i+1]-prev.position[3*i+1])+
+        Math.abs(state.position[3*i+2]-prev.position[3*i+2])>1e-5||
+        Math.abs(state.rotation[9*i]-prev.rotation[9*i])+Math.abs(state.rotation[9*i+1]-prev.rotation[9*i+1])+
+        Math.abs(state.rotation[9*i+5]-prev.rotation[9*i+5])>1e-4)){
+        const xyz=prev.position,r=prev.rotation,j=9*i,k=3*i
+        const M=this.prevMatrix.set(r[j],r[j+1],r[j+2],xyz[k],r[j+3],r[j+4],r[j+5],xyz[k+1],r[j+6],r[j+7],r[j+8],xyz[k+2],0,0,0,1)
+        this.origin.setFromMatrixPosition(M).lerp(obj.position.setFromMatrixPosition(obj.matrix),alpha)
+        this.blend.setFromRotationMatrix(M).slerp(obj.quaternion.setFromRotationMatrix(obj.matrix),alpha)
+        obj.matrix.makeRotationFromQuaternion(this.blend).setPosition(this.origin)
+      }
+    }
+    for(const [batch,items] of this.instances){
+      let n=0
+      for(const obj of items)if(obj.visible){
+        if(this.recolor)batch.setColorAt(n,obj.material.color)
+        batch.setMatrixAt(n++,obj.matrix)
+      }
+      batch.count=n
+      batch.instanceMatrix.needsUpdate=true
+      if(this.recolor&&batch.instanceColor)batch.instanceColor.needsUpdate=true
+    }
+    this.recolor=false
+    const shadows=!running||!this.fast
+    if(shadows!==this.renderer.shadowMap.enabled)this.renderer.shadowMap.enabled=shadows
+    this.renderer.shadowMap.needsUpdate=shadows&&first
+    if(!replay&&first&&(state.step%(compact?3:5)===0||!state.running||state.advanced===false)){
       for(const [i,c] of this.eyes.entries()){
         rotate(c,state.eyes,state.orient,i)
         this.renderer.setViewport(0,0,260,260)
         this.renderer.render(this.scene,c)
-        this.pips[i].getContext('2d').drawImage(this.renderer.domElement,0,340,260,260,0,0,260,260)
+        this.pips[i].getContext('2d').drawImage(this.renderer.domElement,0,this.renderer.domElement.height-260,260,260,0,0,260,260)
         const detail=document.getElementById('cameraDetail')
         if(detail.open&&this.originals[i+1].alt===document.getElementById('cameraDetailImage').alt)
           document.getElementById('cameraDetailImage').src=this.pips[i].toDataURL('image/jpeg',.87)
@@ -192,14 +275,15 @@ export class StudioView {
     this.render()
   }
   close(){
-    for(const image of this.originals){
+    for(const image of this.originals||[]){
       image.style.opacity=''
       image.liveCanvas?.remove()
       delete image.liveCanvas
     }
-    this.renderer.domElement.remove()
+    this.renderer.domElement.remove?.()
+    for(const [batch] of this.instances||[]){batch.dispose();batch.material.dispose()}
     for(const [,p] of this.parts){p.geometry.dispose();p.material.dispose()}
-    this.sun.shadow.dispose()
+    this.scene.traverse(obj=>obj.shadow?.dispose())
     this.renderer.dispose()
     this.renderer.forceContextLoss()
   }

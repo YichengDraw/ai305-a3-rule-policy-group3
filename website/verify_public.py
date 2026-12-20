@@ -19,6 +19,7 @@ for attempt in range(6):
     try:
         home = fetch("")
         assert b'src="./preview.js"' in home and b"A3 Live Studio" in home
+        assert b"phone.html" not in home and b"studio-layout" in home
         data = json.JSONDecoder().raw_decode(
             fetch("preview.js").decode().split("Object.assign(window,", 1)[1]
         )[0]

@@ -15,3 +15,6 @@ The two compact scene files and initial states in `website/runtime/` derive from
 ## Camera-based browser edition
 
 The optional browser controller loads [Pyodide 0.29.3](https://github.com/pyodide/pyodide/tree/0.29.3), CPython, NumPy, SciPy, OpenBLAS and OpenCV. The unmodified runtime downloads are pinned in `website/vision/deps.sha256`. Pyodide, CPython and OpenBLAS notices are in `website/vision/notices/`. The NumPy, SciPy and OpenCV packages contain their own licenses. The `website/vision/torch/` adapter is a NumPy implementation of the subset of tensor operations used by Studio. The website does not ship a PyTorch binary.
+
+## Browser contact acceleration
+The website ships a modified MuJoCo 3.17.0 WebAssembly build with an alternative sparse contact projection derived from the team's demo/mac/contact.c. See website/fast/proj.c and rebuild.py. MuJoCo is licensed under Apache 2.0. The original license is included in runtime/LICENSE-MuJoCo.

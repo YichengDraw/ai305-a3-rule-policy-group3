@@ -56,12 +56,12 @@ def bundle(site, vision=True):
       .replace("new URL('./',location.href).href","offlineRoot")
       .replace("engine.default()","engine.default({wasmBinary:self.resources['mujoco.wasm'],locateFile:s=>s})")
       .replaceAll(/import\\((?:root\\+)?'(.+?\\.js)'\\)/g,(_,name)=>"import('"+modules[name.split('/').pop()]+"')")
-      .replace("boot(msg).catch(fail)","self.resources=msg.embedded;boot(msg).catch(fail)");
+      .replace("await boot(msg).catch(fail)","self.resources=Object.assign(self.resources||{},msg.embedded);await boot(msg).catch(fail)");
     window.visionWorkerURL=module([text('pyodide.js'),text('pyodide.asm.js'),text('portable.js'),bridge].join('\\n'));
     const shared=Object.keys(assets).filter(n=>n.endsWith('.whl')||n.endsWith('.zip')||n.endsWith('.wasm')||n==='pyodide-lock.json');
-    window.visionBinary=key=>{
+    window.visionBinary=(key,warm)=>{
       const base=(key==='DUON'||window.studioCases[key]?.spec.mode.startsWith('two-boxes'))?'DUO':'CORNER';
-      return Object.fromEntries([...shared,key+'.bin',base+'.mjb'].map(n=>[n,binary(n).buffer]));
+      return Object.fromEntries([...(warm?[]:shared),key+'.bin',base+'.mjb'].map(n=>[n,binary(n).buffer]));
     };
   }
   window.studioImages = IMAGES;

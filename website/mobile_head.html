@@ -1,0 +1,56 @@
+<title>A3 Live Studio</title>
+<style id="studio-layout">
+.web-jump.btn{display:none}
+body #vpLoading{inset:auto auto 10px 10px;padding:7px 10px;max-width:86%;pointer-events:none;background:#081220df;color:#e3efff;border-radius:8px;z-index:4}
+body #vpLoading:not(.gone)[style*="flex"] ~ .vp-overlay-tr{display:none}
+body .vp-overlay-bl{pointer-events:none}
+@media(max-width:1020px){
+ body .web-jump.btn{display:inline-flex;color:#8ad6ff}
+ body #tableCanvas{max-height:48svh;width:auto;max-width:100%;margin:auto}
+ body .canvas-wrap{touch-action:pan-y}
+ body #yawSlider{height:34px}
+ body .card-hdr{gap:6px}
+ body header{position:relative;padding:10px 12px;gap:9px}
+ body main{grid-template-columns:minmax(0,1fr);padding:8px;gap:10px}
+ body .hdr-group{min-width:0;width:100%;gap:6px}
+ .hdr-group a.btn{display:none}
+ body #examplesRow{flex:1;min-width:0}
+ body #demoExample{width:100%!important}
+ body .brand{width:100%}body .hdr-group{flex-wrap:wrap}body #examplesRow{min-width:105px}body .transport-right{flex-wrap:wrap}body .vp-turbo-badge.show{display:none}body .brand .pill{margin-left:auto}
+ body .card{padding:10px}body .col{gap:8px}
+ body .group,body .field,body .tel-grid,body .tel-grid>*{min-width:0}
+ body .divider{display:none}
+ body .vp-overlay-tr{top:auto!important;bottom:6px!important;right:6px}
+ body .vp-overlay-bl{display:none}
+ body .transport,body .transport-left,body .transport-right{gap:7px}
+ body .transport-left .group{flex-wrap:wrap}
+ body .seg button{min-height:33px}
+ body .pip-label{font-size:10px;left:3px;bottom:3px}
+ body .pop-body{max-width:calc(100vw - 28px)}
+ body #browserEngine{width:95px}
+ body #toast{width:max-content;max-width:90vw}
+ body .tel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body .tel-grid>*{overflow-wrap:anywhere}
+}
+@media(max-width:540px){
+ body .camera-group{grid-template-columns:minmax(0,1fr);gap:6px}
+ body .pip-row{grid-template-columns:1fr 1fr}
+ body .pip-card{aspect-ratio:1}
+ body .pip-card img,body .pip-card canvas{object-fit:contain}
+ body .hdr-group select,body .hdr-group .btn{min-height:34px}
+ body .group .seg{max-width:100%}
+ body .live-col .transport-right{align-items:center}
+ body .phase-strip{display:none}
+ body .tel-grid .metric-card:first-child{grid-column:1/-1}
+ body .btn{min-height:34px}
+ body .transport-left>button{flex:1}
+ body .transport-left{width:100%}
+ body .transport-left .group{width:100%;justify-content:space-between}
+}
+#webReplay{display:block}
+#vpLoading{font-variant-numeric:tabular-nums}
+#review{box-sizing:border-box;max-width:96vw}
+@media(max-width:540px){body .hdr-group button[onclick*="randomize"]{padding-inline:8px;font-size:11px}
+body .transport-right{gap:5px}body .transport-right button{font-size:11px;padding:7px}
+body .hdr-group #browserEngine{width:84px}body .vp-stat{font-size:10px}}
+</style>
