@@ -23,19 +23,23 @@ from a3_dual_arm_sim.tasks.cookie_scenarios import A3CookieScenarioEnv
 def custom_env_class():
     if os.environ.get('A3_MAC_LOCAL') != '1' or mujoco.mj_version()!=3017000:
         return A3CookieScenarioEnv
-    if sys.platform == 'win32':
-        return cached_scene(A3CookieScenarioEnv)
-    if sys.platform != 'darwin' or platform.machine() != 'arm64':
+    windows = sys.platform == 'win32'
+    if windows:
+        binary = Path(__file__).parent / 'studio-win64.dll'
+        if not binary.exists() or os.getenv('A3_WIN_ACCEL') == '0':
+            return cached_scene(A3CookieScenarioEnv)
+    elif sys.platform == 'darwin' and platform.machine() == 'arm64':
+        binary = Path(__file__).parent / 'mac' / 'studio.dylib'
+    else:
         return A3CookieScenarioEnv
     try:
-        binary = Path(__file__).parent / 'mac' / 'studio.dylib'
         lib = ctypes.CDLL(str(binary))
         advance = lib.a3_step
         advance.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
         advance.restype = ctypes.c_int
     except (OSError, AttributeError) as e:
         print('Using standard MuJoCo', e, flush=True)
-        return A3CookieScenarioEnv
+        return cached_scene(A3CookieScenarioEnv) if windows else A3CookieScenarioEnv
 
     class Runtime:
         @staticmethod
@@ -51,21 +55,21 @@ def custom_env_class():
         step = FunctionType(loop.__code__, dict(loop.__globals__, mujoco=Runtime()),
                             loop.__name__, loop.__defaults__, loop.__closure__)
 
-    class MacScene(A3CookieScenarioEnv, Driver):
+    class NativeScene(A3CookieScenarioEnv, Driver):
         def __init__(self,*a,**kw):
             super().__init__(*a,**kw)
             mujoco.mju_threadpool(self.data, 2)
 
         def open_studio_cameras(self):
-            # Set up CGL resources while the scene loads, before Start.
+            # Set up the camera context while the scene loads, before Start.
             if self._renderer is None:
                 self._renderer = mujoco.Renderer(self.model, height=self.config.image_height,
                                                  width=self.config.image_width)
                 self._renderer.update_scene(self.data, camera=self._camera_ids["front"])
                 self._renderer.render()
 
-    print('Studio · native Mac contact projection · 50 substeps per frame', flush=True)
-    return cached_scene(MacScene)
+    print('Studio · native', 'Windows' if windows else 'Mac', 'contact projection · 50 substeps per frame', flush=True)
+    return cached_scene(NativeScene)
 
 
 def cached_scene(base):

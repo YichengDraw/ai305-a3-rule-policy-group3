@@ -22,7 +22,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Compile the Windows contact accelerator
+        run: |
+          python -m pip install --no-deps --target engine mujoco==3.17.0
+          gcc -std=c11 -O3 -ffp-contract=off -fno-math-errno -static-libgcc -shared -Iengine/mujoco/include demo/mac/contact.c engine/mujoco/mujoco.dll -o studio-win64.dll
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build and unpack the Windows download
+        env:
+          A3_WINDOWS_DLL: studio-win64.dll
         run: |
           python website/desktop.py Windows-x64 dist
           Expand-Archive dist/A3-Studio-Windows-x64.zip -DestinationPath dist
@@ -30,6 +40,11 @@ jobs:
         working-directory: dist/A3-Studio
         shell: cmd
         run: call Start-Windows.cmd --check --full < NUL
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A3-Studio-Windows-x64
+          path: dist/A3-Studio-Windows-x64.zip
+          retention-days: 14
   mac:
     if: inputs.platform != 'windows'
     runs-on: macos-15
