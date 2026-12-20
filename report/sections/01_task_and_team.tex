@@ -2,15 +2,22 @@
 \label{sec:task}
 Our assignment is a small but demanding robot-packing task in the A3 dual-arm MuJoCo simulator~\cite{a3}. A robot must move thin, closely packed cookies from a \emph{source box} into a \emph{target box}. It must take the correct number of cookies in each grasp and place them neatly without leaving cookies hanging over an edge, knocking over its earlier work, or accidentally dragging extra cookies out of the source.
 
-There are two tasks. In \pFive, the robot transfers two groups of five cookies, making ten target cookies. In \pTen, it makes four transfers: first $n$ cookies, then $10-n$, and repeats that pattern for the second target column. The first-group size $n$ may vary between trials. Thus, \pTen\ is not merely a longer \pFive: the robot must handle a thin single cookie as well as a large group, and the first group affects the space available for later ones.
+The original evaluation had two tasks. Section~\ref{sec:course} introduces the later course rules. In \pFive, the robot transfers two groups of five cookies, making ten target cookies. In \pTen, it makes four transfers: first $n$ cookies, then $10-n$, and repeats that pattern for the second target column. The first-group size $n$ may vary between trials. Thus, \pTen\ is not merely a longer \pFive: the robot must handle a thin single cookie as well as a large group, and the first group affects the space available for later ones.
 
 The source has four columns, each containing twenty cookies. The course's standard six-setting evaluation uses \srcone; the simulator also supports selecting the other three columns. Each task is tested under \emph{Basic}, \emph{Medium}, and \emph{Advanced} scene variation. The environment changes relevant box and cookie positions, camera parameters, lighting, and, for the hardest setting, cookie colors. These changes are applied by the official benchmark, not by our policy.
 
 \paragraph{What the robot can know.}
-The policy receives RGB images from a front camera and two wrist cameras, together with public robot motion and gripper/force observations. It can use the known shape of the robot and its fingers. It does not read the simulator's hidden positions of cookies to decide what to do. During development, the evaluator records such hidden information separately, so we can explain a failure after a run without giving the policy an unfair advantage.
+The policy receives RGB images from a front camera and two wrist cameras, together with public robot motion and gripper/force observations. It can use the known shape of the robot and its fingers. It does not read the simulator's hidden positions of cookies to decide what to do. Figure~\ref{fig:v27-arch} gives an overview of our final V27 closed-loop architecture, showing how public observations are routed through a 15-phase recurrent finite-state machine into either the full vision-and-planning path or an RGB-free scalar motion fast path. During development, the evaluator records hidden simulator information separately, so we can explain a failure after a run without giving the policy an unfair advantage.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_v27_architecture.png}
+\caption{System architecture of the final V27 public-observation policy (\texttt{V27Policy} + \texttt{V27Fast v6}). Public RGB cameras, joint/EEF/force readings, and published CAD geometry enter a 15-phase recurrent Phase Gate with zero simulator ground truth or task identifiers. On inspecting and aligning phases ($\sim$20\% of steps, 6--11\,ms), the blue Vision \& Planning Path runs 2D Hough rim calibration, wrist gap/fill-edge estimation, and batch/CAD-clearance planning, latching the resulting plan and pose cache. On lifting, transport, vertical insertion, and retract phases ($\sim$80\% of steps), the amber Scalar Motion Fast Path bypasses RGB and PyTorch entirely in 0.025\,ms (408$\times$ faster than V26), yielding 1.48\,ms mean latency on one CPU thread.}
+\label{fig:v27-arch}
+\end{figure*}
 
 \paragraph{What counts as success.}
-The teacher's final score uses two complementary measures. \emph{Completion} counts how many cookies end in valid target positions; \emph{success} requires the entire task to satisfy the simulator's placement and source-box conditions. For example, ten cookies may appear to have arrived in \pFive, but disturbing a separate cookie in the source can still make the run unsuccessful. This distinction shaped much of our later work.
+The original benchmark uses two complementary measures. \emph{Completion} counts how many cookies end in valid target positions; \emph{success} requires the entire task to satisfy the simulator's placement and source-box conditions. For example, ten cookies may appear to have arrived in \pFive, but disturbing a separate cookie in the source can still make the run unsuccessful. This distinction shaped much of our later work.
 
 \section{The AI Advisor--Executor Workflow}
 \label{sec:workflow}

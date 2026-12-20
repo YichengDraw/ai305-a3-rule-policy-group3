@@ -2,16 +2,16 @@
 
 ## 3× 与 Sprint 跨平台复测
 
-[离线浏览器测试](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/runs/50572797914)使用 b111e15 的完整 HTML，Chromium 强制使用 SwiftShader 软件渲染，禁网。每局启动后暂停，打开相机、切换视角、执行单步再继续。两端两局都达到 10/10，连续稳定 5 步。时间为点击恢复后的耗时，不含初始化和此前操作。
+[离线浏览器测试](https://github.com/YichengDraw/ai305-a3-rule-policy-v27/actions/runs/50572797914)使用 b111e15 的完整 HTML，Chromium 强制使用 SwiftShader 软件渲染，禁网。每局启动后暂停，打开相机、切换视角、执行单步再继续。两端两局都达到 10/10，连续稳定 5 步。时间为点击恢复后的耗时，不含初始化和此前操作。
 
 | GitHub 托管环境 | DUO 控制步 / 秒 | CORNER 控制步 / 秒 |
 |---|---:|---:|
 | Windows Server 2025 | 243 / 204.62 | 366 / 401.16 |
 | macOS 15 | 247 / 51.44 | 368 / 50.09 |
 
-两个后续试验版本 [bc12424](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/runs/50573645504) 和 [72fddf6](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/runs/50574428391) 尝试在软件渲染时切换预览尺寸、阴影和消息调度。Windows CORNER 均在 650 秒超时，分别停在第 82 和 158 步。后者 DUO 花了 483.91 秒。不同作业的 CPU 条件可能不同。交付时恢复 b111e15 的浏览器代码，Linux 软件渲染另测连续暂停和单步 10 次通过。
+两个后续试验版本 [bc12424](https://github.com/YichengDraw/ai305-a3-rule-policy-v27/actions/runs/50573645504) 和 [72fddf6](https://github.com/YichengDraw/ai305-a3-rule-policy-v27/actions/runs/50574428391) 尝试在软件渲染时切换预览尺寸、阴影和消息调度。Windows CORNER 均在 650 秒超时，分别停在第 82 和 158 步。后者 DUO 花了 483.91 秒。不同作业的 CPU 条件可能不同。交付时恢复 b111e15 的浏览器代码，Linux 软件渲染另测连续暂停和单步 10 次通过。
 
-[原生 Windows 同机对照](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/runs/50573434336)使用 caf538e 的 Windows x64 启动包，Mesa 软件渲染，DUO 3× Sprint。开启接触加速库 93.53 秒，关闭 108.56 秒，均为 233 步、5+5、盒外 0、稳定 5 步。用环境变量 A3_WIN_ACCEL=0 可关闭加速库。[原生 Mac 对照](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/runs/50572794692)同一布局为 243 步、42.94 秒。原生计时从启动回合到终局，和网页的恢复计时区别统计。以上每项仅一局，用于演示验收。
+[原生 Windows 同机对照](https://github.com/YichengDraw/ai305-a3-rule-policy-v27/actions/runs/50573434336)使用 caf538e 的 Windows x64 启动包，Mesa 软件渲染，DUO 3× Sprint。开启接触加速库 93.53 秒，关闭 108.56 秒，均为 233 步、5+5、盒外 0、稳定 5 步。用环境变量 A3_WIN_ACCEL=0 可关闭加速库。[原生 Mac 对照](https://github.com/YichengDraw/ai305-a3-rule-policy-v27/actions/runs/50572794692)同一布局为 243 步、42.94 秒。原生计时从启动回合到终局，和网页的恢复计时区别统计。以上每项仅一局，用于演示验收。
 
 ## 早期 Linux 验证
 
@@ -39,7 +39,7 @@ U10 的第一轮限步检查在 1,500 步时装入 17/20。随后用完整的 2,
 
 ## 跨平台启动
 
-[私有构建 96055fb](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/runs/49227154748) 的 Windows Server 2025 与 macOS 15 均从构建产物解压完整版，断网打开，完成 Python 环境初始化、MuJoCo 模型加载与初始帧渲染。两项验收均在执行策略动作之前结束。以上完整抓放和动态编辑使用 Linux Chromium。仓库保持私有，Pages 部署跳过。
+[私有构建 96055fb](https://github.com/YichengDraw/ai305-a3-rule-policy-v27/actions/runs/49227154748) 的 Windows Server 2025 与 macOS 15 均从构建产物解压完整版，断网打开，完成 Python 环境初始化、MuJoCo 模型加载与初始帧渲染。两项验收均在执行策略动作之前结束。以上完整抓放和动态编辑使用 Linux Chromium。仓库保持私有，Pages 部署跳过。
 
 ## 原生输入上的动作对照
 

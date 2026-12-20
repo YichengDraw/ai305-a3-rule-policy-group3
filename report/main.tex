@@ -1,6 +1,3 @@
-\pdfinfoomitdate=1
-\pdftrailerid{}
-\pdfsuppressptexinfo=15
 \documentclass[10pt,twocolumn]{article}
 \usepackage[letterpaper,margin=0.72in,columnsep=0.24in]{geometry}
 \usepackage{graphicx,booktabs,amsmath,amssymb,multirow,array,enumitem}
@@ -18,34 +15,29 @@
 \newcommand{\pFive}{2×5}
 \newcommand{\pTen}{2×10}
 \newcommand{\srcone}{source column 1}
-\title{\vspace{-1em}\textbf{From Visual Rules to Reliable Robot Manipulation:}\\An AI Advisor--Executor Study of V1--V10 and the A1 Candidate}
+\title{\vspace{-1em}\textbf{Packing Cookies by Sight and Touch}\\From Fixed Batches to Changing Layouts}
 \author{Yicheng Zhao \qquad Sihua Zhang \qquad Ruilin Gao\\[0.15em]
 \small Group 3 \quad | \quad AI305 Intelligent Agent Systems and Programming}
-\date{\small 10 November 2026}
+\date{\small 20 December 2026}
 \begin{document}
 \maketitle
-\vspace{-1.0em}
 \begin{abstract}
-\noindent
-We built a rule-based controller for the A3 dual-arm cookie-packing simulator and improved it through ten software versions. The robot sees the source and target boxes through cameras, grasps a requested group of cookies, carries it across the workspace, and places it without disturbing the remaining cookies. Rather than learning actions from demonstrations, our controller combines visual measurements, known robot geometry, touch feedback, and a sequence of simple decisions.
-
-A central part of our development process was an \emph{AI advisor--executor loop}: a GPT-6 advisor analyzed failed runs and suggested focused changes; coding agents implemented those changes and ran controlled tests; the human team conveyed evidence and selected the next direction. We preserve successful and unsuccessful versions, matched comparisons, and runnable evaluation code.
-
-The first evaluated milestone (V5) achieved 46.83\% mean task completion and 14.17\% official success. The frozen V10 policy achieved 98.42\% completion and 95.83\% success in one 120-episode test, followed by 96.62\% and 94.17\% on another 120 episodes with newly sampled seeds. These measurements use the benchmark's standard source-column-1 grid. A separately published post-V10 candidate, A1, reaches 98.25\% completion and 96.25\% success on the same 240 previously seen episodes. We report this as a development regression, not new holdout evidence, and retain V10 as the formal submission.
+We built a public-observation controller for a simulated dual-arm robot that packs thin cookies into boxes. It combines camera-based localization with gripper opening, contact force, and published CAD geometry—without accessing simulator ground truth or task identifiers. In two early fixed-batch tests the V10 controller completed 115 and 113 of 120 episodes. When the course benchmark shifted to 18 unified tasks under a single instruction, we iteratively evolved the architecture from a hybrid baseline (118/140) through V22--V26 to V27, adding 2D Hough rim calibration, wrist refinement, reachability and steep-yaw guards, CAD-clearance grasp banks, and a phase-gated dual-path execution engine that bypasses vision on $\sim$80\% of control steps. Across four official 140-episode runs, V27 completed 558 of 560 episodes (99.6\%), including all 80 bonus episodes, plus 140/140 on a separate package audit. On six matched scenes, single-thread CPU latency fell 395$\times$ from eager V22 (584.5\,ms) to V27 (1.48\,ms mean; 0.025\,ms on motion phases) with 2.92$\times$ fewer steps. We also built an interactive Studio environment to test mid-run perturbations and flat-cookie recovery.
 \end{abstract}
-\vspace{-0.4em}
 \input{sections/01_task_and_team.tex}
 \input{sections/02_controller.tex}
 \input{sections/03_development.tex}
 \input{sections/04_evaluation.tex}
 \input{sections/09_a1.tex}
 \input{sections/08_latency.tex}
+\input{sections/10_course.tex}
 \input{sections/05_discussion.tex}
 \section*{Acknowledgments}
 We thank the AI305 teaching staff for the A3 simulator and benchmark. The three Group 3 members supervised the project, selected experiments, checked results, and prepared the final submission. We used AI assistants for analysis, coding, and iterative testing as described in Section~\ref{sec:workflow}.
+\input{sections/07_generated_history_table.tex}
 \begin{thebibliography}{9}\footnotesize\setlength{\itemsep}{1pt}
 \bibitem{a3}
-Eter0109, \emph{A3 Dual-Arm Simulation}, course repository, revision 0729068ee1e75a562cfbc4f2c83ab9539cf75081.
+Eter0109, \emph{A3 Dual-Arm Simulation}, course repository, revisions \texttt{0729068} for V10 and \texttt{2c36be48} for the current course benchmark.
 \url{https://github.com/Eter0109/a3_dual_arm_sim}.
 \bibitem{brooks}
 R. A. Brooks, 'A robust layered control system for a mobile robot,'
@@ -60,8 +52,8 @@ M. Shukor et al., 'SmolVLA: A vision-language-action model for affordable and ef
 PyTorch contributors, \emph{Benchmark Utils}, official documentation.
 \url{https://docs.pytorch.org/docs/stable/benchmark_utils.html}.
 \bibitem{ourrepo}
-Group 3, \emph{AI305 A3 Rule Policy V10: Code, History and Evaluation Records}.
-\url{https://github.com/YichengDraw/ai305-a3-rule-policy-v10}.
+Group 3, \emph{AI305 A3 Cookie Transfer (V27), Code and Evaluation Records}.
+\url{https://github.com/YichengDraw/ai305-a3-rule-policy-v27}.
 \end{thebibliography}
 \appendix
 \input{sections/06_appendix.tex}

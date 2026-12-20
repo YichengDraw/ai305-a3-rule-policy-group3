@@ -1,3 +1,4 @@
+
 \section{Representative Decisions}
 The history is easier to understand through concrete examples than through version numbers alone. The following cases illustrate how we used feedback.
 
@@ -18,11 +19,11 @@ A proposed sideways adjustment improved an initial small test. In a 127-case exp
 
 \section{Evaluation Detail}
 \label{app:evaluation}
-\input{sections/07_generated_history_table.tex}
+
 
 The final two tests together contain 240 episodes with 40 distinct seed values, each used for all six task/variation combinations. Their joint official success is 228/240. The final valid target total is 3,496 out of 3,600 cookie opportunities. Since the \pFive\ and \pTen\ tasks have different cookie counts, the equal-episode mean completion of 97.52\% is the course metric; the cookie-weighted 3,496/3,600 value answers a different counting question.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering\small
 \caption{The seven unsuccessful episodes in the second V10 test. All reached the normal step budget; failed runs were included in the reported averages.}
 \label{tab:secondfail}
@@ -41,33 +42,9 @@ Task & Variation & Seed & Final target \\
 \end{tabular}
 \end{table}
 
-\section{What Is in the Release}
-\label{app:files}
-The submitted code is organized for a teacher or teaching assistant to inspect it without reconstructing the entire development conversation.
+\section{Checking a result}
+For the original tasks, the repository includes the V1--V9 snapshots and two sets of V10 scores. Run \texttt{python3 scripts/verify\_release.py} for the first set. The README gives the second check. Compare versions using the rows with shared seeds.
 
-\begin{table}[t]
-\centering\small
-\caption{Materials supplied for review. Repository folder names are detailed in the README.}
-\label{tab:paths}
-\begin{tabular}{p{1.78cm}p{5.9cm}}
-\toprule
-Material & What a reviewer can check\\
-\midrule
-Paper & PDF, editable LaTeX and original illustrations.\\
-Final V10 & Complete frozen controller and file hashes.\\
-V1--V9 & Historical program versions, organized by milestone.\\
-Experiments & Additional tested ideas, including rejected changes.\\
-Old results & Earlier comparisons and native run records.\\
-Two V10 tests & Per-episode scores and exact random seed lists.\\
-Evaluator & Reproduction commands and score-checking scripts.\\
-\bottomrule
-\end{tabular}
-\end{table}
+For the newer course tasks, each V27 result file contains a separate record for every episode. Count the official successes within each task before adding them across the four runs. The extra 140-episode run checks the packaged policy separately.
 
-\paragraph{Minimal review procedure.}
-Clone the official A3 simulator at its pinned revision, install its documented runtime, and clone our public repository. Run \emph{python3 scripts/verify\_release.py} to check the policy files and Test A scores. Then run the second-test verifier for Test B. For a new physical simulation evaluation, use the included launcher to load \emph{policy:make\_policy\_b} from \emph{frozen\_policy\_v10}. The repository README gives the full commands and environment notes.
-
-The earlier versions are intended to explain the path to the final result. V1--V4 are original development snapshots; V5--V9 are the frozen releases from successive rounds. For a fair numerical comparison, use the paired episode records rather than expecting different historical versions to have been evaluated on one identical seed window.
-
-\paragraph{A practical closing note.}
-The controller is a deterministic-looking rule program in the sense that its actions follow explicit geometric and feedback tests, but the robot is responding to a randomized world. Its success depended on preserving the connection between the camera evidence, the actual grasp, and the next action. The advisor--executor process helped us investigate that connection one failure at a time.
+For the interactive tests, the pickup records describe the last cookie only. The layout records describe full runs. An action can work even if a later attempt fails. The two successful pickups in Fig.~\ref{fig:support} and the final count of nine illustrate that distinction.

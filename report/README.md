@@ -1,10 +1,15 @@
-# Group 3 research report — advisor–executor rule policy, V1–V10
+# Group 3 research report — V1–V10, A1, V22–V27, and Interactive Studio
 
-**PDF:** [group3_rule_policy_v10.pdf](group3_rule_policy_v10.pdf)
+**Latest Full PDF (V1–V27 & Studio):** [Group3_Report.pdf](Group3_Report.pdf)  
+**Legacy V1–V10 + A1 Archive PDF:** [group3_rule_policy_v10.pdf](group3_rule_policy_v10.pdf)
 
 **Authors:** Yicheng Zhao, Sihua Zhang, Ruilin Gao (Group 3).
 
-The two-column paper describes the A3 cookie-transfer task, the explicit camera/force-based rule policy, ten implementation milestones, and the AI advisor–executor development loop. It includes real same-seed comparisons, the original frozen V10 holdout results and a separate 20-seed replication. All code versions and experimental records linked by the paper are in this repository. The paper does not reproduce private agent prompts.
+The two-column paper covers:
+- **Figure 1 (`figures/fig1_v27_architecture.png`)**: Full closed-loop V27 dual-path public-observation architecture (`Phase Gate`, `Vision & Planning Path`, `Latched Plan & Pose Cache`, `Scalar Motion Fast Path`).
+- **Sections 1–7**: Legacy `0729068` V1–V10 advisor–executor loop, A1 development regression, and V10-vs-SmolVLA computation latency study.
+- **Section 8 (`10_course.tex`)**: Intermediate capability and efficiency progression from V10 through V22–V26 to V27 (`figures/fig_v10_to_v27_evolution.pdf`, Table 6), official `course-v1` 4×140 results (558/560, 99.6%, plus 140/140 package check), and per-scene V26-vs-V27 step/wall-time analysis (`figures/fig_v26_vs_v27_scenes.pdf`).
+- **Section 9**: Interactive Studio perturbation and flat-cookie recovery experiments.
 
 **Read in this order:** the PDF; [final code](../frozen_policy_v10/); [historical versions](../history/README.md); [first test](../results/v10_official_grid_summary.json); [independent replication](../results/retest/README.md). The public assignment's source column 1 is used in both numerical headline tables.
 

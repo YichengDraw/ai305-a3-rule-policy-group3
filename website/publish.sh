@@ -2,7 +2,7 @@
 # No arguments = private rehearsal. Only use the explicit publish flag after team approval.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-repo=YichengDraw/ai305-a3-rule-policy-v10
+repo=YichengDraw/ai305-a3-rule-policy-v27
 mode=${1:---check}
 case "$mode" in
   --check|--publish) ;;
