@@ -6,7 +6,7 @@ window.studioPreview = (() => {
   const stepButton = () => document.querySelector('button[title^="Advance one"]');
   let preset = "DUO", worker, view, modified, loading, lastFrame, nextRender;
   const hasVision = !window.studioWorkerURL || !!window.visionWorkerURL;
-  let vision = hasVision;
+  let vision = hasVision, pausing = false;
   function modelForScene(){
     const matches = key=>cases[key].spec.mode===spec.mode && cases[key].spec.source_layout===spec.source_layout;
     const fallback={"2x10:wide":"WIDE20","2x5-sparse:narrow":"SPARSEN","two-boxes:narrow":"DUON"};
@@ -44,6 +44,7 @@ window.studioPreview = (() => {
   function dispose() {
     cancelAnimationFrame(nextRender);
     nextRender=0;
+    pausing=false;
     worker?.terminate();
     view?.close();
     view = worker = lastFrame = null;
@@ -117,7 +118,8 @@ window.studioPreview = (() => {
           task.postMessage({type});
         }
         frame(x);
-      }else if(x.type==="paused"){controls("paused");if(!nextRender)nextRender=requestAnimationFrame(paint);id("phaseName").textContent="Paused"}
+        if(x.running && x.credit!=null && !pausing)task.postMessage({type:"next",credit:x.credit});
+      }else if(x.type==="paused"){pausing=false;controls("paused");if(!nextRender)nextRender=requestAnimationFrame(paint);id("phaseName").textContent="Paused"}
       else if(x.type==="error")fail(x.message);
     };
     let StudioView;
@@ -126,7 +128,7 @@ window.studioPreview = (() => {
       if(task!==worker)return;
       const key=vision?modelForScene():preset;
       const embedded=vision?window.visionBinary?.(key):window.studioBinary?.(key);
-      task.postMessage({type:"init",key,speed:appState.speed_mode,arm:appState.hw_speed,
+      task.postMessage({type:"init",key,interactive:true,speed:appState.speed_mode,arm:appState.hw_speed,
           layout:vision&&modified?structuredClone(spec):null,embedded},Object.values(embedded||{}));
     }).catch(e=>fail(e.message));
   }
@@ -194,7 +196,12 @@ window.studioPreview = (() => {
       case "load_example": return load(msg.key);
       case "reset": return load(preset);
       case "start": case "step": return run(msg.type);
-      case "pause": return worker?.postMessage(msg);
+      case "pause":
+        if(!worker || pausing || lastFrame?.finished)return;
+        pausing=true;
+        id("startBtn").disabled=true;
+        id("startBtn").querySelector("span").textContent="Pausing…";
+        return worker.postMessage(msg);
       case "perturb": if(vision&&worker)return worker.postMessage(msg);return;
       case "set_speed": appState.speed_mode = msg.speed; worker?.postMessage({...msg,type:"speed"}); break;
       case "set_options":

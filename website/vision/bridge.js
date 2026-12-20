@@ -116,12 +116,12 @@ function geometry(){
   for(const name of ['geom_type','geom_group','geom_size','geom_dataid','geom_rgba','geom_matid','geom_bodyid','mat_rgba','mesh_face','mesh_vert','mesh_vertadr','mesh_vertnum','mesh_faceadr','mesh_facenum','cam_fovy'])g[name]=m[name].slice()
   return g
 }
-function emit(elapsed=0,advanced=true){
+function emit(elapsed=0,advanced=true,credit=null){
   const state=score(meta,m,d)
   if(steps&&advanced)hold=state.ok?hold+1:0
   finished=hold>=5||steps>=meta.limit
   if(finished)running=false
-  const frame={type:'frame',step:steps,elapsed,hold,finished,running,...state,visionSteps,
+  const frame={type:'frame',step:steps,elapsed,hold,finished,running,...state,visionSteps,credit,
     gap:(.0904-d.qpos[7]-d.qpos[8])*1000,force:Math.max(d.sensordata[6],d.sensordata[7]),
     position:d.geom_xpos.slice(),rotation:d.geom_xmat.slice(),eyes:d.cam_xpos.slice(),orient:d.cam_xmat.slice()}
   postMessage(frame,[frame.position.buffer,frame.rotation.buffer,frame.eyes.buffer,frame.orient.buffer])
@@ -131,25 +131,27 @@ function fail(e){
   clearTimeout(timer)
   postMessage({type:'error',message:String(e.message||e).slice(-350)})
 }
-// Yield to input without the nested timer delay on uncapped or overdue steps.
-const stepQueue=new MessageChannel()
-let generation=0
-stepQueue.port1.onmessage=e=>{if(running&&e.data===generation)tick()}
+// Interactive playback issues at most one outstanding step. The UI returns
+// the credit on the same channel as pause, so an old frame cannot restart a run.
+let interactive=false, ticket=0, pending=null, stepStart=0
+function schedule(){
+  const delay=({eco:200,smooth:100,realtime:50}[rate]||0)-(performance.now()-stepStart)
+  if(delay>0)timer=setTimeout(tick,delay)
+  else if(interactive)tick()
+  else timer=setTimeout(tick,0)
+}
 function tick(){
   if(finished)return
   try{
-    const t=performance.now()
+    const t=stepStart=performance.now()
     const rgb=wants()?renderer.capture(d):[undefined,undefined]
     if(rgb[0])visionSteps++
     const u=arrayResult(act(...rgb))
     const elapsed=performance.now()-t
     advance(u)
-    emit(elapsed)
-    if(running){
-      const delay=({eco:200,smooth:100,realtime:50}[rate]||0)-(performance.now()-t)
-      if(delay>0)timer=setTimeout(tick,delay)
-      else stepQueue.port2.postMessage(generation)
-    }
+    pending=running&&interactive?++ticket:null
+    emit(elapsed,true,pending)
+    if(running&&!interactive)schedule()
   }catch(e){fail(e)}
 }
 async function boot({key,speed:display,arm,layout}){
@@ -167,10 +169,17 @@ async function boot({key,speed:display,arm,layout}){
   emit()
 }
 self.onmessage=({data:msg})=>{
-  if(msg.type==='init'){boot(msg).catch(fail);return}
+  if(msg.type==='init'){interactive=!!msg.interactive;boot(msg).catch(fail);return}
+  if(msg.type==='next'){
+    if(running&&interactive&&pending!==null&&msg.credit===pending){
+      pending=null
+      schedule()
+    }
+    return
+  }
   if(msg.type==='perturb'){try{disturb(msg.kind)}catch(e){fail(e)}return}
   if(msg.type==='speed'){rate=msg.speed;return}
-  if(msg.type==='pause'){generation++;running=false;clearTimeout(timer);postMessage({type:'paused'});return}
+  if(msg.type==='pause'){pending=null;running=false;clearTimeout(timer);postMessage({type:'paused'});return}
   if(running||finished||!renderer)return
   if(msg.type==='start'||msg.type==='step'){running=msg.type==='start';tick()}
 }

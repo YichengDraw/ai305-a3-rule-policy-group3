@@ -17,13 +17,17 @@ def exercise(page, key, expected_step, engine, sprint):
     if sprint:
         assert page.get_attribute("#sprintToggle","aria-pressed")=="true"
     page.click("#startBtn")
-    wait = lambda status: page.wait_for_function(
-        "state => document.getElementById('statusPill').textContent === state",
-        arg=status,
-        timeout=650000 if status=="success" else 120000,
-    )
+    def wait(status):
+        try:
+            page.wait_for_function(
+                "state => document.getElementById('statusPill').textContent === state",
+                arg=status, timeout=650000 if status=="success" else 120000,
+            )
+        finally:
+            print(key, status, page.evaluate("""['statusPill','startBtn','stepClockLabel','scoreBig']
+                .map(id=>document.getElementById(id).textContent.trim())"""),flush=True)
     wait("running")
-    page.click("#startBtn")
+    page.locator('#startBtn[data-k="pause"]').click()
     wait("paused")
     page.wait_for_function("document.getElementById('wasmView').width===800")
     page.locator(".pip-card").first.click()
@@ -37,12 +41,7 @@ def exercise(page, key, expected_step, engine, sprint):
     page.click("[data-cam=overview]")
     page.click("#startBtn")
     resume=time.monotonic()
-    try:
-        wait("success")
-    except Exception:
-        print(key, page.locator("#statusPill").inner_text(), page.locator("#stepClockLabel").inner_text(),
-              page.locator("#scoreBig").inner_text(), flush=True)
-        raise
+    wait("success")
     page.wait_for_function("document.getElementById('wasmView').width===800")
     assert page.locator("#scoreBig").inner_text() == "10 / 10"
     assert page.locator("#scoreSub").inner_text() == "Stable 5 / 5"
