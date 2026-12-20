@@ -97,6 +97,12 @@ def read_source_inventory(raw_front, p, state):
         or p["source_valid"].reshape(-1)[0] < 0.5
         or "source_evidence" not in p
     ):
+        # Full-frame calibration uses source_score for one tray pose. Only
+        # per-slot scores belong in the inventory. If this frame cannot be
+        # refined, let the planner and Survey use their occupancy fallbacks.
+        if "source_score" in p and p["source_score"].numel() == 1:
+            p = dict(p)
+            p["source_pose_score"] = p.pop("source_score")
         return p
     h = (
         state["calibration_front_h"].detach().cpu().numpy()
