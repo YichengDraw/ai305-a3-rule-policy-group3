@@ -38,7 +38,7 @@ uv run --no-project --python 3.12 python studio.py --check
 
 复跑保存的观察记录时，在 macOS 用 `.venv_demo/bin/python -m demo.reproduce evaluation/mac390/duo390/run.json --finish`，Windows PowerShell 用 `.\.venv_demo\Scripts\python.exe -X utf8 -m demo.reproduce evaluation/mac390/duo390/run.json --finish`。不同设备和渲染后端可能产生不同抓取轨迹。
 
-**速度设置**　机械臂保留 1×、2×、3×，课程模式锁定 1×。演示推荐 DUO 选 3×，点击旁边的 Sprint 解除仿真限速。再次点击恢复 20 Hz。Sprint 保留每步策略、相机请求和 50 个物理子步，原生版显示繁忙时可略过中间预览帧，录制保留全部帧。旧布局的 5× 和 10× 会降到 3×。Windows 使用 Mesa 软件渲染时默认主画面为 800 × 600，两个预览窗口为 320 × 320，策略相机仍为 256 × 256。
+**速度设置**　机械臂保留 1×、2×、3×，课程模式锁定 1×。演示推荐 DUO 选 3×，点击旁边的 Sprint 解除仿真限速。再次点击恢复 20 Hz。Sprint 保留每步策略、相机请求和 50 个物理子步，原生版显示繁忙时可略过中间预览帧，录制保留全部帧。旧布局的 5× 和 10× 会降到 3×。Windows x64 的 Actions 下载包带有 MuJoCo 3.17.0 接触计算加速库。只从源码启动时可用标准求解器和每步接触缓存。Windows 使用 Mesa 软件渲染时默认主画面为 800 × 600，两个预览窗口为 320 × 320，策略相机仍为 256 × 256。
 
 ### 助教评测包
 

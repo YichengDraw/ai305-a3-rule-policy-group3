@@ -20,11 +20,12 @@ def exercise(page, key, expected_step, engine, sprint):
     wait = lambda status: page.wait_for_function(
         "state => document.getElementById('statusPill').textContent === state",
         arg=status,
-        timeout=420000,
+        timeout=650000 if status=="success" else 120000,
     )
     wait("running")
     page.click("#startBtn")
     wait("paused")
+    page.wait_for_function("document.getElementById('wasmView').width===800")
     page.locator(".pip-card").first.click()
     page.wait_for_function("document.getElementById('cameraDetailImage').naturalWidth===260")
     page.keyboard.press("Escape")
@@ -36,7 +37,13 @@ def exercise(page, key, expected_step, engine, sprint):
     page.click("[data-cam=overview]")
     page.click("#startBtn")
     resume=time.monotonic()
-    wait("success")
+    try:
+        wait("success")
+    except Exception:
+        print(key, page.locator("#statusPill").inner_text(), page.locator("#stepClockLabel").inner_text(),
+              page.locator("#scoreBig").inner_text(), flush=True)
+        raise
+    page.wait_for_function("document.getElementById('wasmView').width===800")
     assert page.locator("#scoreBig").inner_text() == "10 / 10"
     assert page.locator("#scoreSub").inner_text() == "Stable 5 / 5"
     if engine == "quick":

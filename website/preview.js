@@ -53,7 +53,7 @@ window.studioPreview = (() => {
   }
   function paint() {
     nextRender=0;
-    if(view && lastFrame) view.update(lastFrame);
+    if(view && lastFrame) view.update(lastFrame,appState.speed_mode==="sprint" && appState.status==="running");
   }
   function frame(x) {
     lastFrame=x;
@@ -117,7 +117,7 @@ window.studioPreview = (() => {
           task.postMessage({type});
         }
         frame(x);
-      }else if(x.type==="paused"){controls("paused");id("phaseName").textContent="Paused"}
+      }else if(x.type==="paused"){controls("paused");if(!nextRender)nextRender=requestAnimationFrame(paint);id("phaseName").textContent="Paused"}
       else if(x.type==="error")fail(x.message);
     };
     let StudioView;

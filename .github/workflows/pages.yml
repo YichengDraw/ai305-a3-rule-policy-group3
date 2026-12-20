@@ -10,17 +10,44 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: pages-${{ inputs.deploy && 'production' || github.sha }}
   cancel-in-progress: false
 jobs:
+  windows-kernel:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Compile the Windows contact accelerator
+        run: |
+          python -m pip install --no-deps --target engine mujoco==3.17.0
+          gcc -std=c11 -O3 -ffp-contract=off -fno-math-errno -static-libgcc -shared -Iengine/mujoco/include demo/mac/contact.c engine/mujoco/mujoco.dll -o studio-win64.dll
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-win64
+          path: studio-win64.dll
+          if-no-files-found: error
+          retention-days: 7
   build:
+    needs: windows-kernel
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: studio-win64
       - name: Assemble shared editor and both downloads
+        env:
+          A3_WINDOWS_DLL: studio-win64.dll
         run: python3 website/build.py --downloads
       - name: Check project-relative assets and local launch packages
         run: python3 website/verify.py
@@ -48,7 +75,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15]
+        include:
+          - os: windows-2025
+            cases: --case DUO
+          - os: windows-2025
+            cases: --case CORNER
+          - os: macos-15
+            cases: ""
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -68,8 +101,8 @@ jobs:
           python -m playwright install chromium --only-shell
       - name: Open the portable file with network disabled
         run: python website/check_portable.py portable/A3-Studio.html
-      - name: Complete offline DUO and CORNER at 3x with live controls
-        run: python website/test_browser.py --sprint --portable portable/A3-Studio.html
+      - name: Complete offline 3x run with live controls
+        run: python website/test_browser.py --sprint --portable portable/A3-Studio.html ${{ matrix.cases }}
   deploy:
     needs: build
     if: inputs.deploy && github.event.repository.private == false && github.ref == 'refs/heads/main'
