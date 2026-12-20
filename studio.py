@@ -20,7 +20,7 @@ if "--serve" not in sys.argv:
         import shutil
         m = ROOT / "demo/mac"
         lib = m / "studio.dylib"
-        if not lib.exists() or any((m/f).stat().st_mtime > lib.stat().st_mtime for f in ("build.sh","contact.c","noslip.inc")):
+        if not lib.exists() or any((m/f).stat().st_mtime > lib.stat().st_mtime for f in ("build.sh","contact.c","noslip.inc","vision.inc")):
             if shutil.which("xcode-select") and subprocess.call(["xcode-select","-p"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)==0:
                 if subprocess.call(["bash","demo/mac/build.sh"]):
                     print("Using standard MuJoCo without the optional Apple Silicon accelerator.")
@@ -84,6 +84,9 @@ async def main():
                         if "--full" in sys.argv:
                             if os.getenv("A3_START_EXAMPLE")!="DUO" or msg.get("hw_speed")!=3:
                                 raise RuntimeError("Full check requires DUO at 3×")
+                            if os.getenv("A3_CPU_BASELINE"):
+                                from demo.cpu_bench import capture_duo
+                                compare = capture_duo()
                             await ws.send_json({"type":"set_speed","speed":"realtime"})
                             start=asyncio.get_running_loop().time()
                             await ws.send_json({"type":"start"})
@@ -98,6 +101,8 @@ async def main():
                                     assert state["speed_mode"]=="realtime" and state["hw_speed"]==3
                                     assert state["status"]=="success" and state["stable_steps"]>=5
                                     assert state["target_counts"]==[5,5] and state["outside"]==0
+                                    if os.getenv("A3_CPU_BASELINE"):
+                                        compare(state["step"])
                                     return
                         await ws.send_json({"type":"step"})
                         while True:

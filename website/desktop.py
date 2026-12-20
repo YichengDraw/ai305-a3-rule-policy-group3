@@ -51,7 +51,7 @@ def build(target, dest):
             z.writestr(meta, data, compress_type=ZIP_DEFLATED, compresslevel=5)
         if target=="Windows-x64" and os.environ.get("A3_WINDOWS_DLL"):
             write("demo/studio-win64.dll",Path(os.environ["A3_WINDOWS_DLL"]).read_bytes())
-            for name in ("LICENSE-MuJoCo","contact.c","noslip.inc"):
+            for name in ("LICENSE-MuJoCo","contact.c","noslip.inc","vision.inc"):
                 write("demo/mac/"+name,(ROOT/"demo/mac"/name).read_bytes())
         for name in sorted(files):
             data=(ROOT/name).read_bytes()
