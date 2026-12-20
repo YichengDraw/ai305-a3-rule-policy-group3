@@ -288,7 +288,6 @@
   .vp-turbo-badge.show { display: inline-flex; align-items: center; gap: 5px; }
   #hwSpeedSeg button.active { background: var(--accent-soft); color: var(--accent); }
   .arm-controls { flex-wrap: wrap; max-width: 100%; }
-  #sprintToggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
   .victory-banner {
     position: absolute; inset: auto 16px 16px 16px;
     display: none; align-items: center; justify-content: space-between; gap: 12px;
@@ -537,7 +536,6 @@
             <button data-speed="smooth">10 Hz</button>
             <button data-speed="realtime" class="active">20 Hz</button>
             <button data-speed="max">Max</button>
-            <button data-speed="sprint" title="Uncapped simulation · skip busy preview frames · record all steps when recording">Sprint</button>
           </div>
         </div>
         <label class="chk-lbl">
@@ -725,7 +723,6 @@
               <button data-hw="2">2×</button>
               <button data-hw="3" title="Recommended for demos">3×</button>
             </div>
-            <button id="sprintToggle" class="btn sm" aria-pressed="false" title="Run uncapped at the selected arm speed. Keep all physics and policy steps. Click again for 20 Hz.">Sprint</button>
           </div>
         </div>
         <div class="transport-right">
@@ -2965,7 +2962,6 @@ function renderOptions(st) {
     document.getElementById("fastViewChk").checked = st.fast_view;
   }
   document.querySelectorAll("#speedSeg button").forEach(b => b.classList.toggle("active", b.dataset.speed === st.speed_mode));
-  document.getElementById("sprintToggle").setAttribute("aria-pressed", String(st.speed_mode === "sprint"));
   const hwSpd = Number(st.hw_speed || 1);
   document.querySelectorAll("#hwSpeedSeg button").forEach(b => {
     b.classList.toggle("active", Math.round(Number(b.dataset.hw)) === Math.round(hwSpd));
@@ -3214,12 +3210,6 @@ document.querySelectorAll("#brushSeg button").forEach((b) => {
   };
 });
 
-document.getElementById("sprintToggle").onclick = function () {
-  const speed = this.getAttribute("aria-pressed") === "true" ? "realtime" : "sprint";
-  sendCmd({type:"set_speed", speed});
-  showToast(speed === "sprint" ? "Sprint · same arm speed, uncapped simulation" : "20 Hz · real-time pacing");
-};
-
 document.querySelectorAll("#speedSeg button").forEach((b) => {
   b.onclick = () => {
     sendCmd({ type: "set_speed", speed: b.dataset.speed });
@@ -3312,7 +3302,7 @@ if (window.studioPreview) {
       sendCmd({type:"set_policy_mode",mode:"freedrag"});
       sendCmd({type:"apply_scene",spec:scene.spec,quick_preview:false});
       sendCmd({type:"set_options",hw_speed:Math.min(3,scene.arm)});
-      sendCmd({type:"set_speed",speed:scene.speed});
+      sendCmd({type:"set_speed",speed:scene.speed==="sprint"?"realtime":scene.speed});
       if (scene.arm > 3) showToast("Legacy high-speed layout loaded at 3×");
     } catch { showToast("Choose a layout JSON saved from A3 Studio"); }
   });

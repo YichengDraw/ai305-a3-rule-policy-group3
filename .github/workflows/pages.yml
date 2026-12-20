@@ -102,7 +102,7 @@ jobs:
       - name: Open the portable file with network disabled
         run: python website/check_portable.py portable/A3-Studio.html
       - name: Complete offline 3x run with live controls
-        run: python website/test_browser.py --sprint --portable portable/A3-Studio.html ${{ matrix.cases }}
+        run: python website/test_browser.py --portable portable/A3-Studio.html ${{ matrix.cases }}
   deploy:
     needs: build
     if: inputs.deploy && github.event.repository.private == false && github.ref == 'refs/heads/main'

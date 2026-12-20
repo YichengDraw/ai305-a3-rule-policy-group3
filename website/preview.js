@@ -274,7 +274,7 @@ window.studioPreview = (() => {
     remove.removeAttribute("onclick");
     remove.id="webRemove";
     remove.onclick=()=>command({type:"perturb",kind:"remove_cookie"});
-    document.querySelector("#speedSeg").title="Requested simulation rate. Both Max and Sprint run uncapped in the browser.";
+    document.querySelector("#speedSeg").title="Requested simulation rate. Max runs uncapped in the browser.";
     id("vpLoading").lastChild.textContent = "Loading browser physics…";
     id("polFreedrag").textContent="Browser";
     id("polFreedrag").title=choice.title;

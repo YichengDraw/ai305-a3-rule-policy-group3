@@ -8,14 +8,12 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
 
-def exercise(page, key, expected_step, engine, sprint):
+def exercise(page, key, expected_step, engine):
     page.select_option("#demoExample", key)
     page.select_option("#browserEngine", engine)
     assert page.locator("#hwSpeedSeg button").all_text_contents() == ["1×", "2×", "3×"]
-    if sprint and page.get_attribute("#sprintToggle","aria-pressed")!="true":
-        page.click("#sprintToggle")
-    if sprint:
-        assert page.get_attribute("#sprintToggle","aria-pressed")=="true"
+    assert not page.locator('#sprintToggle, [data-speed="sprint"]').count()
+    assert page.locator("#speedSeg .active").get_attribute("data-speed") == "realtime"
     page.click("#startBtn")
     def wait(status):
         try:
@@ -74,7 +72,6 @@ def main():
     )
     parser.add_argument("--engine", choices=["vision", "quick"], default="vision")
     parser.add_argument("--case", choices=["DUO", "CORNER"])
-    parser.add_argument("--sprint", action="store_true")
     parser.add_argument("--portable", type=Path)
     args = parser.parse_args()
     if args.portable:
@@ -99,7 +96,7 @@ def main():
         page.goto(args.url)
         for key, step in [("DUO", 239), ("CORNER", 362)]:
             if not args.case or args.case == key:
-                exercise(page, key, step, args.engine, args.sprint)
+                exercise(page, key, step, args.engine)
         page.set_viewport_size(dict(width=390, height=844))
         page.select_option("#demoExample", "DUO")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")

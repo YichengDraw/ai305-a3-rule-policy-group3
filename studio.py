@@ -84,7 +84,7 @@ async def main():
                         if "--full" in sys.argv:
                             if os.getenv("A3_START_EXAMPLE")!="DUO" or msg.get("hw_speed")!=3:
                                 raise RuntimeError("Full check requires DUO at 3×")
-                            await ws.send_json({"type":"set_speed","speed":"sprint"})
+                            await ws.send_json({"type":"set_speed","speed":"realtime"})
                             start=asyncio.get_running_loop().time()
                             await ws.send_json({"type":"start"})
                             while True:
@@ -95,7 +95,7 @@ async def main():
                                     elapsed=asyncio.get_running_loop().time()-start
                                     print("DUO",state["status"],state["step"],state["target_counts"],
                                           state["stable_steps"],round(elapsed,2),"seconds",flush=True)
-                                    assert state["speed_mode"]=="sprint" and state["hw_speed"]==3
+                                    assert state["speed_mode"]=="realtime" and state["hw_speed"]==3
                                     assert state["status"]=="success" and state["stable_steps"]>=5
                                     assert state["target_counts"]==[5,5] and state["outside"]==0
                                     return

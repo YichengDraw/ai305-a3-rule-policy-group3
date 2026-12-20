@@ -85,7 +85,6 @@ SPEED_PERIOD_S: dict[str, float] = {
     "smooth": 0.100,    # 10 Hz cap
     "realtime": 0.050,  # 20 Hz cap (exact 1.0x simulator control_hz)
     "max": 0.0,         # Uncapped, render every control step
-    "sprint": 0.0,      # Uncapped, sample preview frames when the display is busy
 }
 
 
@@ -877,7 +876,7 @@ class SimWorker:
         now = time.perf_counter()
         rate_wait_s = max(0.0, self._next_step_at - now)
         rw = self._render_worker
-        if rw is None or (self._speed_mode == "sprint" and not session.recording):
+        if rw is None:
             return rate_wait_s, False
         in_flight, started_at, min_render_s = rw.pacing_snapshot()
         if in_flight >= 2:
@@ -1496,11 +1495,7 @@ class SimWorker:
                     # Overlap HD render + JPEG behind the next env.step() while running;
                     # wait synchronously on terminal frame so final video frame & status flush cleanly.
                     # Never drop physics, observations, journal entries, recording or the terminal frame.
-                    # Under load only sample the live viewport when the previous picture is ready.
-                    rw = self._render_worker
-                    if (speed_mode != "sprint" or session.recording or finished or rw is None
-                            or self._camera_dirty or not rw.pacing_snapshot()[0]):
-                        self._submit_hd(session, payload, emit=True, wait=finished)
+                    self._submit_hd(session, payload, emit=True, wait=finished)
 
                     if not was_heavy and not finished and self._render_worker is not None:
                         bubble_s = self._render_worker.last_submit_bubble_s()
