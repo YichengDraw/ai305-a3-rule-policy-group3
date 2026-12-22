@@ -417,7 +417,15 @@ window.studioPreview = (() => {
       }
     }
     document.title = "A3 Live Studio · Browser";
-    document.querySelector(".brand-sub").textContent = hasVision?"Browser · Local inference":"Browser · DUO & CORNER live";
+    const subtitle = document.querySelector(".brand-sub");
+    const repoLink = document.createElement("a");
+    repoLink.href = window.studioRepo;
+    repoLink.target = "_blank";
+    repoLink.rel = "noopener noreferrer";
+    repoLink.textContent = "GitHub ↗";
+    repoLink.title = "View or clone the Studio repository";
+    repoLink.style.cssText = "color:var(--accent,#90d9fe);white-space:nowrap;text-underline-offset:2px;padding:5px 0";
+    subtitle.replaceChildren(hasVision ? "Local inference · " : "DUO & CORNER · ", repoLink);
     const choice=document.createElement("select");
     choice.id="browserEngine";
     choice.title="Vision runs the camera-based Python policy. Quick uses a controller fitted to DUO or CORNER at 3×.";
