@@ -1,27 +1,39 @@
-<h1 align="center">Code as Policy · Dual-Arm Cookie Packing</h1>
-
 <p align="center">
-  <a href="https://yichengdraw.github.io/ai305-a3-rule-policy-group3/"><strong>▶ 在线试玩</strong></a> ·
-  <a href="#studio">本机版</a> ·
-  <a href="#course-results">评测</a> ·
-  <a href="report/Group3_Report.pdf">报告</a> ·
-  <a href="https://github.com/YichengDraw/ai305-a3-rule-policy-group3/blob/codex/agent-plugin-control/demo/CODING_AGENT.md">Coding&nbsp;Agent</a>
+  <a href="https://yichengdraw.github.io/ai305-a3-rule-policy-group3/"><img src="docs/showcase/play.svg" width="320" alt="▶ 在线试玩 · Live Demo"></a>
+  <br><strong>尽管捣乱！运行中可以挪动和旋转盒子、增删饼干，甚至把饼干放倒。</strong>
+  <br>浏览器免安装　·　选 <strong>Vision β → DUO → 3× → Start</strong>
 </p>
 
-![左侧机械臂借盘壁扶起平躺的饼干，中间用三角蛋糕拼出 AI，右侧分两次把搭在盒沿的饼干推回盒里](docs/showcase/highlights.webp)
+[![点击进入在线试玩。左侧借盘壁扶起饼干，中间用三角蛋糕拼出 AI，右侧两次侧推救回饼干](docs/showcase/highlights.webp)](https://yichengdraw.github.io/ai305-a3-rule-policy-group3/)
 
 <p align="center">
   <strong>借壁扶正</strong>　·　<strong>20 块蛋糕拼 AI</strong>　·　<strong>两次推回 5 块</strong>
 </p>
+
+<h1 align="center">Code as Policy · Dual-Arm Cookie Packing</h1>
 
 <p align="center">
   <a href="#course-results"><strong>V27 99.64%（558/560）</strong></a> · Bonus 80/80 ·
   <a href="evaluation/Studio_placement.md"><strong>Studio&nbsp;决策约&nbsp;3&nbsp;ms/步</strong></a>
 </p>
 
-## 夹起饼干后，试着挪走盒子
+<p align="center">
+  <a href="#studio">本机版</a> ·
+  <a href="#course-results">评测</a> ·
+  <a href="report/Group3_Report.pdf">报告</a> ·
+  <a href="https://github.com/YichengDraw/ai305-a3-rule-policy-group3/blob/codex/agent-plugin-control/demo/CODING_AGENT.md">Coding&nbsp;Agent</a>
+</p>
 
-机械臂靠相机画面定位，用夹爪开度和受力判断有没有抓稳。看左上角的仿真回放，盒子一动，手腕就在空中转向，重新对准盒口。
+## [试试看，能让机械臂手忙脚乱吗？](https://yichengdraw.github.io/ai305-a3-rule-policy-group3/)
+
+机械臂靠相机画面定位，用夹爪开度和受力判断有没有抓稳。你可以在同一局里叠加干扰，看它怎么调整下一步。
+
+- **半路挪盒**　等第一排饼干离开托盘，在 **Scene** 里拖动目标盒、转动角度，或点 **Nudge** 轻推一下。看手腕如何在空中转向，重新对准盒口。
+- **抽走下一排**　点 **Remove 1** 随机拿走一块，或用 **Add / remove** 拖着增删。试试只留几组散开的饼干，看它每趟改抓几块。
+- **制造倒伏**　选 **Tilt**，连点同一块，让它从直立变成倾斜、再到平躺。留意夹爪会不会借盘壁扶正，再换个角度夹起。
+- **自己出题**　换配色、预放几块、把双盒摆成不同朝向。暂停后用 **Step** 逐步看夹指，用 **Replay** 回看，或在运行时点 **Record** 录成视频。
+
+夹爪已经伸进盒子时，挪盒会等到抬手再生效。下方是答辩中的仿真回放，拼字摆盘等扩展实验另见[演示说明](#demo-notes)。
 
 <table>
   <tr>
@@ -62,6 +74,7 @@
   </tr>
 </table>
 
+<a name="demo-notes"></a>
 <details>
 <summary><strong>看课程四场联播与演示条件</strong> · 10 块、20 块、料盘缺列、双盒分装</summary>
 
