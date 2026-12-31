@@ -1,39 +1,38 @@
+<a href="https://yichengdraw.github.io/ai305-a3-rule-policy-group3/"><picture><source media="(max-width: 600px)" srcset="docs/showcase/play-small.svg"><img src="docs/showcase/play.svg" width="100%" alt="Code as Policy · Dual-Arm Cookie Packing · 在线试玩"></picture></a>
+
 <p align="center">
-  <a href="https://yichengdraw.github.io/ai305-a3-rule-policy-group3/"><img src="docs/showcase/play.svg" width="320" alt="▶ 在线试玩 · Live Demo"></a>
-  <br><strong>尽管捣乱！运行中可以挪动和旋转盒子、增删饼干，甚至把饼干放倒。</strong>
-  <br>浏览器免安装　·　选 <strong>Vision β → DUO → 3× → Start</strong>
+  <strong>等机械臂夹起第一排，试着把盒子挪走。</strong><br>
+  运行中可以随时旋转目标盒、增删饼干、制造倒伏，也可以把几种干扰叠在一起。
 </p>
 
 [![点击进入在线试玩。左侧借盘壁扶起饼干，中间用三角蛋糕拼出 AI，右侧两次侧推救回饼干](docs/showcase/highlights.webp)](https://yichengdraw.github.io/ai305-a3-rule-policy-group3/)
 
 <p align="center">
-  <strong>借壁扶正</strong>　·　<strong>20 块蛋糕拼 AI</strong>　·　<strong>两次推回 5 块</strong>
+  <sub>借盘壁扶正饼干　 / 　20 块蛋糕拼出 AI　 / 　两次侧推完成装盒</sub>
 </p>
 
-<h1 align="center">Code as Policy · Dual-Arm Cookie Packing</h1>
-
 <p align="center">
-  <a href="#course-results"><strong>V27 99.64%（558/560）</strong></a> · Bonus 80/80 ·
-  <a href="evaluation/Studio_placement.md"><strong>Studio&nbsp;决策约&nbsp;3&nbsp;ms/步</strong></a>
+  <strong>99.64%</strong> 课程成功率（558/560）　 · 　<strong>80/80</strong> Bonus　 · 　<strong>≈ 3 ms</strong> Studio 单步决策
 </p>
 
 <p align="center">
   <a href="#studio">本机版</a> ·
-  <a href="#course-results">评测</a> ·
-  <a href="report/Group3_Report.pdf">报告</a> ·
+  <a href="#course-results">实验结果</a> ·
+  <a href="report/Group3_Report.pdf">技术报告</a> ·
   <a href="https://github.com/YichengDraw/ai305-a3-rule-policy-group3/blob/codex/agent-plugin-control/demo/CODING_AGENT.md">Coding&nbsp;Agent</a>
 </p>
 
-## [试试看，能让机械臂手忙脚乱吗？](https://yichengdraw.github.io/ai305-a3-rule-policy-group3/)
+## 在搬运途中改变场景
 
-机械臂靠相机画面定位，用夹爪开度和受力判断有没有抓稳。你可以在同一局里叠加干扰，看它怎么调整下一步。
+[打开 Live Studio](https://yichengdraw.github.io/ai305-a3-rule-policy-group3/)，选 **Vision β → DUO → 3× → Start**。浏览器即可运行。机械臂通过相机定位，用夹爪开度和受力判断是否抓稳。
 
-- **半路挪盒**　等第一排饼干离开托盘，在 **Scene** 里拖动目标盒、转动角度，或点 **Nudge** 轻推一下。看手腕如何在空中转向，重新对准盒口。
-- **抽走下一排**　点 **Remove 1** 随机拿走一块，或用 **Add / remove** 拖着增删。试试只留几组散开的饼干，看它每趟改抓几块。
-- **制造倒伏**　选 **Tilt**，连点同一块，让它从直立变成倾斜、再到平躺。留意夹爪会不会借盘壁扶正，再换个角度夹起。
-- **自己出题**　换配色、预放几块、把双盒摆成不同朝向。暂停后用 **Step** 逐步看夹指，用 **Replay** 回看，或在运行时点 **Record** 录成视频。
+- **移动目标**　在 Scene 里拖动、旋转盒子，或点 Nudge 轻推。观察手腕如何转向新的盒口。夹爪已伸进盒子时，移动会等到抬手后生效。
+- **改变库存**　用 Add / remove 增删饼干，或点 Remove 1 随机抽走一块。试着把整排拆成小组，看机械臂每趟夹几块。
+- **放倒饼干**　选 Tilt，连续点击同一块，让它从直立变成倾斜，再到平躺。留意夹爪如何利用盘壁把它扶起。
 
-夹爪已经伸进盒子时，挪盒会等到抬手再生效。下方是答辩中的仿真回放，拼字摆盘等扩展实验另见[演示说明](#demo-notes)。
+还可以自选配色、预放饼干、调整双盒朝向。暂停后用 **Step** 单步观察，或用 **Replay** 回看。想保存自己的挑战，运行时点 **Record**。
+
+## 仿真回放
 
 <table>
   <tr>
@@ -127,15 +126,6 @@ uv run --no-project --python 3.12 python studio.py --check
 复跑保存的观察记录时，在 macOS 用 `.venv_demo/bin/python -m demo.reproduce evaluation/mac390/duo390/run.json --finish`，Windows PowerShell 用 `.\.venv_demo\Scripts\python.exe -X utf8 -m demo.reproduce evaluation/mac390/duo390/run.json --finish`。不同设备和渲染后端可能产生不同抓取轨迹。
 
 **速度设置**　机械臂保留 1×、2×、3×，课程模式锁定 1×。演示推荐 DUO 选 3×，默认按 20 Hz 运行，每个控制步保留 50 个物理子步。旧布局的 Sprint 恢复为 20 Hz。旧布局的 5× 和 10× 会降到 3×。Windows x64 的 Actions 下载包带有 MuJoCo 3.17.0 接触计算加速库。只从源码启动时可用标准求解器和每步接触缓存。Windows 使用 Mesa 软件渲染时默认主画面为 800 × 600，两个预览窗口为 320 × 320，策略相机仍为 256 × 256。
-
-### 助教评测包
-
-| 下载 | 入口与用途 |
-|---|---|
-| [mac390 自适应策略](submit/AI305_A3_mac390_Eval.zip) | `demo.demo_policy:make_demo_policy`，来自 Studio 最新版，使用官方 1× 环境。[单局验证](evaluation/mac390/official_basic_283190.json) 在官方 2×5 basic、种子 283190 下 350 步装满 10 块，完整 140 局待测。 |
-| [V27 官方基线](submit/AI305_A3_v27_Eval.zip) | `native_nn.v27_policy:make_v27_policy`，[种子 283190 的单机 EGL 记录](evaluation/V27_283190_EGL_pro5000.csv) 为 140/140，含 Bonus 20/20。 |
-
-任选一个包，在装好课程仿真器的 Python 3.12 环境解压并进入包目录，按包内 README 安装依赖，然后运行 `bash run_benchmark.sh`。可用 `python tools/package390.py` 重新生成 mac390 包。下方历史评测对应各自的策略版本。
 
 ---
 

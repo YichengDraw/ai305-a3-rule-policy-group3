@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="184" viewBox="0 0 520 184" role="img" aria-labelledby="title">
+  <title id="title">Code as Policy · Dual-Arm Cookie Packing · 在线试玩</title>
+  <rect width="520" height="184" rx="14" fill="#101e2e"/>
+  <g transform="translate(57 13) scale(.91)">
+    <g fill="none" stroke="#e8eff4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M32 0v10h20V0M17 17h50v9H17zM18 26 6 46v26h7M66 26l12 20v26h-7"/>
+    </g>
+    <g fill="#ffcf83">
+      <rect x="20" y="43" width="8" height="35" rx="2"/>
+      <rect x="32" y="43" width="8" height="35" rx="2"/>
+      <rect x="44" y="43" width="8" height="35" rx="2"/>
+      <rect x="56" y="43" width="8" height="35" rx="2"/>
+    </g>
+  </g>
+  <text x="153" y="32" font-family="Arial, sans-serif" font-weight="600" font-size="14" letter-spacing="3.3" fill="#a7c4d6">DUAL-ARM COOKIE PACKING</text>
+  <text x="150" y="85" font-family="Georgia, 'Times New Roman', serif" font-size="54" fill="#fffaf0">Code <tspan font-style="italic">as Policy</tspan></text>
+  <g transform="translate(141 103)">
+    <rect width="238" height="68" rx="34" fill="#ffcf83"/>
+    <path d="M32 25 46 34 32 43Z" fill="#101e2e" stroke="#101e2e" stroke-linejoin="round" stroke-width="2"/>
+    <text x="118" y="43" text-anchor="middle" font-family="system-ui, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" fill="#101e2e" font-size="26" letter-spacing="2" font-weight="650">在线试玩</text>
+    <path d="M192 42l16-16m-15 0h15v15" stroke="#101e2e" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
