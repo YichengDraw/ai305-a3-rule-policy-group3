@@ -10,6 +10,7 @@ import re
 
 from .plugin_spec import NATIVE, STAGES, VISION
 from .task_program import manifest
+from .task_goal import intent
 
 HERE = Path(__file__).resolve().parent
 BUILTINS = [key for key, _ in NATIVE] + ["release_verifier"]
@@ -41,10 +42,27 @@ def score_request(text):
                       text, re.IGNORECASE)
     if not match:
         return None
-    per_container = re.search(r"每(?:个)?(?:盒|箱|容器)|per (?:box|bin|container)|each (?:box|bin|container)",
-                              text, re.IGNORECASE)
+    # A separate per-box instruction does not multiply a stated overall goal.
+    clause = re.split(r"[,，。;；]", text[:match.end()])[-1]
+    overall = re.search(r"整局|总计|总分|全局|overall|total", clause, re.I)
+    per_container = not overall and re.search(
+        r"每(?:个)?(?:盒|箱|容器)|per (?:box|bin|container)|each (?:box|bin|container)", clause, re.I)
     return dict(requested=int(match[1]), maximum=int(match[2]),
                 scope="per_container" if per_container else "whole_task")
+
+
+def task_constraints(text):
+    """Only explicit instructions, never the number of objects in the simulator."""
+    count = re.search(r"(?:^|[^\d])([1-9]\d?|一|两|二|三|四|五|六|七|八|九|\b(?:one|two|three|four|five))\s*(?:个|只)?\s*"
+                      r"(?:目标盒|盒子|目标容器|收纳盒|(?:target\s+)?(?:bins?|boxes|box|trays?|containers?)\b)",
+                      text, re.I)
+    numbers = {n: i for i, n in enumerate("零一二三四五六七八九")}
+    numbers.update(两=2, one=1, two=2, three=3, four=4, five=5)
+    targets = int(numbers.get(count[1].casefold(), count[1])) if count else 0
+    # These operations need a different assignment/placement policy. A change of
+    # appearance, unknown noun or arbitrary description alone is never a fault.
+    task = intent(text)
+    return dict(min_targets=targets, new_plan=bool(task["operations"]), **task)
 
 
 def describe(text="", reason="", *, previous=None):
@@ -54,6 +72,9 @@ def describe(text="", reason="", *, previous=None):
     clues = query.casefold()
     explicit = [key for key, item in cfg["requirements"].items()
                 if key in clues.split() or any(t in clues for t in item["terms"])]
+    constraints = task_constraints(query)
+    if constraints["new_plan"] and "goal" not in explicit:
+        explicit.append("goal")
     signals = list(dict.fromkeys([*(previous or {}).get("signals", []),
                                   *filter(None, reason.split("+"))]))
     suspected = list(dict.fromkeys(key for signal in signals
@@ -63,9 +84,13 @@ def describe(text="", reason="", *, previous=None):
     # Text outside the index must still get a full review when a fault occurs.
     if query and not explicit:
         review = list(STAGES)
-    identity = clues or ("signal:" + reason if reason else BASE)
+    if constraints["new_plan"]:
+        review = list(STAGES)
+    # Text used as a pattern can be case-sensitive even when the verb is not.
+    identity = query if constraints["new_plan"] else clues or ("signal:" + reason if reason else BASE)
     key = BASE if identity == BASE else hashlib.sha256(identity.encode()).hexdigest()[:16]
     return dict(id=key, description=query or cfg["goal"], explicit=explicit, score_request=score_request(query),
+                constraints=constraints,
                 inferred=[k for k in suspected if k not in explicit], signal=reason, signals=signals, review=review,
                 reuse=[s for s in STAGES if s not in review])
 

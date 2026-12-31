@@ -8,7 +8,7 @@
 
 ## 双臂交互演示 · mac390
 
-**[Coding Agent](demo/CODING_AGENT.md)**　双击 [Start-Coding-Agent.cmd](Start-Coding-Agent.cmd) 使用已登录的 Codex CLI。在本机 Studio 的 Adaptive 模式下，Agent 每局复用同一个 Codex 会话，结合[项目手册](demo/AGENT_MEMORY.md)、相机图和执行反馈在后台分析与编写插件。在线修改直接进入仿真控制流程，整局成功后将已用的插件保存到 [learned_rules](learned_rules/)。
+**[Coding Agent](demo/CODING_AGENT.md)**　双击 [Start-Coding-Agent.cmd](Start-Coding-Agent.cmd) 使用已登录的 Codex CLI。该启动器默认启用周期性只读模型巡检，正常局也可能消耗额度。设置 `A3_RUA_MONITOR=local` 可只在本地巡检。已有规则、插件与自适应算法失效后，Coding Agent 才会结合[项目手册](demo/AGENT_MEMORY.md)、相机图和执行反馈编写插件，并在同一局复用编程会话。在线修改直接进入仿真控制流程，整局成功后将已用的插件保存到 [learned_rules](learned_rules/)。
 
 **[需求与插件组合](demo/CODING_AGENT.md#需求与插件组合)**　展开 **Task changes & active plugins**，在 Start 前填写变化描述。Agent 根据[需求映射](demo/requirement_map.json)和[常驻记忆](demo/AGENT_MEMORY.md)定位受影响的阶段。除了局部插件，Agent 还可在[同一条控制流程](demo/CODING_AGENT.md#底层控制程序)中重写底层公式、替换策略模块、重排原生安装顺序或重写控制入口。[控制进程](demo/CODING_AGENT.md#控制输入与隔离)只接收公开传感器数据和显式任务要求。底层插件与仿真器分进程运行，只应使用可信代码。已有[青色盒沿与紫色物料组合](learned_rules/401f6ec49b826504-1797672436389195400/composition.json)可离线复用。
 
@@ -139,13 +139,22 @@ python -m a3_dual_arm_sim.examples.course_benchmark \
   --output results/course_v1/repro_v27_s120000.json
 ```
 
-Single-episode smoke test via official CLI:
+Single-episode smoke test via the official course benchmark API:
 ```bash
-MUJOCO_GL=egl A3_NN_DEVICE=cpu A3_NN_THREADS=1 \
-python -m a3_dual_arm_sim.cli run \
-  --policy native_nn.v27_policy:make_v27_policy \
-  --task 2x10 --profile advanced --seed 100000
+MUJOCO_GL=egl A3_NN_DEVICE=cpu A3_NN_THREADS=1 python - <<'PY'
+from a3_dual_arm_sim.workflows.course_benchmark_cli import (
+    COURSE_PROTOCOL, course_max_steps, make_cookie_benchmark,
+)
+task = "2x10"
+bench = make_cookie_benchmark(task, protocol=COURSE_PROTOCOL,
+                              profile="advanced", max_steps=course_max_steps(task))
+report = bench.evaluate("native_nn.v27_policy:make_v27_policy",
+                        num_episodes=1, seed_start=100000, workers=1)
+print(report.to_dict()["episodes"])
+PY
 ```
+
+For the separate Studio adaptation test, follow the [empty-library run and offline replay instructions](demo/CODING_AGENT.md#空库计时与离线复用). Course scores use the frozen policy. Only actual coding calls count toward RUA intervention time.
 
 Reproduce paired `V26` vs `V27` efficiency benchmark:
 ```bash

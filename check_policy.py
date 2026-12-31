@@ -5,7 +5,7 @@ import ast
 from demo.public_contract import CONTROL_MODULES, check_source
 
 for path in (Path("demo/demo_policy.py"), Path("demo/transport_geometry.py"), Path("demo/slot_reader.py"), Path("demo/live_source.py"), Path("demo/source_edge.py"), Path("demo/inspect_tray.py"), Path("demo/wrist_slots.py"), Path("demo/tray_reader.py"), Path("demo/live_tracking.py"), Path("demo/source_reader.py"), Path("demo/packet_alignment.py"), Path("demo/reselect.py"), Path("demo/bundle.py"), Path("demo/stock_survey.py"), Path("demo/lean_grip.py"), Path("demo/lean_assist.py"), Path("demo/roll_pinch.py"), Path("demo/scan_features.py"), Path("demo/stand.py"), Path("demo/prop.py"), Path("demo/angled_source.py"), Path("demo/pair_rims.py"), Path("demo/target_stocktake.py")):
-    tree = ast.parse(path.read_text())
+    tree = ast.parse(path.read_text(encoding="utf-8-sig"))
     for node in ast.walk(tree):
         if isinstance(node, (ast.ImportFrom, ast.Import)):
             items = (
@@ -14,6 +14,21 @@ for path in (Path("demo/demo_policy.py"), Path("demo/transport_geometry.py"), Pa
                 else [a.name for a in node.names]
             )
             for item in items:
+                # The existing native CPU projection path only needs a platform
+                # check and these two image operators. Keep other sys uses out.
+                if path == Path("demo/demo_policy.py"):
+                    if item == "sys" and isinstance(node, ast.Import):
+                        assert all(not a.asname for a in node.names if a.name == "sys")
+                        platform_reads = {n.value for n in ast.walk(tree)
+                                          if isinstance(n, ast.Attribute) and n.attr == "platform"}
+                        for name in ast.walk(tree):
+                            if isinstance(name, ast.Name) and name.id == "sys":
+                                assert name in platform_reads, (path, name.lineno, "sys")
+                        continue
+                    if item == "cpu_edges" and isinstance(node, ast.ImportFrom):
+                        assert node.level == 1 and all(a.name in {"make_projector", "make_silhouette"}
+                                                       for a in node.names), (path, node.lineno, item)
+                        continue
                 assert item.split(".")[0] in {
                     "__future__",
                     "pathlib",

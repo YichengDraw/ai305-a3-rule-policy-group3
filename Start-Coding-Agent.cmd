@@ -13,7 +13,9 @@ codex login status || (echo Run codex login first. & pause & exit /b 1)
 if /i "%~1"=="--check-login" exit /b 0
 set "A3_CODING_AGENT=1"
 set "A3_RECOVERY_AGENT=1"
-echo Coding Agent enabled. On failure Codex may read policy source and simulation camera frames.
+if not defined A3_RUA_MONITOR set "A3_RUA_MONITOR=codex"
+echo RUA monitor: %A3_RUA_MONITOR%. Codex inspection uses public robot views and sensor readings.
+echo Coding Agent receives policy code only after rule and plugin failure.
 if exist ".venv_demo\Scripts\python.exe" (
   ".venv_demo\Scripts\python.exe" -X utf8 studio.py %*
 ) else (

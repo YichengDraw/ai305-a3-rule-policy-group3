@@ -62,6 +62,48 @@ class ProgramTests(unittest.TestCase):
         (pkg / "plugin.json").write_text(json.dumps(spec), encoding="utf8")
         return directory
 
+    def test_preload_does_not_touch_live_state_until_activation(self):
+        path = self.package("warm", {"entry": "flow"}, FLOW)
+        policy = RecoveryPolicy(hw_speed=2.0)
+        self.addCleanup(policy.close)
+        code = policy.agent.code
+        prepared = code.preload([], path, dict(self.ctx, speed=2.0))
+        self.addCleanup(prepared.close)
+        self.assertIsNone(policy._revision)
+        self.assertFalse(hasattr(policy, "task_cameras"))
+        policy.state["batches"].fill_(4)
+        with patch.object(Revision, "prepare", side_effect=AssertionError("duplicate compilation")):
+            code._install(path, self.ctx, None, prepared=prepared)
+        self.assertEqual(policy.state["batches"].item(), 4)
+        self.assertTrue(hasattr(policy, "task_cameras"))
+        self.assertIsNone(prepared.prepared_core)
+
+    def test_changed_goal_requires_measured_progress_and_a_task_program(self):
+        policy = RecoveryPolicy(hw_speed=1.)
+        self.addCleanup(policy.close)
+        code = policy.agent.code
+        code.set_requirement("sort 2 objects by color")
+        obs = {"capture": True}
+        for i, impl in enumerate((FLOW, FLOW.replace("        def act(",
+                "        def task_progress(self, observation):\n"
+                "            return dict(visible=True, required=2, matched=2, extra=0, violations=0)\n"
+                "        def act("))):
+            path = self.package("proposed" + str(i), {"entry": "flow"}, impl)
+            code.trial = RuleProcess(path, self.ctx)
+            self.addCleanup(code.trial.close)
+            policy._configure((code.trial,), initial=True)
+            if not i:
+                with self.assertRaisesRegex(ValueError, "task_progress"):
+                    policy._replay(obs)
+            else:
+                _, view = policy._replay(obs)
+                self.assertFalse(view.faults())
+                self.assertFalse(code.goal.satisfied)
+                for _ in range(3):
+                    code.goal.update(policy._core.task_progress(obs))
+                self.assertTrue(code.goal.satisfied)
+        code.trial = None
+
     def test_combined_program_is_local_and_migrates_state(self):
         spec = dict(entry="flow", order=list(DEFAULT_ORDER),
                     bindings={"native_nn.vision": {"SOURCE_HALF": [.115, .12]}})

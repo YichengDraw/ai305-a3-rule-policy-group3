@@ -10,8 +10,9 @@ import numpy as np
 from .demo_policy import DemoFreeDragV27Policy, make_demo_policy, policy_needs_vision_cameras
 from .coding_agent import mode as coding_mode
 from .plugin_hooks import bind, task_workload
-from .recovery_agent import Evidence, RecoveryAgent
+from .recovery_agent import AdaptiveRules, Evidence
 from .recovery_vision import FRONT
+from .rule_process import RuleProcess
 from .task_program import Revision, migrate
 
 
@@ -39,10 +40,25 @@ class RecoveryPolicy:
 
     def _start_episode(self):
         self._failure = None
-        self.agent = RecoveryAgent()
+        self.agent = AdaptiveRules()
         self.agent.code.set_requirement(self.requirement)
         self.agent.code.configure = self._configure
+        self.agent.code.preload = self._preload
         self.agent.code.workload = self._workload
+
+    def _preload(self, packages, directory, context):
+        """Build unbound code off the control thread. No observation or live ledger is read."""
+        trial = RuleProcess(directory, context)
+        try:
+            if trial.program:
+                revision = Revision.prepare([*packages, (directory, trial.spec)])
+                trial.prepared_revision = revision
+                args, kwargs = self._constructor
+                trial.prepared_core = revision.policy_type(*args, **dict(kwargs, hw_speed=context["speed"]))
+            return trial
+        except BaseException:
+            trial.close()
+            raise
 
     def _workload(self):
         custom = getattr(self._core, "task_workload", None)
@@ -67,16 +83,27 @@ class RecoveryPolicy:
         packages = [(p.directory, p.spec) for p in programs if p and p.program]
         if tuple(d for d, _ in packages) == (self._revision.key if self._revision else ()):
             return
-        revision = Revision.prepare(packages)
+        prepared = programs[-1] if programs else None
+        revision = getattr(prepared, "prepared_revision", None)
+        warm = None
+        if revision is not None and revision.key == tuple(d for d, _ in packages):
+            warm = prepared.prepared_core
+            prepared.prepared_core = prepared.prepared_revision = None
+        else:
+            revision = Revision.prepare(packages)
         cls = revision.policy_type if revision else DemoFreeDragV27Policy
         old, prior = self._core, self._revision
         args, kwargs = self._constructor
         try:
-            new = cls(*args, **dict(kwargs, hw_speed=old._hw_speed))
+            new = warm if warm is not None else cls(*args, **dict(kwargs, hw_speed=old._hw_speed))
+            if warm is not None and new._hw_speed != old._hw_speed:
+                new.set_hw_speed(old._hw_speed)
             self._bind(new, revision)
             if not initial:
                 migrate(old, new)
         except Exception:
+            if warm is not None:
+                warm.close()
             if revision:
                 revision.close()
             raise
@@ -102,6 +129,7 @@ class RecoveryPolicy:
 
     def observe_edit(self, before, after):
         """An editor gesture is visible through the two RGB frames only."""
+        self.agent.code.wrist_history = None
         if before is None:
             self._init_frame_cache = self._init_front_cache = None
             self._tray_check = None
@@ -117,16 +145,32 @@ class RecoveryPolicy:
             after = code.apply_view({FRONT: after}, phase)[FRONT]
         observe_change(self._core, before, after)
 
+    def _requirements(self, evidence, *, proposed=False):
+        code = self.agent.code
+        constraints = code.requirement["constraints"]
+        minimum = max(constraints["min_targets"],
+                      2 if self._constructor[1].get("enable_dual_quota_two_boxes") else 0)
+        trial = code.trial if proposed else None
+        planner = trial and trial.program and callable(getattr(self._core, "task_progress", None))
+        return replace(evidence, min_targets=minimum,
+                       needs_plan=bool(constraints["new_plan"] and not planner))
+
     def _repair(self, obs, before, baseline):
         code = self.agent.code
-        active = coding_mode()
-        if active in ("1", "reuse"):
-            action = code.repair_vision(obs, before, self._replay, self._hw_speed)
-            if action is not None:
-                return action
-            if active == "1":
-                return baseline
-        return self.agent.recover(obs, before, baseline, self._replay)
+        before = self._requirements(before)
+        def adapt():
+            return self.agent.recover(obs, before, baseline, self._replay)
+        if coding_mode() in ("1", "reuse"):
+            result = code.repair_vision(obs, before, self._replay, self._hw_speed, adapt=adapt)
+        elif before.needs_plan:
+            result = None
+        else:
+            return adapt()
+        if result is None and before.needs_plan:
+            self.agent.note("task mismatch", "no verified planner for the requested goal")
+            self._core.finished = True
+            return np.zeros(14, dtype=float)
+        return baseline if result is None else result
 
     def _replay(self, obs):
         # Deliberately reset only the base controller, preserving the agent's trials.
@@ -138,10 +182,12 @@ class RecoveryPolicy:
         if command:
             action = np.asarray(command(action, obs, 0, self._core._hw_speed), dtype=float)
         custom = getattr(self._core, "task_observation", None)
+        if self.agent.code.goal.required and not callable(getattr(self._core, "task_progress", None)):
+            raise ValueError("A new task requires task_progress(self, observation) with observed constraints")
         evidence = Evidence(**custom()) if custom else Evidence.read(self._init_frame_cache)
         if self.agent.code.observed_stock is not None:
             evidence = replace(evidence, occupied=self.agent.code.observed_stock)
-        return action, evidence
+        return action, self._requirements(evidence, proposed=True)
 
     def act(self, observation, task=""):
         agent = self.agent
@@ -155,7 +201,13 @@ class RecoveryPolicy:
         agent.code.phase = int(phase)
         stopped = bool(observation.get("safety_stop", False))
         if not stopped and (agent.code.future or agent.code.ready):
+            agent.code.selection_barrier(phase, observation)
             agent.code.poll(phase)
+        if agent.code.record and phase in (1, 2, 3, 4, 5):
+            # The planner can try multiple candidates. Only report the selected one.
+            count = getattr(mc, "count", None) if mc.valid else self._core.state.get("count")
+            if count is not None and (count.numel() if hasattr(count, "numel") else np.size(count)) == 1:
+                agent.code.selected_count = float(count.item() if hasattr(count, "item") else count)
         obs = camera_input = observation
         if self._revision and stopped:
             return np.zeros(14, dtype=np.float64)
@@ -171,6 +223,9 @@ class RecoveryPolicy:
             boxes = self.state["target_geometry"].reshape(-1, 7)[valid].tolist()
             obs = agent.check_view(observation, obs, self.state["source_xy"][0].tolist(), boxes)
         try:
+            if agent.code.goal.required and self._revision and not stopped:
+                measure = getattr(self._core, "task_progress", None)
+                agent.code.goal.update(measure(obs) if measure else None)
             action = self._core.act(obs, task)
             if self._revision is not None:
                 action = np.asarray(action, dtype=float)
@@ -199,11 +254,11 @@ class RecoveryPolicy:
         if self._failure:
             kind, self._failure = self._failure, None
             agent.missed(kind)
-        if stopped or self._core.finished:
+        if stopped or (self._core.finished and not (agent.calls == 1 and agent.code.goal.required)):
             return action
 
         if agent.calls == 1 and phase == 0 and FRONT in obs:
-            evidence = Evidence.read(self._init_frame_cache)
+            evidence = self._requirements(Evidence.read(self._init_frame_cache))
             if evidence.faults():
                 action = self._repair(obs, evidence, action)
         custom_batches = getattr(self._core, "task_batches", None) if self._revision else None
@@ -211,8 +266,6 @@ class RecoveryPolicy:
             agent.placed(int(custom_batches()))
         elif phase == 12:
             agent.placed(int(self.state["batches"][0, 0]))
-        if agent.failures >= 2 and phase in (0, 13) and agent.last_failure:
-            agent.code.repair_motion(agent.last_failure, self._hw_speed, agent.batches)
         speed = self._core._hw_speed
         base = (action if self._revision and hasattr(self._core, "task_command")
                 else agent.command(action, obs, phase, speed))

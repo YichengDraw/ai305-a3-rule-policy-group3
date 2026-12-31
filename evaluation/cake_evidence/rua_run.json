@@ -1,0 +1,99 @@
+{
+  "runner": "evaluation.cake_challenge",
+  "scene": "mac390/duo390",
+  "request": "紫色三角形蛋糕，两个青色八边形目标盒，每盒装 5 块，整局目标 10/10",
+  "limit_s": 300,
+  "runtime": {
+    "device": "cpu",
+    "arm_speed": 3,
+    "source_spacing": true,
+    "mujoco": "3.17.0",
+    "windows_native_contact": true
+  },
+  "package_sha256": "f108fce1b832a438b6a9de01eb24f66f9b2b0e3472db106c62539248fd6e8270",
+  "applied_stages": [
+    "inventory",
+    "verification"
+  ],
+  "empty_library": {
+    "status": "success",
+    "step": 331,
+    "t_s": 210,
+    "setup_s": 30.25,
+    "score": 10,
+    "boxes": [
+      5,
+      5
+    ],
+    "stable": 5,
+    "selection_wait_s": 11.14,
+    "monitor": {
+      "mode": "codex",
+      "samples": 55,
+      "checks": 13,
+      "model_checks": 8
+    },
+    "coding": {
+      "calls": 3,
+      "foreground_s": 0,
+      "background_s": 59,
+      "total_s": 59,
+      "sessions": 1,
+      "events": [
+        {
+          "step": 2,
+          "reason": "inventory conflict",
+          "seconds": 18.563,
+          "status": "returned"
+        },
+        {
+          "step": 159,
+          "reason": "placement not confirmed",
+          "seconds": 21.515,
+          "status": "returned"
+        },
+        {
+          "step": 195,
+          "reason": "pace shortfall",
+          "seconds": 18.922,
+          "status": "returned"
+        }
+      ]
+    },
+    "published_count": 1
+  },
+  "offline_reuse": {
+    "status": "success",
+    "step": 431,
+    "t_s": 192.609,
+    "setup_s": 36.562,
+    "score": 10,
+    "boxes": [
+      5,
+      5
+    ],
+    "stable": 5,
+    "selection_wait_s": 0,
+    "monitor": {
+      "mode": "off",
+      "samples": 0,
+      "checks": 0,
+      "model_checks": 0
+    },
+    "coding": {
+      "calls": 0,
+      "foreground_s": 0,
+      "background_s": 0,
+      "total_s": 0
+    },
+    "reuse_step": 2,
+    "reverted": {
+      "step": 161,
+      "reason": "approach rejected",
+      "boxes": [
+        0,
+        5
+      ]
+    }
+  }
+}

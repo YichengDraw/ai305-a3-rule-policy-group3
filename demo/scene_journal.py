@@ -52,6 +52,11 @@ class SceneJournal:
         with self.lock:
             coding = (pol.get("agent") or {}).get("coding")
             if coding:
+                # Export the same timing as Studio, including runs with zero coding calls.
+                if "rua" in coding:
+                    result["rua"] = coding["rua"]
+                    result["monitor"] = {k: v for k, v in coding.get("monitor", {}).items()
+                                         if k in ("mode", "samples", "checks", "model_checks", "seconds")}
                 if result["step"] == 1 and coding.get("request"):
                     self.initial["requirement"] = coding["request"]
                 if coding.get("version"):

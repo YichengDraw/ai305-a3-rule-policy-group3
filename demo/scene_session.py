@@ -409,8 +409,13 @@ class InteractiveCookieSession:
         own_hd_renderer: bool = True,
         defer_design_cameras: bool = False,
         source_spacing: bool | None = None,
+        task_evaluator=None,
+        initial_spec: CustomSceneSpec | None = None,
+        defer_publication: bool = False,
     ) -> None:
         torch.set_num_threads(1)
+        self.task_evaluator = task_evaluator
+        self.defer_publication = defer_publication
         self.width = int(width)
         self.height = int(height)
         self.fast_view: bool = bool(fast_view)
@@ -443,7 +448,7 @@ class InteractiveCookieSession:
         self.last_eef_speed_m_s: float = 0.0
         self._prev_eef_pos: np.ndarray | None = None
 
-        self.spec = CustomSceneSpec()
+        self.spec = initial_spec if initial_spec is not None else CustomSceneSpec()
         self.spec_version: int = 0
         self.scene_epoch: int = 0
         self._spec_dict: dict[str, Any] = self.spec.to_dict()
@@ -1596,7 +1601,21 @@ class InteractiveCookieSession:
         if render_ui and render_hd and self.recording and self.last_hd_rgb is not None:
             self.write_video_frame(self.last_hd_rgb)
 
-        if bool(self.info.get("success", False)):
+        # Only the custom Studio runner can supply a separate task judge. Never
+        # substitute a box score for a new objective, or give feedback from the
+        # independent judge to the controller. Course scoring remains untouched.
+        success = bool(self.info.get("success", False))
+        if self.spec.kind == "custom" and hasattr(self.policy, "agent"):
+            goal = self.policy.agent.code.goal_status()
+            if goal.get("required"):
+                success = False
+                if goal.get("satisfied") and self.task_evaluator is not None:
+                    env.render_cameras = True
+                    try:
+                        success = bool(self.task_evaluator(env._render_camera("front").copy()))
+                    finally:
+                        env.render_cameras = False
+        if success:
             self.success = True
             self.status = "success"
         elif terminated or truncated or self.step_count >= self.max_steps:
@@ -1605,7 +1624,7 @@ class InteractiveCookieSession:
             # Policy requested halt after exhausting retries
             self.status = "failed"
 
-        if self.status in ("success", "failed") and hasattr(self.policy, "agent"):
+        if not self.defer_publication and self.status in ("success", "failed") and hasattr(self.policy, "agent"):
             # Publication only. No score or scene state goes to the controller.
             self.policy.agent.code.finish(self.status == "success")
 
@@ -1725,6 +1744,9 @@ class InteractiveCookieSession:
         pol_tel = read_policy_telemetry(self.policy)
         if hasattr(self.policy, "agent"):
             pol_tel["agent"] = self.policy.agent.report()
+            goal = pol_tel["agent"].get("coding", {}).get("goal", {})
+            if goal.get("required"):
+                goal["judge_available"] = self.task_evaluator is not None
         # All of this is one-way telemetry, sampled after the action.
         phase = pol_tel.get("phase_idx")
         reading = getattr(self.policy, "_grasp_reading", None)

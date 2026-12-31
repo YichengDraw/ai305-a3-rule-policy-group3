@@ -22,17 +22,22 @@ import numpy as np
 
 from .plugin_catalog import compose, describe, focused_plan, memory
 from .agent_brief import image_summary, instructions
+from . import experience
 from .plugin_spec import STAGES, default_spec, lifetime, load_spec
 from .task_program import sources
 from .public_contract import PRIVATE_INPUTS, check_candidate, private_command, public_context, worker_env
 from .rule_worker import IMAGES, PUBLIC
+from .rua_audit import InterventionLog
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKER = Path(__file__).with_name("rule_worker.py")
 TEMPLATE = Path(__file__).with_name("rule_template.py")
 HERE_SPEC = Path(__file__).with_name("plugin_spec.py")
-LIBRARY = ROOT / "learned_rules"
 JOBS = ROOT / "outputs" / "coding-agent"
+_run_id = os.getenv("A3_TRIAL_ID")
+if _run_id:
+    JOBS = JOBS / "trials" / UUID(_run_id).hex
+LIBRARY = (JOBS if _run_id else ROOT) / "learned_rules"
 
 
 def mode():
@@ -145,11 +150,40 @@ def _digest(package, *, python_only=False):
     return digest.hexdigest()
 
 
+def has_motion_rules(library=LIBRARY):
+    """Avoid taking inventory samples on the default offline path with no rules."""
+    for path in library.glob("*-*/accepted.json"):
+        if path.parent.name.startswith("."):
+            continue
+        try:
+            if json.loads(path.read_text(encoding="utf8"))["kind"] == "motion":
+                return True
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    return False
+
+
+def _matches_fault(path, meta, reason):
+    if meta["reason"] == reason:
+        return True
+    proof = meta.get("evidence", {})
+    if not reason or meta["kind"] != "motion" or proof.get("episode_success") is not True:
+        return False
+    if reason in proof.get("triggers", ()):
+        return True
+    # A second revision of a stage can supersede its first trigger. Recover
+    # that trigger only for this exact task, an observed fault, and a related
+    # stage that actually ran in the successful version.
+    recipe = json.loads((path / "composition.json").read_text(encoding="utf8"))
+    request = recipe["requirement"]
+    if request["id"] != meta["requirement_id"] or reason not in request.get("signals", ()):
+        return False
+    implemented = {p["stage"] for p in recipe["plugins"]}
+    return bool(implemented.intersection(proof.get("applied", ()), describe("", reason)["review"]))
+
+
 def saved(key, library=LIBRARY, *, colors=None, reason=None, requirement=None, kind=None):
-    by_requirement = None
-    newest = -1
-    closest = None
-    best = .78
+    matches = []
     for path in sorted(library.glob("*-*/accepted.json"), reverse=True):
         path = path.parent
         if path.name.startswith("."):
@@ -161,24 +195,27 @@ def saved(key, library=LIBRARY, *, colors=None, reason=None, requirement=None, k
             req_id = meta.get("requirement_id")
             if requirement and req_id and req_id != requirement["id"]:
                 continue
-            if path.name.startswith(key + "-") and meta["sha256"] == _digest(path / "candidate"):
-                yield path
-                return
-            if (requirement and requirement["explicit"] and req_id == requirement["id"]
-                    and meta["reason"] == reason and meta["kind"] == "vision"):
-                version = int(path.name.rsplit("-", 1)[1])
-                if version > newest and meta["sha256"] == _digest(path / "candidate"):
-                    newest, by_requirement = version, path
-            if colors and meta["kind"] == "vision" and meta["reason"] == reason:
+            if path.name.startswith(key + "-"):
+                priority = 3.
+            elif (requirement and requirement["explicit"] and req_id == requirement["id"]
+                  and _matches_fault(path, meta, reason)):
+                priority = 2.
+            elif colors and meta["kind"] == "vision" and meta["reason"] == reason:
                 overlap = float(np.minimum(colors, meta["palette"]).sum())
-                if overlap > best and meta["sha256"] == _digest(path / "candidate"):
-                    closest, best = path, overlap
-        except (OSError, ValueError, KeyError, TypeError):
+                if not .78 < overlap <= 1.01:
+                    continue
+                priority = overlap
+            else:
+                continue
+            matches.append((priority, path.name.rsplit("-", 1)[1], path, meta["sha256"]))
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-    if by_requirement:
-        yield by_requirement
-    elif closest:
-        yield closest
+    for _, _, path, digest in sorted(matches, reverse=True):
+        try:
+            if digest == _digest(path / "candidate"):
+                yield path
+        except OSError:
+            continue
 
 
 def reference_plugin(library, kind, requirement):
@@ -212,6 +249,7 @@ def reference_plugin(library, kind, requirement):
 class CodexEpisode:
     """Single writer per episode. Never resume an unrelated desktop session."""
     def __init__(self):
+        self.rua = InterventionLog()
         self.thread_id = None
         self.root = None
         self.cancel = threading.Event()
@@ -228,7 +266,7 @@ class CodexEpisode:
             raise ValueError("invalid detached coding workspace")
         turn.mkdir(exist_ok=True, parents=True)
         for name in ("AGENTS.md", "plan.json", "incident.json", "frame.npz", "stages.npz",
-                     "front.png", "left_wrist.png", "plugin_spec.py"):
+                     "front.png", "left_wrist.png", "timeline.png", "plugin_spec.py"):
             src = directory / name
             if src.is_file():
                 if (turn / name).is_symlink():
@@ -271,7 +309,7 @@ class CodexEpisode:
 class CodingJob:
     def __init__(self, obs, context, *, action=None, jobs=JOBS, library=LIBRARY, budget=120.,
                  parent=None, samples=None, active=None, active_directory=None, retrieval_key=None,
-                 session=None, preview=False):
+                 session=None, preview=False, timeline=None):
         self.start = time.monotonic()
         self.deadline = self.start + budget
         self.session = session or CodexEpisode()
@@ -289,6 +327,12 @@ class CodingJob:
         context = self.context = public_context(context)
         self.requirement = context.get("requirement") or describe("", context["reason"])
         self.plan = focused_plan(self.requirement, context["kind"], samples or {})
+        self.references = experience.references(library, self.requirement, _digest)
+        failures = experience.lessons(library, self.requirement, context["reason"])
+        if self.references or failures:
+            self.plan["experience"] = dict(failures=failures, references={
+                k: dict(version=p.name, analysis=str(spec.get("analysis", ""))[:180])
+                for k, (p, _, spec) in self.references.items()})
         if parent is None:
             parent = reference_plugin(library, context["kind"], self.requirement)
         self.parent = parent
@@ -327,6 +371,8 @@ class CodingJob:
                 self.rgb_groups[key.rsplit(".", 1)[-1]] = image_summary(data[key])
                 cv2.imwrite(str(self.directory / (key.split(".")[-1] + ".png")), data[key][..., ::-1])
         (self.directory / "incident.json").write_text(json.dumps(context, indent=2), encoding="utf-8")
+        if timeline:
+            (self.directory / "timeline.png").write_bytes(timeline() if callable(timeline) else timeline)
         shutil.copyfile(CHECKER, self.directory / "check.py")
         shutil.copyfile(HERE_SPEC, self.directory / "plugin_spec.py")
         shutil.copyfile(HERE_SPEC.with_name("public_contract.py"), self.directory / "public_contract.py")
@@ -379,10 +425,14 @@ class CodingJob:
             raise ValueError("return a JSON header with stages followed by the Python block")
         meta, _ = json.JSONDecoder().raw_decode(metadata[start:])
         stages = meta.get("stages", [])
+        reuse = meta.get("reuse_stages", [])
         program = meta.get("program", {})
         if not isinstance(program, dict) or not isinstance(stages, list) or any(k not in STAGES for k in stages):
             raise ValueError("missing or invalid plugin stages")
-        if not stages and not program:
+        if (not isinstance(reuse, list) or any(k not in STAGES for k in reuse)
+                or len(set(reuse)) != len(reuse) or set(stages).intersection(reuse)):
+            raise ValueError("reuse_stages must identify distinct, unmodified stages")
+        if not stages and not program and not reuse:
             raise ValueError("specify the changed stages or a program")
         if (stages or program.get("entry")) and not match:
             raise ValueError("missing Python block for the requested stages or flow")
@@ -394,8 +444,21 @@ class CodingJob:
         if program.get("entry") == "flow":
             (package / "core").mkdir(exist_ok=True)
             (package / "core/flow.py").write_text(match.group(1).strip() + "\n", encoding="utf-8")
+        module = "rule"
+        retained = set(self.context.get("retain_stages", ())) - set(stages) - set(reuse)
+        if retained and self.parent:
+            base = load_spec(self.parent, self.context["kind"])
+            keep = [p for p in base["plugins"] if p["stage"] in retained]
+            module = "update_" + self.directory.name[-8:].replace("-", "_")
+            for entry in spec["plugins"]:
+                entry["module"] = module
+            spec["plugins"] = sorted(keep + spec["plugins"], key=lambda p: STAGES.index(p["stage"]))
+        if reuse:
+            spec["plugins"].extend(experience.include(package, reuse, self.references, _digest))
+            spec["plugins"].sort(key=lambda p: STAGES.index(p["stage"]))
+            spec["reused"] = {k: self.references[k][0].name for k in reuse}
         if stages:
-            (package / "rule.py").write_text(match.group(1).strip() + "\n", encoding="utf-8")
+            (package / (module + ".py")).write_text(match.group(1).strip() + "\n", encoding="utf-8")
         (package / "plugin.json").write_text(json.dumps(spec, ensure_ascii=False, indent=2), encoding="utf-8")
 
     def generate(self, feedback=""):
@@ -408,13 +471,17 @@ class CodingJob:
             raise InterruptedError("episode closed")
         cli_root, turn_dir = session.workspace(self.directory)
         prompt = instructions(self, feedback)
-        args = [cli, "exec", "-s", "workspace-write", "-c", 'model_reasoning_effort="low"']
+        args = [cli, "exec", "-s", "workspace-write", "--effort", "low",
+                "--disable", "apps", "--disable", "plugins"]
         resumed = session.thread_id
         if resumed:
             args.append("resume")
+        else:
+            # The CLI persists this on creation and rejects it on resume.
+            args.append("--no-subagents")
         args.extend(["--skip-git-repo-check", "--json"])
         if not self.preview or not resumed:
-            for name in ("front.png", "left_wrist.png"):
+            for name in ("front.png", "left_wrist.png", "timeline.png"):
                 if (turn_dir / name).exists():
                     args.extend(["--image", str(turn_dir / name)])
         args.append("--")
@@ -427,7 +494,8 @@ class CodingJob:
         previous = _digest(self.directory / "candidate")
         timeout = None
         try:
-            _run([*args, prompt], cli_root, log, seconds, cancel=session.cancel)
+            with session.rua.turn(self):
+                _run([*args, prompt], cli_root, log, seconds, cancel=session.cancel)
         except ModelConnectionError:
             self.outcome("connection failed")
             raise
@@ -456,6 +524,10 @@ class CodingJob:
             self.notes = reply[:900]
             self.outcome("analysis", notes=self.notes)
             return
+        # A progress sentence is not a submission. Keep the original timeout
+        # in the feedback instead of reporting a malformed plugin to the retry.
+        if timeout and "{" not in reply and _digest(self.directory / "candidate") == previous:
+            raise timeout
         self._write_reply(reply, previous)
         package = self.directory / "candidate"
         for file in _files(package):
@@ -485,6 +557,22 @@ class CodingJob:
         self.checked_hash = digest
         self.outcome("replay passed")
 
+    def retained(self, previous):
+        """Credit a prior application only for the same stage and unchanged Python dependencies."""
+        requested = set(self.context.get("retain_stages", ()))
+        if not requested or self.parent != previous.directory or self.spec.get("program"):
+            return set()
+        try:
+            parent = self.parent / "candidate"
+            child = self.directory / "candidate"
+            if any((child / p.relative_to(parent)).read_bytes() != p.read_bytes()
+                   for p in parent.rglob("*.py")):
+                return set()
+            return {p["stage"] for p in self.spec["plugins"]
+                    if p["stage"] in requested and p in previous.spec["plugins"]}
+        except OSError:
+            return set()
+
     def promote(self, evidence):
         """Publish exactly the applied Python package and a reviewable diff, not sensor files."""
         self.library.mkdir(parents=True, exist_ok=True)
@@ -508,6 +596,7 @@ class CodingJob:
                 raise ValueError("candidate changed after loading")
             (staging / "change.diff").write_text("".join(diff), encoding="utf-8")
             record = dict(requirement=self.requirement, parent=self.plan["parent"],
+                          reused=self.spec.get("reused", {}),
                           active=self.active, pipeline=compose(*self.active, self.spec),
                           review=self.spec.get("review", {}), impact=self.plan["impact"],
                           analysis=self.spec["analysis"], plugins=self.spec["plugins"],

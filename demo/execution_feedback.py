@@ -10,6 +10,15 @@ def inventory_snapshot(fields, updated=None):
         return None
     stock = (fields["source_occupancy"] if updated is None else updated).reshape(-1) > .5
     out = dict(occupied=int(stock.sum()), slots=np.flatnonzero(stock).tolist())
+    if "source_seen_age" in fields:
+        ages = fields["source_seen_age"].reshape(-1)
+        out["wrist_history"] = np.flatnonzero(ages >= 0).tolist()
+    for key in ("source_raw_evidence", "source_evidence", "source_stable", "source_grasp_risk"):
+        if key in fields and fields[key].size == stock.size:
+            out[key + "_above_half"] = np.flatnonzero(fields[key].reshape(-1) > .5).tolist()
+    for key in ("source_initial_inventory", "source_used", "source_committed", "selected_source"):
+        if key in fields:
+            out[key] = np.flatnonzero(fields[key].reshape(-1) > .5).tolist()
     for key, label, expected in (("source_wrist_empty", "wrist_empty_conflicts", False),
                                  ("source_wrist_occupied", "wrist_full_conflicts", True)):
         if key in fields and fields[key].size == stock.size:

@@ -20,11 +20,14 @@ class RuleProcess:
         # Diagnostics are for the editor. Avoid sending episode histories down
         # the process pipe on every control tick.
         self.context = {k: v for k, v in public_context(context).items()
-                        if k not in ("observed", "history", "previous_review", "phase_changes")}
+                        if k not in ("observed", "history", "previous_review", "phase_changes", "monitor",
+                                     "diagnosis", "stage_effects", "recent_motion", "release")}
         check_candidate(directory / "candidate")
         self.spec = load_spec(directory, context["kind"])
         self.stages = {p["stage"] for p in self.spec["plugins"]}
         self.program = self.spec.get("program", {})
+        self.prepared_revision = None
+        self.prepared_core = None
         self.applied = set()
         self.proc = None
         if not self.stages:
@@ -88,6 +91,12 @@ class RuleProcess:
         return out
 
     def close(self):
+        if self.prepared_core is not None:
+            self.prepared_core.close()
+            self.prepared_core = None
+        if self.prepared_revision is not None:
+            self.prepared_revision.close()
+            self.prepared_revision = None
         if self.proc is None:
             return
         if self.proc.poll() is None:

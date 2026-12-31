@@ -43,6 +43,7 @@ def serve(stream, output):
         output.flush()
 
     p = None
+    extra = set()
     try:
         while line := stream.readline():
             try:
@@ -53,16 +54,36 @@ def serve(stream, output):
                     p = RecoveryPolicy(enable_dual_quota_two_boxes=req["dual"],
                                        hw_speed=req["speed"], requirement=req["requirement"])
                 elif op == "cameras":
-                    emit(value=sorted(requested_cameras(p, obs or None)))
+                    requested = requested_cameras(p, obs or None)
+                    extra = ({"front", "left_wrist"} - requested
+                             if p.agent.code.monitor.due() else set())
+                    emit(value=sorted(requested | extra))
                     continue
                 elif op == "act":
                     if p.agent.code.ended:
                         raise RuntimeError("reset before requesting actions for a new episode")
                     p.agent.code.progress = lambda event: emit(progress=event)
+                    # Monitor-only frames must not change the controller's lazy camera inputs.
+                    code = p.agent.code
+                    monitor = code.monitor
+                    if monitor.due():
+                        try:
+                            mc = p._motion_cache
+                            phase = mc.phase_idx if mc.valid else int(p.state["phase"][0].argmax())
+                            monitor.sample(obs, code, phase)
+                        except Exception as exc:
+                            monitor.error = type(exc).__name__
+                    for name in extra:
+                        image = obs.get("observation.images." + name)
+                        if image is not None:
+                            image.fill(0)
+                    extra = set()
                     value = p.act(obs, req["task"])
+                    monitor.last_action = value
                 elif op == "begin":
                     p.agent.code.budget.begin(req["start"])
                 elif op == "reset":
+                    extra = set()
                     p.reset()
                 elif op == "speed":
                     p.set_hw_speed(req["speed"])

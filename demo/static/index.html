@@ -1408,7 +1408,7 @@ function connectWS() {
     if (msg.type === "coding") {
       const banner = document.getElementById("recoveryAgent");
       banner.hidden = false;
-      banner.textContent = "Coding Agent · " + msg.stage +
+      banner.textContent = (msg.stage.startsWith("Loading saved") ? "Rules · " : "RUA · ") + msg.stage +
         (msg.stage.startsWith("background") ? " · control running" : " · simulation paused");
       return;
     }
@@ -3113,8 +3113,9 @@ function renderAllUI(st) {
   document.getElementById("tealSwatch").style.display = agent ? "" : "none";
   recovery.hidden = !agent;
   if (agent) {
-    const info = agent.last;
     const coding = agent.coding;
+    const rua = coding?.rua;
+    const monitor = coding?.monitor;
     if (coding) {
       const field = document.getElementById("pluginNeed");
       if (!field.dataset.edited) field.value = coding.request || "";
@@ -3126,6 +3127,25 @@ function renderAllUI(st) {
           return (review.has(stage) || decision ? "Check " : "Reuse ") + stage + " · " +
             names.join(" → ") + (decision ? "\n  " + decision : "");
         });
+        if (coding.goal?.required) {
+          const goal = coding.goal, reading = goal.observed;
+          lines.unshift("Task constraints · " + (reading ? reading.matched + "/" + reading.required : "not visible") +
+            " · " + goal.stable + " matching frames" +
+            (goal.judge_available ? "" : "\nNo independent judge · results will not be saved"));
+        }
+        if (rua) {
+          lines.unshift(`RUA · ${rua.calls} calls · foreground ${rua.foreground_s.toFixed(2)} s · background ${rua.background_s.toFixed(2)} s` +
+            (rua.last ? `\nStep ${rua.last.step} · ${rua.last.reason} · ${rua.last.status}` : "") +
+            (rua.write_error ? "\nCould not persist RUA log" : ""));
+        }
+        if (monitor && monitor.mode !== "off") {
+          const finding = monitor.last;
+          lines.unshift(`Observer · ${monitor.mode} · ${monitor.samples} samples · ${monitor.checks} checks · ${monitor.seconds.toFixed(2)} s` +
+            (monitor.mode === "codex" ? ` · ${monitor.model_checks} model replies` : "") +
+            (monitor.busy ? " · checking" : "") +
+            (monitor.error ? "\nInspection unavailable · " + monitor.error :
+              finding ? "\n" + finding.origin + " · " + finding.issue + " · " + finding.evidence : ""));
+        }
         if (coding.mode === "1" && coding.remaining_s != null) {
           const active = coding.background ? coding.status + " · background " + coding.background : coding.status;
           lines.unshift(active + " · " + Math.ceil(coding.remaining_s) +
@@ -3134,12 +3154,12 @@ function renderAllUI(st) {
         document.getElementById("pluginPlan").textContent = lines.join("\n");
       }
     }
-    const label = coding?.mode === "1" || coding?.version ? "Coding Agent" : "Recovery agent";
-    const elapsed = coding?.seconds > 0.1 ? " · blocking " + coding.seconds.toFixed(1) + " s"
-      : agent.vision_ms ? " · vision " + (agent.vision_ms / 1000).toFixed(2) + " s" : "";
-    recovery.textContent = info
-      ? label + " · " + info.reason + " → " + info.decision + elapsed
-      : label + " · monitoring";
+    const rule = coding?.rules?.at(-1);
+    const state = rule ? rule.decision.split(":")[0] : coding?.issue || "monitoring";
+    const detail = rua?.calls
+      ? `RUA · ${rua.last.reason} · ${rua.active ? "coding" : coding.status} · ${rua.total_s.toFixed(2)} s`
+      : `Rules · ${state} · RUA 0 s`;
+    recovery.textContent = detail + (monitor && monitor.mode !== "off" ? " · " + monitor.checks + " checks" : "");
     recovery.title = agent.history.map(e => "Step " + e.step + " · " + e.reason + " → " + e.decision).join("\n");
   }
 

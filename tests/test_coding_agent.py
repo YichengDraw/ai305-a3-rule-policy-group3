@@ -80,6 +80,15 @@ class CodingTests(unittest.TestCase):
         self.loop.future.result(timeout=20)
         self.loop.poll(phase)
 
+    def test_incomplete_progress_message_preserves_cli_timeout(self):
+        job = coding_agent.CodingJob(self.obs, dict(kind="motion", reason="placement not confirmed"),
+                                     jobs=self.jobs, library=self.library, budget=30)
+        with (patch("demo.coding_agent.shutil.which", return_value="codex"),
+              patch.object(job.session, "read_reply", return_value="Inspecting source."),
+              patch("demo.coding_agent._run", side_effect=TimeoutError("turn timeout")),
+              self.assertRaisesRegex(TimeoutError, "turn timeout")):
+            job.generate()
+
     def test_real_worker_persistence_and_offline_reuse(self):
         with patch.object(coding_agent.CodingJob, "generate", lambda j, f: self.write(j, f)):
             a = self.loop.repair_vision(self.obs, Evidence(), self.replay, 1)
@@ -264,16 +273,17 @@ class CodingTests(unittest.TestCase):
         self.assertIsNone(self.loop.motion)
         self.assertFalse(self.library.exists())
 
-    def test_slow_progress_reopens_planning_without_a_robot_fault(self):
+    def test_persistent_measured_deadline_failure_reopens_planning(self):
         self.loop.set_requirement("adjust schedule")
-        self.loop.preview_started = True
         self.loop.placed(1)
         self.loop.workload = lambda: (17, 2)
         self.loop.budget.cycle = 41.
         self.loop.budget.seconds = 150.
         action = np.full(14, .1)
         with patch.object(self.loop, "_schedule") as schedule:
-            for phase in (1, 2, 3, 0, 1):
+            self.loop.command(self.obs, action, 1, 1., 1)
+            schedule.assert_not_called()
+            for phase in (2, 3, 0, 1):
                 self.loop.command(self.obs, action, phase, 1., 1)
             schedule.assert_called_once()
             edit = schedule.call_args.args[0]
@@ -284,7 +294,6 @@ class CodingTests(unittest.TestCase):
 
     def test_no_measurement_does_not_force_a_schedule_change(self):
         self.loop.set_requirement("uncertain duration")
-        self.loop.preview_started = True
         self.loop.placed(1)
         self.loop.workload = lambda: (103, 1)
         with patch.object(self.loop, "_schedule") as schedule:
@@ -342,7 +351,7 @@ class CodingTests(unittest.TestCase):
         self.assertNotIn("--ephemeral", args)
         self.assertNotIn("python check.py", args[-1])
 
-    def test_background_preview_keeps_control_running_and_resumes_exact_session(self):
+    def test_background_repair_keeps_control_running_and_resumes_exact_session(self):
         thread = "e0706c18-ea09-4765-b2e4-e71fee1b5017"
         started, release = threading.Event(), threading.Event()
         calls = []
@@ -355,7 +364,7 @@ class CodingTests(unittest.TestCase):
             else:
                 started.set()
                 release.wait(5)
-                text = "Observe contact"
+                text = '{"stages":["motion"]}\n```python\n' + MOTION + "\n```"
             events = [dict(type="thread.started", thread_id=thread),
                       dict(type="item.completed", item=dict(type="agent_message", text=text))]
             log.write_text("\n".join(map(json.dumps, events)))
@@ -366,6 +375,10 @@ class CodingTests(unittest.TestCase):
             self.loop.repair_vision(self.obs, Evidence(), self.replay, 1.)
             try:
                 self.loop.command(self.obs, action, 1, 1., 0)
+                self.assertEqual(len(calls), 1)
+                self.assertIsNone(self.loop.future)
+                for _ in range(24):
+                    self.loop.command(self.obs, action, 12, 1., 0)
                 self.assertTrue(started.wait(3))
                 for _ in range(10):
                     self.loop.poll(2)
@@ -376,9 +389,14 @@ class CodingTests(unittest.TestCase):
             self.receive(2)
         self.assertIn("resume", calls[1][0])
         self.assertIn(thread, calls[1][0])
+        self.assertIn("--no-subagents", calls[0][0])
+        self.assertNotIn("--no-subagents", calls[1][0])
         self.assertNotIn("--last", calls[1][0])
         self.assertEqual(calls[0][1], calls[1][1])
-        self.assertEqual(self.loop.analysis_notes, "Observe contact")
+        self.assertEqual(self.loop.ready.context["reason"], "placement not confirmed")
+        self.assertEqual(self.loop.session.rua.report()["calls"], 2)
+        self.assertEqual(self.loop.session.rua.report()["last"]["lane"], "background")
+        self.assertTrue((self.loop.session.root / "rua.json").is_file())
         self.assertFalse(self.library.exists())
 
 

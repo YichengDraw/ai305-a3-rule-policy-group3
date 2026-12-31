@@ -155,6 +155,7 @@ class PluginTests(unittest.TestCase):
         ctrl.release_verifier.forward(*inputs)
         self.ctx = dict(kind="motion", reason="placement not confirmed")
         job = self.job(samples=loop.samples, active=[loop.vision.spec], action=np.zeros(14))
+        self.assertIn("class PacketReleaseVerifier", coding_agent.instructions(job, ""))
         write_plugins(job, [
             ("grasp", "grip", "def refine(d,c):\n return {'source_center':d['source_center']+.001}"),
             ("placement", "place", "def refine(d,c):\n return {'target_center':d['source_center']+.002}"),
@@ -163,9 +164,12 @@ class PluginTests(unittest.TestCase):
         job.check()
         loop.pending = job
         loop.motion = RuleProcess(job.directory, self.ctx)
+        loop.waiting_stage = "verification"
+        self.assertTrue(policy._pending_verifier())
         result = ctrl.planner.forward({})
         self.assertAlmostEqual(float(result["target_center"][0,0]), 1.003, places=5)
         self.assertAlmostEqual(float(ctrl.release_verifier.forward(*inputs).mean()), .92, places=5)
+        self.assertFalse(policy._pending_verifier())
         self.assertFalse(self.store.exists())
         loop.placed(1)
         self.assertFalse(self.store.exists())
@@ -175,6 +179,24 @@ class PluginTests(unittest.TestCase):
         self.assertIn("geometry.rim", combined["pipeline"]["geometry"])
         self.assertIn("placement.place", combined["pipeline"]["placement"])
         self.assertEqual(loop.report()["pipeline"], combined["pipeline"])
+
+    def test_independent_followup_keeps_applied_inventory(self):
+        self.ctx = dict(kind="motion", reason="inventory conflict")
+        first = self.job()
+        program = "def refine(data, context):\n    return {}"
+        first._write_reply('{"stages":["inventory"],"lifetime":"episode"}\n```python\n'
+                           + program + '\n```', coding_agent._digest(first.directory / "candidate"))
+        self.ctx = dict(kind="motion", reason="placement not confirmed", retain_stages=["inventory"])
+        next_job = self.job(parent=first.directory)
+        package = next_job.directory / "candidate"
+        old_source = (package / "rule.py").read_bytes()
+        next_job._write_reply('{"stages":["verification"],"lifetime":"episode"}\n```python\n'
+                              + program + '\n```', coding_agent._digest(package))
+        entries = load_spec(next_job.directory, "motion")["plugins"]
+        self.assertEqual([p["stage"] for p in entries], ["inventory", "verification"])
+        self.assertNotEqual(entries[0]["module"], entries[1]["module"])
+        self.assertEqual((package / "rule.py").read_bytes(), old_source)
+        self.assertTrue((package / (entries[1]["module"] + ".py")).is_file())
 
     def test_reject_invalid_profile(self):
         self.ctx = dict(kind="motion", reason="placement not confirmed")

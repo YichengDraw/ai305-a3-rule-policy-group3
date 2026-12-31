@@ -67,6 +67,14 @@
     }
   },
   "signals": {
+    "task mismatch":["goal"],
+    "partial target":["container_geometry","layout"],
+    "no progress":["layout","robot","release"],
+    "inventory conflict":["layout","object_geometry"],
+    "lost view":["appearance","container_geometry"],
+    "missed object":["object_geometry","layout"],
+    "wrong destination":["goal","container_geometry"],
+    "grip loss":["contact","object_geometry"],
     "calibration":["appearance","source_geometry"],
     "target":["appearance","container_geometry"],
     "material":["appearance","object_geometry"],

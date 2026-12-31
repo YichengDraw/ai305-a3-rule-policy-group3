@@ -15,7 +15,7 @@ import numpy as np
 
 from demo.coding_agent import CodingJob
 from demo.policy_process import pack_observation, read_observation
-from demo.public_contract import IMAGES, PUBLIC, check_candidate, check_source, worker_env
+from demo.public_contract import IMAGES, PUBLIC, check_candidate, check_source, private_command, worker_env
 from demo.rule_process import RuleProcess
 from demo.task_program import Revision, sources
 
@@ -53,6 +53,11 @@ class BoundaryTests(unittest.TestCase):
             env = worker_env()
             self.assertEqual(env["A3_CODING_AGENT"], "1")
             self.assertFalse({"A3_TRUE_POSES", "A3_SCENARIO", "SEED", "PYTHONPATH"} & env.keys())
+
+    def test_results_are_outside_the_editor_workspace(self):
+        self.assertTrue(private_command(r"Get-Content outputs\rua-evaluations\abc\result.json"))
+        self.assertTrue(private_command("cat observed_steps.jsonl"))
+        self.assertFalse(private_command("cat incident.json"))
 
     def test_editor_can_replace_the_algorithm_without_access_to_scene_files(self):
         job = CodingJob(self.obs, dict(kind="motion", reason="probe", seed=9, env=object(),

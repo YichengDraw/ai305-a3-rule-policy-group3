@@ -6377,7 +6377,18 @@ class DemoFreeDragV27Policy(V27Policy):
 
             if public.shape[0] == 1:
                 in_ph12 = (float(state["phase"][0, 1].item()) > 0.5) or (float(state["phase"][0, 2].item()) > 0.5)
-                if in_ph12 and float(ns["phase"][0, 0].item()) > 0.5:
+                refresh = getattr(self, "_refresh_selection", None)
+                if (in_ph12 and refresh is not None and self._survey.active_kind is None
+                        and refresh(public, state, ns)):
+                    # Re-observe with corrected inventory. Do not blacklist the
+                    # previous pick or attribute a failed grasp to this change.
+                    observe = torch.zeros_like(ns["phase"])
+                    observe[0, 0] = 1.0
+                    ns = dict(ns, phase=observe, age=torch.zeros_like(ns["age"]),
+                              stable=torch.zeros_like(ns["stable"]))
+                    self._active_recheck_slot = self._active_relax_avoid_col = None
+                    self._active_selection_meta = self._pending_placement = None
+                elif in_ph12 and float(ns["phase"][0, 0].item()) > 0.5:
                     rejected_window = state["selected_source"][0].detach().cpu().reshape(-1)
                     window=tuple(int(j) for j in torch.nonzero(rejected_window>.5).flatten())
                     if window:
@@ -10019,7 +10030,11 @@ class DemoFreeDragV27Policy(V27Policy):
         # Once fingers are clear, a stationary camera may repeatedly see the
         # same occlusion. Keep the reserved footprint on recovery. Do not
         # shorten a verification streak or change the environment's score.
-        if pre_ph == 12:
+        # Do not fast-forward to recovery while a bounded review of this
+        # release is pending. Native timeout, stability and commit checks
+        # continue on each real frame.
+        pending_verifier = getattr(self, "_pending_verifier", None) if pre_ph == 12 else None
+        if pre_ph == 12 and not (pending_verifier and pending_verifier()):
             age_12 = float(self.state["age"][0, 0].item())
             min_age_12 = 6.0 if bool(getattr(self.actor.base.control, "_fast_dynamics", True)) else 12.0
             frc12_pre = observation["observation.force"]

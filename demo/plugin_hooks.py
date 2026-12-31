@@ -7,6 +7,21 @@ import torch
 from .execution_feedback import inventory_snapshot
 
 
+def refresh_selection(loop, public, state, next_state):
+    """Return to observation once, before descent, using the native replan clearance."""
+    if not (loop.refresh_approach and loop.phase in (1, 2)):
+        return False
+    if not (float(state["halt_request"][0, 0]) < .5 and float(state["age"][0, 0]) > 2
+            and float(next_state["phase"][0, 1:4].sum()) > .5
+            and float(public[0, 34] - next_state["pick"][0, 2]) > .015
+            and float(public[0, 58:60].abs().max()) < .12):
+        return False
+    loop.refresh_approach = False
+    loop.refreshed_step = loop.ticks + 1
+    loop.log(loop.pending, "refresh selection before descent", control_step=loop.refreshed_step)
+    return True
+
+
 def task_workload(policy):
     """The default planner's own outstanding quota. No assumption about tensor dimensions."""
     state = policy.state
@@ -23,7 +38,7 @@ def task_workload(policy):
 def _tensors(stage, values, policy):
     loop = policy.agent.code
     plugin = loop.provider(stage)
-    if plugin is None and not loop.record:
+    if plugin is None and not loop.record and not (stage == "inventory" and loop.track_stock):
         return {}
     arrays = {key: v.detach().cpu().numpy() for key, v in values.items() if isinstance(v, torch.Tensor)}
     updates = {}
@@ -34,9 +49,23 @@ def _tensors(stage, values, policy):
     for program in providers:
         if program is None or stage not in program.stages:
             continue
+        if program is loop.motion and loop.waiting_stage == stage:
+            if stage == "inventory" and loop.phase != 0:
+                continue
+            if stage == "verification":
+                loop.start_verification_trial()
+            loop.waiting_stage = None
+            loop.refresh_approach = False
+            loop.log(loop.pending, "first live hook", stage=stage, control_step=loop.ticks + 1)
         program.context["phase"] = loop.phase
         try:
             changes = program.refine(stage, {**arrays, **updates})
+            if loop.record and program is loop.motion:
+                effect = loop.stage_effects.setdefault(stage, dict(calls=0, changes=0))
+                effect["calls"] += 1
+                if any(not np.array_equal(v, updates.get(k, arrays[k])) for k, v in changes.items()):
+                    effect["changes"] += 1
+                effect["last_step"] = loop.ticks + 1
             if stage == "geometry":
                 boxes = changes.get("boxes", updates.get("boxes", arrays["boxes"]))
                 valid = changes.get("valid", updates.get("valid", arrays["valid"])) > .5
@@ -55,8 +84,12 @@ def _tensors(stage, values, policy):
             loop.discard(program, exc)
     if loop.record:
         loop.samples[stage] = {k: v.copy() for k, v in sample.items()}
-    if stage == "inventory" and loop.trial:
-        loop.observed_inventory = inventory_snapshot(arrays, updates.get("source_occupancy"))
+    if stage == "inventory":
+        evidence = inventory_snapshot(arrays, updates.get("source_occupancy"))
+        if loop.trial:
+            loop.observed_inventory = evidence
+        else:
+            loop.observe_inventory(evidence)
     return {k: torch.as_tensor(a, device=values[k].device, dtype=values[k].dtype)
             for k, a in updates.items()}
 
@@ -80,12 +113,44 @@ def bind(policy):
 
     def inventory(p):
         loop = policy.agent.code
-        if loop.phase not in (0, 12, 14) or not loop.record and not loop.provider("inventory"):
+        if loop.phase not in (0, 12, 14) or not loop.track_stock and not loop.provider("inventory"):
             return p
         data = {key: p[key] for key in ("source_xy", "source_occupancy", "source_evidence",
                 "source_wrist_empty", "source_wrist_occupied", "source_score", "source_stable",
                 "source_grasp_risk", "source_tilt", "source_raw_evidence",
                 "target_pose", "target_half_size", "target_occupancy", "target_evidence") if key in p}
+        # Public controller history, never scene truth. Keep it separate from
+        # current observations so a stale measurement cannot create inventory.
+        stock = data.get("source_occupancy")
+        if stock is not None:
+            # The release-only camera path skips the detailed source reader.
+            # Keep a stable tensor contract for the plugin, without changing
+            # native inputs or treating unavailable detail as fresh evidence.
+            detail = ("source_score", "source_stable", "source_grasp_risk", "source_tilt")
+            data["source_detail_available"] = stock.new_tensor([all(k in data for k in detail)])
+            if "source_raw_evidence" not in data and "source_evidence" in data:
+                data["source_raw_evidence"] = data["source_evidence"]
+            for key in detail:
+                if key not in data:
+                    data[key] = torch.full_like(stock, 1. if key == "source_grasp_risk" else 0.)
+            for key in ("source_initial_inventory", "source_used", "source_committed", "selected_source"):
+                prior = getattr(policy, "state", {}).get(key)
+                if prior is not None and prior.numel() == stock.numel():
+                    data[key] = prior.reshape_as(stock)
+            full, empty = data.get("source_wrist_occupied"), data.get("source_wrist_empty")
+            if full is not None and empty is not None and full.shape == empty.shape == stock.shape:
+                # Store sightings with an age. A negative view invalidates an older positive one.
+                pos = data.get("source_xy")
+                previous = loop.wrist_history
+                if (previous is None or previous[0].shape != full.shape or pos is None
+                        or previous[1] is None or previous[1].shape != pos.shape
+                        or float(torch.max(torch.abs(previous[1] - pos))) > .004):
+                    previous = (torch.full_like(full, -1., dtype=torch.float32),
+                                pos.detach().clone() if pos is not None else None)
+                tick = loop.ticks + 1
+                seen = torch.where(empty > .5, -1., torch.where(full > .5, float(tick), previous[0]))
+                loop.wrist_history = (seen, previous[1])
+                data["source_seen_age"] = torch.where(seen >= 0, tick - seen, -1.)
         changes = _tensors("inventory", data, policy)
         if "source_occupancy" in changes:
             policy.agent.code.observed_stock = int((changes["source_occupancy"] > .5).sum().item())
@@ -121,9 +186,14 @@ def bind(policy):
             profile = changes.get("profile", profile)
             before_profile = changes.get("before_profile", before_profile)
         # The existing verifier still checks visibility, endpoints and contact conditions.
-        return verify(profile, profile_valid, profile_y, before_profile, before_valid, center_y, count)
+        result = verify(profile, profile_valid, profile_y, before_profile, before_valid, center_y, count)
+        if loop.phase == 12 and loop.track_stock and isinstance(result, dict):
+            loop.observe_release(result)
+        return result
 
     vision._target_pose = geometry
     policy._refine_inventory = inventory
+    policy._refresh_selection = lambda public, state, ns: refresh_selection(policy.agent.code, public, state, ns)
+    policy._pending_verifier = lambda: policy.agent.code.reviewing_release()
     ctrl.planner.forward = planner
     ctrl.release_verifier.forward = verification

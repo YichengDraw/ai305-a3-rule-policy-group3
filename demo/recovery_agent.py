@@ -1,4 +1,4 @@
-"""Short, episode-local diagnostic and repair loop for the Studio controller."""
+"""Built-in adaptive rules. No coding intervention is implied by their use."""
 from __future__ import annotations
 
 from collections import deque
@@ -19,6 +19,8 @@ class Evidence:
     targets: tuple = ()
     occupied: int = 0
     task_faults: tuple | None = None
+    min_targets: int = 0
+    needs_plan: bool = False
 
     @classmethod
     def read(cls, cache):
@@ -33,12 +35,14 @@ class Evidence:
     def faults(self):
         if self.task_faults is not None:
             return list(self.task_faults)
-        if not self.source:
-            return ["calibration"]
-        errors = []
-        if not self.targets:
+        errors = ["task mismatch"] if self.needs_plan else []
+        if not self.source or not np.isfinite(self.source).all():
+            return errors + ["calibration"]
+        if not self.targets or not np.isfinite(self.targets).all():
             errors.append("target")
-        if not self.occupied:
+        elif len(self.targets) < self.min_targets:
+            errors.append("partial target")
+        if self.occupied <= 0:
             errors.append("material")
         return errors
 
@@ -74,7 +78,7 @@ class LocalAppearance:
         pass
 
 
-class RecoveryAgent:
+class AdaptiveRules:
     """Only the active episode owns its rules. No shared weights or simulator access."""
 
     def __init__(self, budget_s=12.0):
@@ -95,12 +99,14 @@ class RecoveryAgent:
         self._stall_attempted = False
         self.code = CodingLoop(self.note)
         self.last_failure = None
+        self.lost_views = 0
 
     def note(self, reason, decision, **details):
         self.events.append(dict(step=self.calls, reason=reason, decision=decision, **details))
 
     def report(self):
         return dict(last=self.events[-1] if self.events else None, coding=self.code.report(),
+                    role="rules",
                     vision=asdict(self.vision) if self.vision else None,
                     vision_ms=round(self.vision_ms, 2), motion=self.motion,
                     gain=round(self.gain, 3), history=list(self.events))
@@ -111,7 +117,7 @@ class RecoveryAgent:
         replay resets the *uncommitted* initial policy. If all candidates fail,
         replay the original frame to restore its state, including calibration caches.
         """
-        if not before.faults() or self.budget_s <= 0:
+        if not before.faults() or before.needs_plan or self.budget_s <= 0:
             return baseline_action
         started = perf_counter()
         deadline = started + self.budget_s
@@ -151,6 +157,7 @@ class RecoveryAgent:
                     self.vision_ms += 1000 * (perf_counter() - started)
                     self.note(reason, "vision adapted", trials=len(attempts), occupied=result.occupied,
                               boxes=len(result.targets))
+                    self.code.rule(reason, "built-in vision adapted")
                     return action
         except (ValueError, ArithmeticError, RuntimeError, cv2.error) as exc:
             self.note(reason, "trial failed", error=type(exc).__name__)
@@ -158,6 +165,7 @@ class RecoveryAgent:
             baseline_action = replay(obs)[0]
         self.vision_ms += 1000 * (perf_counter() - started)
         self.note(reason, "original vision", trials=len(attempts))
+        self.code.rule(reason, "built-in vision exhausted")
         return baseline_action
 
     def check_view(self, raw, current, source, boxes):
@@ -172,6 +180,7 @@ class RecoveryAgent:
         if rims and min(rims) < .18:
             faults.append("target")
         if not faults:
+            self.lost_views = 0
             return current
         self.live_trials += 1
         self.next_check = self.calls + 32
@@ -185,9 +194,15 @@ class RecoveryAgent:
                             new >= old - .15 for old, new in zip(rims, new_rims))):
                     self.vision = rule
                     self.code.vision = LocalAppearance(rule)
+                    self.lost_views = 0
+                    self.code.rule("lost view", "built-in vision adapted")
                     self.note("lost " + "+".join(faults), "vision adapted")
                     return test
             self.note("lost " + "+".join(faults), "kept previous rule")
+            self.lost_views += 1
+            self.code.rule("lost view", "no supported view after refit")
+            if self.lost_views >= 2:
+                self.code.failed_execution("lost view")
             return current
         finally:
             self.vision_ms += 1000 * (perf_counter() - started)
@@ -195,21 +210,39 @@ class RecoveryAgent:
     def missed(self, kind):
         """Try one bounded contact change per attempt, never change grip force."""
         self.last_failure = kind
+        self.code.contact_failures += 1
+        confirmed_plugin = bool(self.code.motion and self.code.applied_in_episode)
         self.code.missed(kind)
         self.failures += 1
+        if confirmed_plugin and self.failures == 1 and self.code.retry == kind:
+            # The rollback still applies. Let the restored rule take the next attempt.
+            self.code.retry = None
         if self.motion:
             self.note(kind, "reverted " + self.motion)
+            self.code.rule(kind, "reverted " + self.motion)
+            if self.code.rule_trial:
+                self.code.retry = kind
+                self.failures = 0
+            self.code.rule_trial = False
             self.motion = None
-            self.failures = 0
         elif self.failures >= 2 and self.motion_trials < 2:
             self.motion_trials += 1
             self.motion = "gentle carry" if kind == "slipped" else "slow approach"
+            self.code.rule_trial = True
+            # Observations from before the change cannot establish that this trial failed.
+            self.code.returned = 0
+            self.code.monitor.progressed()
+            self.code.rule(kind, self.motion)
             self.note(kind, self.motion)
+        elif self.failures >= 2:
+            self.code.retry = kind
 
     def placed(self, batches):
         if batches <= self.batches:
             return
         self.batches = batches
+        self.code.rule_trial = False
+        self.lost_views = 0
         self.code.placed(batches)
         if self.motion and self.failures:
             self.note("placement", "kept " + self.motion)
@@ -235,6 +268,7 @@ class RecoveryAgent:
                     self._stall_attempted = True
                     self.gain = .65
                     self.note("arm stalled", "shorter travel steps")
+                    self.code.rule("arm stalled", "shorter travel steps")
                     self._samples.clear()
                 elif self.gain < 1. and max(self._samples) < 1.1:
                     self.gain = 1.
@@ -258,3 +292,7 @@ class RecoveryAgent:
             if float(requested @ requested) > .004 ** 2:
                 self._previous = xyz.copy(), requested
         return action
+
+
+# Compatibility with existing experiments and imports.
+RecoveryAgent = AdaptiveRules

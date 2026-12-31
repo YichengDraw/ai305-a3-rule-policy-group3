@@ -15,6 +15,7 @@ class AdaptiveTests(unittest.TestCase):
                          dict(requested=12, maximum=12, scope="whole_task"))
         self.assertEqual(describe("per box goal 3/4")["score_request"]["scope"], "per_container")
         self.assertIsNone(describe("3/4 inch")["score_request"])
+        self.assertEqual(describe("每盒若干，整局目标 12/12")["score_request"]["scope"], "whole_task")
 
     def test_unindexed_requirement_and_cumulative_faults(self):
         unknown = describe("replace all fixtures", "target")

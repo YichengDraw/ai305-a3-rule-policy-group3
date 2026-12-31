@@ -44,7 +44,8 @@ _PRIVATE_COMMAND = re.compile(
     r"(?<![\w-])(?:a3_dual_arm_sim|mujoco|(?:fast_local|source_spacing|scene_session|live_scene|"
     r"scene_journal|cake_challenge|agent_recovery)\.py|"
     r"run\.json|steps\.jsonl|evidence\.json|timeline\.json|summary\.json|cases\.json)(?![\w-])"
-    r"|(?:^|[\s/'\"])(?:evaluation|recordings|journals)/"
+    r"|(?:^|[\s/'\"])(?:evaluation|recordings|journals|rua-evaluations)/"
+    r"|\bobserved_steps\.jsonl\b"
     r"|\b(?:https?|wss?)://(?:localhost|127\.0\.0\.1|\[::1\])(?:[:/]|$)", re.I)
 
 
@@ -61,7 +62,9 @@ def public_context(context):
     """Describe a controller incident, never serialize a caller's general context."""
     keys = ("kind", "reason", "phase", "speed", "batches", "occupied", "targets", "requirement",
             "failure_phase", "verify_steps", "recent_motion", "workload", "release", "analysis_notes",
-            "phase_changes", "observed", "history", "previous_review")
+            "phase_changes", "observed", "history", "previous_review", "control_step", "monitor",
+            "rule_attempts", "expected_targets", "trigger", "inventory_fields", "retain_stages",
+            "diagnosis", "goal_progress", "stage_effects", "failed_candidate")
 
     def clean(value):
         if isinstance(value, dict):
@@ -119,7 +122,8 @@ def check_candidate(package):
 def worker_env():
     """Keep device and editor settings. Never forward scene variables or import paths."""
     allowed = {"A3_NN_DEVICE", "A3_NN_THREADS", "A3_CODING_AGENT", "A3_AGENT_MODEL",
-               "A3_AGENT_PORT", "A3_AGENT_BUDGET_S"}
+               "A3_AGENT_PORT", "A3_AGENT_BUDGET_S", "A3_RUA_MONITOR", "A3_RUA_SAMPLE_S",
+               "A3_RUA_REVIEW_S", "A3_TRIAL_ID"}
     return {k: v for k, v in os.environ.items() if
             (not k.upper().startswith(("A3_", "MUJOCO_", "PYTHON", "SIMULATOR_")) or k in allowed)
             and k.lower() not in PRIVATE_INPUTS}
@@ -143,7 +147,7 @@ def install_boundary(root, *, local_model=False):
     root = Path(root).resolve()
     project = os.path.normcase(str(root)) + os.sep
     forbidden = {f"{m}.py" for m in PRIVATE_MODULES} | {"server.py", "cases.json", "run.json",
-                 "steps.jsonl", "summary.json", "timeline.json", "evidence.json", "audit.json"}
+                 "steps.jsonl", "observed_steps.jsonl", "summary.json", "timeline.json", "evidence.json", "audit.json"}
     allowed_port = (int(os.getenv("A3_AGENT_PORT", "1234"))
                     if local_model and os.getenv("A3_AGENT_MODEL") else None)
 
@@ -165,6 +169,7 @@ def install_boundary(root, *, local_model=False):
             parts = name.split(os.sep)
             rel = name[len(project):].split(os.sep) if name.startswith(project) else []
             if (parts[-1] in forbidden or "a3_dual_arm_sim" in parts or "mujoco" in parts
+                    or (parts[-1] == "result.json" and "trials" in rel)
                     or {"recordings", "journals"}.intersection(rel)
                     or (rel and rel[0] in {"evaluation", "results", "history", "cases"})
                     or (rel[:1] == ["outputs"] and rel[1:2] != ["coding-agent"])):

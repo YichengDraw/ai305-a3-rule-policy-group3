@@ -7,7 +7,8 @@ import time
 
 
 class EpisodeBudget:
-    # Only the first blind view blocks control. Later work overlaps motion.
+    # Initial calibration may block. Later work overlaps motion, except at a
+    # safe selection boundary when the existing plan is already invalid.
     minimum = 30.
 
     def __init__(self, seconds=None, clock=time.monotonic):
@@ -41,6 +42,14 @@ class EpisodeBudget:
                           deadline_risk=cycles * self.cycle > left)
         return report
 
+    def selection_wait(self, invalid):
+        """At most one wasted trip, while reserving time to execute a replacement."""
+        left = self.remaining()
+        cycle = self.cycle or 48.
+        reserve = max(15., cycle * 1.15)
+        limit = min(55., cycle) if invalid else min(12., cycle * .3)
+        return max(0., min(limit, left * .25, left - reserve))
+
     def phase_change(self, phase, coding_s):
         # Measure the actual time to carry a batch, excluding suspended control.
         if phase == 1:
@@ -53,15 +62,23 @@ class EpisodeBudget:
         elif phase == 13:
             self.travel = None
 
-    def allocation(self, *, first_view=False, background=False, preview=False):
+    def allocation(self, *, first_view=False, background=False, preview=False,
+                   focused=False, retry=False):
         self.begin()
         left = self.remaining()
         # Keep a measured execution window, even late in the episode. On the
         # initial view also leave a share for a second, evidence-driven repair.
         reserve = min(max(18., (self.cycle or 38.) * 1.2), max(18., left * .34))
         if background:
-            reserve = min(reserve, max(12., (self.cycle or 35.) * .55))
+            # Keep a measured activation and execution window, while still
+            # allowing a short revision late in the episode.
+            reserve = min(max(12., (self.cycle or 35.) * .9), max(12., left * .30))
         available = max(0., left - reserve)
+        if background and not preview:
+            # The first compact edit must leave room for execution feedback and
+            # a second turn. Longer, source-level repairs have a larger budget.
+            cap = 90. if retry else (55. if focused else 105.)
+            available = min(available, cap, max(25., available * (.65 if retry else .5)))
         if preview:
             available = min(60., available * .35)
         if first_view and available >= 2 * self.minimum:

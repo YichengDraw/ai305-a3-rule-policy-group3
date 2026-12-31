@@ -65,6 +65,9 @@ class _Episode:
     def report(self):
         return self._controller._status["agent"]
 
+    def goal_status(self):
+        return self.report().get("coding", {}).get("goal", {})
+
 
 class PolicyProcess:
     """One persistent adaptive controller, in a fresh interpreter with no simulator."""
