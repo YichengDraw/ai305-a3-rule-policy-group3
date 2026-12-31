@@ -9,6 +9,9 @@ on:
         default: both
 permissions:
   contents: read
+env:
+  A3_START_EXAMPLE: DUO
+  A3_CPU_BASELINE: ../../baseline/demo/demo_policy.py
 jobs:
   windows:
     if: inputs.platform != 'mac'
@@ -16,18 +19,46 @@ jobs:
     timeout-minutes: 12
     env:
       PYTHONUTF8: '1'
+      A3_REQUIRE_ACCEL: '1'
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: c1883535152b9bbf3b5c925a7b9d7663d11d48a9
+          path: baseline
+          sparse-checkout: demo/demo_policy.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Compile the Windows contact accelerator
+        run: |
+          python -m pip install --no-deps --target engine mujoco==3.17.0
+          gcc -std=c11 -O3 -ffp-contract=off -fno-math-errno -static-libgcc -shared -Iengine/mujoco/include demo/mac/contact.c engine/mujoco/mujoco.dll -o studio-win64.dll
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Build and unpack the Windows download
+        env:
+          A3_WINDOWS_DLL: studio-win64.dll
         run: |
           python website/desktop.py Windows-x64 dist
           Expand-Archive dist/A3-Studio-Windows-x64.zip -DestinationPath dist
       - name: Check Windows launcher from an empty environment
         working-directory: dist/A3-Studio
         shell: cmd
-        run: call Start-Windows.cmd --check < NUL
+        run: call Start-Windows.cmd --check --full < NUL
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-win64
+          path: studio-win64.dll
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A3-Studio-Windows-x64
+          path: dist/A3-Studio-Windows-x64.zip
+          retention-days: 14
   mac:
     if: inputs.platform != 'windows'
     runs-on: macos-15
@@ -36,6 +67,13 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: c1883535152b9bbf3b5c925a7b9d7663d11d48a9
+          path: baseline
+          sparse-checkout: demo/demo_policy.py
+          sparse-checkout-cone-mode: false
       - name: Build and unpack the Apple Silicon download
         run: |
           test "$(uname -m)" = arm64
@@ -43,4 +81,4 @@ jobs:
           unzip -q dist/A3-Studio-Mac-Apple-Silicon.zip -d dist
       - name: Check Mac launcher from an empty environment
         working-directory: dist/A3-Studio
-        run: bash 本机启动.command --check
+        run: bash 本机启动.command --check --full

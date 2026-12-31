@@ -7,7 +7,9 @@ from aiohttp import ClientSession, web
 
 async def benchmark(mode, speed, preset):
     os.environ['A3_START_EXAMPLE'] = preset
-    from demo.server import DemoServer
+    from demo.server import DemoServer, SPEED_PERIOD_S
+    if mode not in SPEED_PERIOD_S or speed not in (1, 2, 3):
+        raise ValueError("Choose eco, smooth, realtime or max and arm speed 1, 2 or 3")
     server = DemoServer(host='127.0.0.1', port=0)
     runner = web.AppRunner(server.create_app())
     await runner.setup()

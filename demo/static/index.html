@@ -292,9 +292,8 @@
     font-size: 10px; font-weight: 700; color: #fde68a; backdrop-filter: blur(8px);
   }
   .vp-turbo-badge.show { display: inline-flex; align-items: center; gap: 5px; }
-  .vp-turbo-badge.tier3 { background: rgba(248,113,113,.2); border-color: rgba(248,113,113,.7); color: #fecaca; }
-  .seg button.turbo2.active { background: var(--warn-soft); color: var(--warn); }
-  .seg button.turbo3.active { background: var(--bad-soft); color: var(--bad); }
+  #hwSpeedSeg button.active { background: var(--accent-soft); color: var(--accent); }
+  .arm-controls { flex-wrap: wrap; max-width: 100%; }
   .victory-banner {
     position: absolute; inset: auto 16px 16px 16px;
     display: none; align-items: center; justify-content: space-between; gap: 12px;
@@ -543,7 +542,6 @@
             <button data-speed="smooth">10 Hz</button>
             <button data-speed="realtime" class="active">20 Hz</button>
             <button data-speed="max">Max</button>
-            <button data-speed="sprint" title="Uncapped simulation · skip busy preview frames · record all steps when recording">Sprint</button>
           </div>
         </div>
         <label class="chk-lbl">
@@ -725,14 +723,12 @@
           <button class="btn" onclick="sendCmd({type:'step'})" title="Advance one control step (50 ms) · →"><svg class="i"><use href="#i-step"/></svg>Step</button>
           <button class="btn" onclick="sendCmd({type:'reset'})" title="Reset scene and policy · R"><svg class="i"><use href="#i-reset"/></svg>Reset</button>
           <span class="divider"></span>
-          <div class="group">
+          <div class="group arm-controls">
             <span class="group-label" title="Motion speed. Real time is 20 simulation steps per second.">Arm speed</span>
             <div class="seg" id="hwSpeedSeg" title="Arm motion speed · real time is 20 simulation steps/s">
               <button data-hw="1" class="active">1×</button>
-              <button data-hw="2" class="turbo2">2×</button>
-              <button data-hw="3" class="turbo3">3×</button>
-              <button data-hw="5" class="turbo3" title="Experimental · may affect grasp stability">5×</button>
-              <button data-hw="10" class="turbo3" title="Experimental · fastest arm limit, may affect grasp stability">10×</button>
+              <button data-hw="2">2×</button>
+              <button data-hw="3" title="Recommended for demos">3×</button>
             </div>
           </div>
         </div>
@@ -2370,7 +2366,7 @@ for (const button of document.querySelectorAll(".pip-card")) {
     if (!image.src) return;
     expandedCamera = image;
     document.getElementById("cameraDetailTitle").textContent = detailImage.alt = image.alt;
-    detailImage.src = image.src;
+    detailImage.src = image.liveCanvas ? image.liveCanvas.toDataURL("image/jpeg",.87) : image.src;
     cameraDetail.showModal();
   });
   button.addEventListener("keydown", e => { if (e.code === "Space") e.stopPropagation(); });
@@ -2999,7 +2995,7 @@ function renderOptions(st) {
   });
   const tb = document.getElementById("vpTurboBadge");
   if (hwSpd > 1.05) {
-    tb.className = "vp-turbo-badge show" + (hwSpd >= 2.5 ? " tier3" : "");
+    tb.className = "vp-turbo-badge show";
     const eefV = Number(st.eef_speed_m_s || 0).toFixed(2);
     tb.textContent = `Arm ${hwSpd.toFixed(0)}× · ${eefV} m/s`;
     tb.title = "Only the arm speed limit is raised; cookie physics are unchanged";
@@ -3287,7 +3283,7 @@ document.querySelectorAll("#hwSpeedSeg button").forEach((b) => {
   b.onclick = () => {
     const hw = parseFloat(b.dataset.hw);
     sendCmd({ type: "set_options", hw_speed: hw });
-    showToast(hw > 3 ? "Experimental "+hw+"× · check grasp stability" : hw > 1 ? `Arm speed ${hw}× · motion only · real time is 20 steps/s` : "Arm speed 1× · official spec");
+    showToast(hw > 1 ? `Arm speed ${hw}× · motion only · real time is 20 steps/s` : "Arm speed 1× · official spec");
   };
 });
 
@@ -3368,8 +3364,9 @@ if (window.studioPreview) {
       if (inEpisode() || dirtyEditor() || pendingRun || pendingReset) return showToast("Finish or reset the current scene first");
       sendCmd({type:"set_policy_mode",mode:"freedrag"});
       sendCmd({type:"apply_scene",spec:scene.spec,quick_preview:false});
-      sendCmd({type:"set_options",hw_speed:scene.arm});
-      sendCmd({type:"set_speed",speed:scene.speed});
+      sendCmd({type:"set_options",hw_speed:Math.min(3,scene.arm)});
+      sendCmd({type:"set_speed",speed:scene.speed==="sprint"?"realtime":scene.speed});
+      if (scene.arm > 3) showToast("Legacy high-speed layout loaded at 3×");
     } catch { showToast("Choose a layout JSON saved from A3 Studio"); }
   });
 }

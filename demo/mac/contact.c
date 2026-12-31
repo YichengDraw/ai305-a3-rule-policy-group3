@@ -300,3 +300,5 @@ int a3_step(const mjModel *m,mjData *d) {
   mj_implicit(m,d);
   return ok;
 }
+
+#include "vision.inc"

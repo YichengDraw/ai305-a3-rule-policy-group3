@@ -107,6 +107,9 @@ class Tensor(np.ndarray):
     def new_tensor(self, x, **kw):
         return tensor(x, dtype=kw.get("dtype", self.dtype))
 
+    def new_full(self, size, fill_value, *, dtype=None, device=None):
+        return _t(np.full(size, fill_value, dtype=self.dtype if dtype is None else dtype))
+
     def new_zeros(self, *shape):
         return zeros(*shape, dtype=self.dtype)
 

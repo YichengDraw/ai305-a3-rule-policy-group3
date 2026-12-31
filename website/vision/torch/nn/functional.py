@@ -38,6 +38,11 @@ def grid_sample(x, grid, mode="bilinear", padding_mode="zeros", align_corners=Fa
     n, c, h, w = a.shape
     assert g.shape[0] == n and g.shape[-1] == 2 and padding_mode in ("zeros", "border")
     out = np.empty((n, c, *g.shape[1:3]), dtype=a.dtype)
+    if (n == 1 and align_corners and mode == "bilinear" and padding_mode == "zeros"
+            and g.dtype == a.dtype == np.float32 and a.flags.c_contiguous and g.size >= 512):
+        from js import bridge
+        if hasattr(bridge, 'sampleGrid') and bridge.sampleGrid(a, np.ascontiguousarray(g), out, c, h, w, g.size // 2):
+            return _t(out)
     for i in range(n):
         u, v = g[i].reshape(-1, 2).T
         u = (u + 1) * (w - 1) * 0.5 if align_corners else ((u + 1) * w - 1) * 0.5

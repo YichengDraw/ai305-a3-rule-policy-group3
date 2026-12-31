@@ -1,7 +1,8 @@
 # AI305 A3 Dual-Arm Cookie Transfer — Unified Public-Observation Policy (`V27` / `V26` / `V25`)
 
 > This team project targets the official AI305 **`course-v1`** benchmark (`a3_dual_arm_sim`, commit `2c36be484fe4f3eb5abc1c73c03597a887ef68fd`).
-> Legacy `0729068` V10 code & paper remain preserved intact in `frozen_policy_v10/`, `history/`, `report/`, `README_LEGACY_V10.md`, and git tag `archive-legacy-v10`.
+> **Full Technical Report (V1–V27 & Studio):** [`report/Group3_Report.pdf`](report/Group3_Report.pdf) ([LaTeX source](report/main.tex)).
+> Legacy `0729068` V10 code & archive paper remain preserved intact in `frozen_policy_v10/`, `history/`, `report/group3_rule_policy_v10.pdf`, `README_LEGACY_V10.md`, and git tag `archive-legacy-v10`.
 
 ---
 
@@ -15,7 +16,7 @@
 
 [四局实测与操作说明](evaluation/Studio_placement.md) · [浏览器版与发布](website/README.md) · [提速记录](evaluation/Studio_speed.md)
 
-**免安装体验**　从 [GitHub Actions](https://github.com/YichengDraw/ai305-a3-rule-policy-v10/actions/workflows/pages.yml) 最近一次成功构建下载 **A3-Studio-offline**，完整解压，用桌面 Chrome 或 Edge 打开 `A3-Studio.html`。默认选 **Vision β**，直接点 **Start**。建议先试 DUO，再拖动盒子或修改角度。浏览器在本机处理相机图像和物理仿真。需要对照原生效果时，使用下面的 Python 版。轻量下载 **A3-Studio-Lite** 只支持两个固定演示。
+**免安装体验**　从 [GitHub Actions](https://github.com/YichengDraw/ai305-a3-rule-policy-group3/actions/workflows/pages.yml) 最近一次成功构建下载 **A3-Studio-offline**，完整解压，用桌面 Chrome 或 Edge 打开 `A3-Studio.html`。默认选 **Vision β**，直接点 **Start**。建议先试 DUO，再拖动盒子或修改角度。浏览器在本机处理相机图像和物理仿真。需要对照原生效果时，使用下面的 Python 版。轻量下载 **A3-Studio-Lite** 只支持两个固定演示。
 
 **`mac390` 是 Windows 和 Mac 共用的版本号。** 想先试一局，打开本机版，左上方选 DUO，选 3×，点击 Start。目标是两个盒子各装 5 块。
 
@@ -44,7 +45,7 @@ uv run --no-project --python 3.12 python studio.py --check
 
 复跑保存的观察记录时，在 macOS 用 `.venv_demo/bin/python -m demo.reproduce evaluation/mac390/duo390/run.json --finish`，Windows PowerShell 用 `.\.venv_demo\Scripts\python.exe -X utf8 -m demo.reproduce evaluation/mac390/duo390/run.json --finish`。不同设备和渲染后端可能产生不同抓取轨迹。
 
-**速度设置**　3× 是四局实测使用的机械臂档位。想看最快的双盒演示，加载 DUO 后选 10×，点齿轮 → Display frame-rate cap → Sprint，再点 Start。5× 和 10× 为实验档，会改变抓取轨迹，复杂布局建议先用 3×。Sprint 尽快执行每个控制步，显示繁忙时略过部分预览帧。录制会保留全部帧，Max 则始终逐步显示。官方模式锁定 1×。
+**速度设置**　机械臂保留 1×、2×、3×，课程模式锁定 1×。演示推荐 DUO 选 3×，默认按 20 Hz 运行，每个控制步保留 50 个物理子步。旧布局的 Sprint 恢复为 20 Hz。旧布局的 5× 和 10× 会降到 3×。Windows x64 的 Actions 下载包带有 MuJoCo 3.17.0 接触计算加速库。只从源码启动时可用标准求解器和每步接触缓存。Windows 使用 Mesa 软件渲染时默认主画面为 800 × 600，两个预览窗口为 320 × 320，策略相机仍为 256 × 256。
 
 ### 助教评测包
 
@@ -109,7 +110,7 @@ git checkout 2c36be484fe4f3eb5abc1c73c03597a887ef68fd
 pip install -e .
 
 # 2. This policy repository
-cd /path/to/ai305-a3-rule-policy-v10
+cd /path/to/ai305-a3-rule-policy-group3
 pip install -r requirements.txt
 pip install -e .
 ```

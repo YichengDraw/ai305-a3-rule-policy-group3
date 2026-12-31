@@ -10,7 +10,7 @@ root = here.parents[1]
 
 def pack(dest):
     seen = set()
-    pending = ["demo.demo_policy", "demo", "native_nn"]
+    pending = ["demo.source_spacing", "demo.demo_policy", "demo", "native_nn"]
     with ZipFile(dest, "w", compression=ZIP_DEFLATED) as z:
 
         def add(source, name):
@@ -94,4 +94,7 @@ def build_vision(out, cache):
     shutil.copytree(here / "notices", dest / "notices", dirs_exist_ok=True)
     for name in ("bridge.js", "scene.js"):
         shutil.copyfile(here / name, dest / name)
+    with (dest / "bridge.js").open("a", encoding="utf8") as worker:
+        for extra in (root / "demo/static/layout_constraints.js", here / "fit.js"):
+            worker.write("\n;\n" + extra.read_text(encoding="utf8"))
     shutil.copytree(here / "scenes", dest / "scenes", dirs_exist_ok=True)

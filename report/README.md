@@ -1,10 +1,16 @@
-# Group 3 research report — advisor–executor rule policy, V1–V10
+# Group 3 technical report — explicit rule-based dual-arm cookie-packing policy
 
-**PDF:** [group3_rule_policy_v10.pdf](group3_rule_policy_v10.pdf)
+**Latest Full PDF (9-page main paper + 4-page appendix):** [Group3_Report.pdf](Group3_Report.pdf)  
+**Legacy V1–V10 + A1 Archive PDF:** [group3_rule_policy_v10.pdf](group3_rule_policy_v10.pdf)
 
 **Authors:** Yicheng Zhao, Sihua Zhang, Ruilin Gao (Group 3).
 
-The two-column paper describes the A3 cookie-transfer task, the explicit camera/force-based rule policy, ten implementation milestones, and the AI advisor–executor development loop. It includes real same-seed comparisons, the original frozen V10 holdout results and a separate 20-seed replication. All code versions and experimental records linked by the paper are in this repository. The paper does not reproduce private agent prompts.
+The report presents our explicit, public-observation rule-based policy and its iterative agent-assisted evolution:
+- **Section 1 & Figure 1 (`figures/fig1_v27_architecture.png`)**: Final dual-path rule-based architecture (Public Sensors → Phase Gate → Vision & Rule Planning ~20% vs. Fast Geometric Motion ~80%, 0.025 ms).
+- **Sections 2–3**: The AI advisor–executor workflow and the four core lessons from V1–V10.
+- **Section 4 (`10_course.tex`)**: Full V10→V27 capability and efficiency progression (`figures/fig_v10_to_v27_evolution.pdf`, Table 1), official 4×140 benchmark results (558/560, 99.6%, plus 140/140 package audit), and per-scene runtime breakdown (`figures/fig_v26_vs_v27_scenes.pdf`).
+- **Section 5**: Interactive Studio live perturbations and two-stage flat-cookie recovery.
+- **Appendices A–D**: Archived V5–V10 matched tables, V10/A1 per-cell records, V10-vs-SmolVLA replay latency study, and reproducibility guide.
 
 **Read in this order:** the PDF; [final code](../frozen_policy_v10/); [historical versions](../history/README.md); [first test](../results/v10_official_grid_summary.json); [independent replication](../results/retest/README.md). The public assignment's source column 1 is used in both numerical headline tables.
 

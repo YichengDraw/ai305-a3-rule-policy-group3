@@ -17,6 +17,7 @@ Leaves ``native_nn/`` 100% untouched and frozen:
 from __future__ import annotations
 
 import math
+import sys
 from itertools import product
 from typing import Any
 
@@ -7413,19 +7414,23 @@ class DemoFreeDragV27Policy(V27Policy):
                 y1 = min(SIZE - 1, int(math.ceil(float(poly[:, 1].max()) + 11.0)))
                 if x1 < x0 or y1 < y0:
                     continue
-                xx = np.arange(x0, x1 + 1, dtype=np.float64)[None, None, :]
-                yy = np.arange(y0, y1 + 1, dtype=np.float64)[None, :, None]
-                dx = xx - poly[:, 0:1, None]
-                dy = yy - poly[:, 1:2, None]
-                sd = (edge[:, 0:1, None] * dy - edge[:, 1:2, None] * dx) / elen[:, None, None]
-                pred = np.all(sd >= -0.5, axis=0)
-                halo = np.all(sd >= -10.0, axis=0)
-                src_sub = src_excl[y0 : y1 + 1, x0 : x1 + 1]
-                b1_sub = b1_mask[y0 : y1 + 1, x0 : x1 + 1]
-                valid_pix = halo & (~src_sub) & (~(b1_sub & (~pred)))
-                obs = fg_bool[y0 : y1 + 1, x0 : x1 + 1] & valid_pix
-                pred_v = pred & valid_pix
-                iou = float(np.count_nonzero(pred_v & obs)) / max(1.0, float(np.count_nonzero(pred_v | obs)))
+                def reference_iou():
+                    xx = np.arange(x0, x1 + 1, dtype=np.float64)[None, None, :]
+                    yy = np.arange(y0, y1 + 1, dtype=np.float64)[None, :, None]
+                    dx = xx - poly[:, 0:1, None]
+                    dy = yy - poly[:, 1:2, None]
+                    sd = (edge[:, 0:1, None] * dy - edge[:, 1:2, None] * dx) / elen[:, None, None]
+                    pred = np.all(sd >= -0.5, axis=0)
+                    halo = np.all(sd >= -10.0, axis=0)
+                    src_sub = src_excl[y0 : y1 + 1, x0 : x1 + 1]
+                    b1_sub = b1_mask[y0 : y1 + 1, x0 : x1 + 1]
+                    valid_pix = halo & (~src_sub) & (~(b1_sub & (~pred)))
+                    obs = fg_bool[y0 : y1 + 1, x0 : x1 + 1] & valid_pix
+                    pred_v = pred & valid_pix
+                    return float(np.count_nonzero(pred_v & obs)) / max(1.0, float(np.count_nonzero(pred_v | obs)))
+                iou = (silhouette(poly, edge, elen, src_excl, b1_mask, fg_bool,
+                                  (x0, x1, y0, y1), reference_iou)
+                       if silhouette else reference_iou())
                 # 48-point perimeter edge contrast along polygon (masking outward samples that hit excl_out!)
                 ends = np.cumsum(elen)
                 d_s = (np.arange(48) + 0.5) * ends[-1] / 48.0
@@ -7461,17 +7466,32 @@ class DemoFreeDragV27Policy(V27Policy):
         refine_cache = {}
         refine_camera = None
 
-        def _score_target_poses(fg: Tensor, base_pose: Tensor, deltas: Tensor, excl_t: Tensor | None = None):
-            key = None
-            if refine_camera is not None:
-                key = (base_pose.detach().cpu().numpy().tobytes(), id(deltas), excl_t is None)
-                prev = refine_cache.get(key)
-                if prev is not None:
-                    roi, patch, excluded, winner, value = prev
-                    if torch.equal(fg[roi],patch) and (
-                        excluded is None or torch.equal(excl_t[roi],excluded)
-                    ):
-                        return winner.clone(), value.clone()
+        project_edges = silhouette = None
+        if sys.platform != "emscripten" and self.device.type == "cpu" and SIZE == 256:
+            from .cpu_edges import make_projector, make_silhouette
+            project_edges = make_projector(vision)
+            silhouette = make_silhouette()
+
+        def _edge_grid(points):
+            pix_pair = vision.project(points)
+            pix, pix2 = pix_pair[:, :, :144], pix_pair[:, :, 144:]
+            direction = F.normalize(pix2 - pix, dim=-1, eps=1e-8)
+            normal = torch.stack((-direction[..., 1], direction[..., 0]), dim=-1)
+            uv = pix[:, :, None] + vision.edge_pixel_offsets[None, None, :, None, None] * normal[:, :, None]
+            return 2.0 * uv / (SIZE - 1) - 1.0
+
+        # Reuse only geometry across adjacent calibration frames. Scoring
+        # still reads the current foreground and source/box exclusions.
+        projections = {}
+        previous = {}
+
+        def clear_projections():
+            projections.clear()
+            previous.clear()
+
+        self._clear_projections = clear_projections
+
+        def _project_candidates(base_pose, deltas, fg):
             hy = float(base_pose[4].item())
             yaw0 = float(base_pose[2].item())
             cx, cy = float(base_pose[0].item()), float(base_pose[1].item())
@@ -7490,12 +7510,41 @@ class DemoFreeDragV27Policy(V27Policy):
             keep = ~col[0]
             has_keep = bool(keep.any().item())
             eval_poses = poses[:, keep] if has_keep else poses
-            pix_pair = vision.project(vision._rotate_local(loc_pair, eval_poses))
-            pix, pix2 = pix_pair[:, :, :144], pix_pair[:, :, 144:]
-            direction = F.normalize(pix2 - pix, dim=-1, eps=1e-8)
-            normal = torch.stack((-direction[..., 1], direction[..., 0]), dim=-1)
-            uv = pix[:, :, None] + vision.edge_pixel_offsets[None, None, :, None, None] * normal[:, :, None]
-            grid_4 = 2.0 * uv / (SIZE - 1) - 1.0
+            if project_edges and refine_camera is not None:
+                grid = project_edges(loc_pair, eval_poses, TARGET_BODY_Z, _edge_grid)
+            else:
+                grid = _edge_grid(vision._rotate_local(loc_pair, eval_poses))
+            return eval_poses, has_keep, grid
+
+        def _score_target_poses(fg: Tensor, base_pose: Tensor, deltas: Tensor, excl_t: Tensor | None = None):
+            key = None
+            if refine_camera is not None:
+                key = (base_pose.detach().cpu().numpy().tobytes(), id(deltas), excl_t is None)
+                prev = refine_cache.get(key)
+                if prev is not None:
+                    roi, patch, excluded, winner, value = prev
+                    if torch.equal(fg[roi],patch) and (
+                        excluded is None or torch.equal(excl_t[roi],excluded)
+                    ):
+                        return winner.clone(), value.clone()
+            cache_grid = key is not None and sys.platform != "emscripten"
+            geometry = (projections.get(key) or previous.pop(key, None)) if cache_grid else None
+            if geometry is None:
+                eval_poses, has_keep, grid_4 = _project_candidates(base_pose, deltas, fg)
+                if key is not None:
+                    # Undo the grid normalization only for the four extremes.
+                    # A two-pixel border covers interpolation and float rounding.
+                    bounds = grid_4.reshape(-1, 2).detach().numpy()
+                    x, y = bounds.T
+                    def region(axis):
+                        lo = math.floor((float(axis.min()) + 1) * ((SIZE-1)/2))
+                        hi = math.ceil((float(axis.max()) + 1) * ((SIZE-1)/2))
+                        return slice(max(0, lo-2), max(0, hi+3))
+                    roi = (0, 0, region(y), region(x))
+            else:
+                eval_poses, has_keep, grid_4, roi = geometry
+            if cache_grid:
+                projections[key] = (eval_poses, has_keep, grid_4, roi)
             grid = grid_4.reshape(1, -1, 144 * 4, 2)
             sample = F.grid_sample(fg, grid, mode="bilinear", align_corners=True)[:, 0].reshape(1, -1, 4, 3, 48)
             if excl_t is not None:
@@ -7519,14 +7568,8 @@ class DemoFreeDragV27Policy(V27Policy):
                 yv += math.pi
             best_p[2] = yv
             if key is not None:
-                # The two-pixel halo includes the entire bilinear footprint,
-                # also at a fractional edge or near zero-padding.
-                bounds = uv.reshape(-1,2).detach().numpy()
-                xlo, ylo = int(math.floor(float(bounds[:,0].min()))), int(math.floor(float(bounds[:,1].min())))
-                xhi, yhi = int(math.ceil(float(bounds[:,0].max()))), int(math.ceil(float(bounds[:,1].max())))
                 if len(refine_cache) >= 280:
                     refine_cache.clear()
-                roi = (0, 0, slice(max(0,ylo-2),max(0,yhi+3)), slice(max(0,xlo-2),max(0,xhi+3)))
                 refine_cache[key] = (roi, fg[roi].clone(), None if excl_t is None else excl_t[roi].clone(),
                                      best_p.clone(), score[0,best_i].clone())
             return best_p, score[0, best_i]
@@ -7601,7 +7644,8 @@ class DemoFreeDragV27Policy(V27Policy):
             return best_p, torch.tensor(best_c, device=fg.device, dtype=fg.dtype)
 
         def _wide_target_pose(neutral: Tensor):
-            nonlocal refine_camera
+            nonlocal refine_camera, previous, projections
+            previous, projections = projections, {}
             if neutral.device.type == "cpu" and not torch.is_grad_enabled():
                 signature = (neutral.dtype,) + tuple(
                     None if t is None else t.detach().numpy().tobytes() if isinstance(t, Tensor) else t
@@ -7609,9 +7653,11 @@ class DemoFreeDragV27Policy(V27Policy):
                               vision.edge_pixel_offsets, last_src["xy"], last_src["valid"]))
                 if signature != refine_camera:
                     refine_cache.clear()
+                    previous.clear()
                     refine_camera = signature
             else:
                 refine_camera = None
+                previous.clear()
                 refine_cache.clear()
             assert neutral.shape[0] == 1
             ck = self._last_cookie_mask
@@ -8187,6 +8233,8 @@ class DemoFreeDragV27Policy(V27Policy):
             self._last_eef_pose = np.asarray(observation["observation.eef_pose"][:7], dtype=np.float64).copy()
         if "observation.state" in observation:
             self._last_arm_joints = np.asarray(observation["observation.state"][:7], dtype=np.float64).copy()
+        if self._init_front_cache is None and hasattr(self, "_clear_projections"):
+            self._clear_projections()
         mc_pre = self._motion_cache
         if mc_pre.valid and mc_pre.phase_idx==5 and mc_pre.age<=1.0 and self._survey.pending is not None:
             self._survey.contact(self,observation)

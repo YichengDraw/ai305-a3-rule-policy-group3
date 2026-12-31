@@ -9,7 +9,10 @@ from zipfile import ZipFile
 root = Path(__file__).resolve().parents[1]
 site = root / "_site"
 html = (site / "index.html").read_text(encoding="utf-8")
-assert html.replace('\n<script src="./preview.js"></script>', "") == (
+head=(root / "website/mobile_head.html").read_text()
+assert html.count(head)==1 and "phone.html" not in html
+assert (site/"runtime/mujoco.wasm").read_bytes()==(root/"website/fast/mujoco.wasm").read_bytes()
+assert html.replace(head,"<title>A3 Live Studio · On this Mac</title>").replace('\n<script src="./preview.js"></script>', "") == (
     root / "demo/static/index.html"
 ).read_text(encoding="utf-8")
 for name in ("layout_constraints.js", "source_spacing.js"):
@@ -17,6 +20,7 @@ for name in ("layout_constraints.js", "source_spacing.js"):
 config = json.JSONDecoder().raw_decode(
     (site / "preview.js").read_text(encoding="utf-8").split("Object.assign(window,", 1)[1]
 )[0]
+assert len({(e["spec"]["preset_task"],e["spec"]["profile"]) for e in config["studioCourse"]}) == 22
 assert len(config["studioCases"]) == len(config["studioLabels"]) == 23
 assert (site / "replay.html").is_file()
 for key in config["studioCases"]:
@@ -48,14 +52,28 @@ assert "window.studioBinary =" in offline and "window.studioViewURL =" in offlin
 assert "window.visionWorkerURL=" in offline
 assert (site / "A3-Studio-Lite.html").is_file()
 vision = site / "vision"
-for line in (root / "website/vision/deps.sha256").read_text().splitlines():
-    digest, name = line.split()
-    assert hashlib.sha256((vision / name).read_bytes()).hexdigest() == digest, name
+from vision.runtime_packages import TRIM, inventory
+def hashes(filename):
+    return {line.split()[1]:line.split()[0] for line in (root / "website/vision" / filename).read_text().splitlines()}
+original = hashes("deps.sha256")
+trimmed = hashes("runtime.sha256")
+manifest = json.loads((vision / 'pyodide-lock.json').read_text())
+for key in TRIM:
+    package = manifest['packages'][key]
+    name = package['file_name']
+    assert hashlib.sha256((vision/name).read_bytes()).hexdigest()==package['sha256'],name
+    assert inventory(vision/name)==trimmed[name],name
+    package['sha256']=original[name]
+assert hashlib.sha256(json.dumps(manifest,sort_keys=True).encode()).hexdigest()==trimmed['pyodide-lock.json']
+for name,digest in original.items():
+    if name not in trimmed:
+        assert hashlib.sha256((vision / name).read_bytes()).hexdigest()==digest,name
 with ZipFile(vision / "mac390-port.zip") as z:
     for name in z.namelist():
         if name.startswith(("demo/", "native_nn/")):
             assert z.read(name) == (root / name).read_bytes()
-    assert {"demo/demo_policy.py", "native_nn/v27_policy.py", "torch/__init__.py", "runner.py"} <= set(
+    assert {"demo/source_spacing.py", "demo/prop.py", "demo/stand.py", "demo/stock_survey.py",
+            "demo/demo_policy.py", "native_nn/v27_policy.py", "torch/__init__.py", "runner.py"} <= set(
         z.namelist()
     )
 for key in list(config["studioCases"]) + ["DUON", "SPARSEN", "WIDE20"]:

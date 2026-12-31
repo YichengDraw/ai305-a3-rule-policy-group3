@@ -16,7 +16,7 @@ PUBLIC = IMAGES + SENSORS
 # This is the published source bundle, not a list of allowed algorithms. Additional
 # helper modules can be supplied by a candidate. New simulator files are private by default.
 CONTROL_MODULES = {
-    "demo": """angled_source bundle demo_policy execution_feedback inspect_tray lean_assist
+    "demo": """angled_source bundle cpu_edges demo_policy execution_feedback inspect_tray lean_assist
         lean_grip live_source live_tracking packet_alignment pair_rims plugin_hooks plugin_spec
         prop reselect roll_pinch scan_features slot_reader source_edge source_reader stand
         stock_survey target_stocktake transport_geometry tray_reader wrist_slots""".split(),
