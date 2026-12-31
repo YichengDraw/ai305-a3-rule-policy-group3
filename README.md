@@ -1,8 +1,8 @@
 <a href="https://yichengdraw.github.io/ai305-a3-rule-policy-group3/"><picture><source media="(max-width: 600px)" srcset="docs/showcase/play-small.svg"><img src="docs/showcase/play.svg" width="100%" alt="Code as Policy · Dual-Arm Cookie Packing · 在线试玩"></picture></a>
 
 <p align="center">
-  <strong>等机械臂夹起第一排，试着把盒子挪走。</strong><br>
-  运行中可以随时旋转目标盒、增删饼干、制造倒伏，也可以把几种干扰叠在一起。
+  <strong>打开浏览器即可在线试玩，免安装。策略推理使用你电脑或手机的本地 CPU。</strong><br>
+  试着在机械臂夹起第一排时挪走盒子。你还可以随时旋转目标盒、增删饼干、制造倒伏，叠加多种干扰。
 </p>
 
 [![点击进入在线试玩。左侧借盘壁扶起饼干，中间用三角蛋糕拼出 AI，右侧两次侧推救回饼干](docs/showcase/highlights.webp)](https://yichengdraw.github.io/ai305-a3-rule-policy-group3/)
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <strong>99.64%</strong> 课程成功率（558/560）　 · 　<strong>80/80</strong> Bonus　 · 　<strong>≈ 3 ms</strong> Studio 单步决策
+  <strong>99.64%</strong> 课程成功率（558/560）　 · 　<strong>80/80</strong> Bonus　 · 　<strong>≈ 3 ms</strong> Mac 原生版单步决策
 </p>
 
 <p align="center">
@@ -94,7 +94,7 @@
 
 [四局实测与操作说明](evaluation/Studio_placement.md) · [浏览器版与发布](website/README.md) · [提速记录](evaluation/Studio_speed.md)
 
-**在线试玩**　打开 [Live Studio](https://yichengdraw.github.io/ai305-a3-rule-policy-group3/)，选择 **Vision β → DUO → 3× → Start**。等机械臂提起第一排，拖动目标盒或点 **Nudge**，看下一次放置如何调整。浏览器在本机处理相机图像和物理仿真。
+**在线试玩**　打开 [Live Studio](https://yichengdraw.github.io/ai305-a3-rule-policy-group3/)，选择 **Vision β → DUO → 3× → Start**。首次启动时，浏览器会联网加载运行环境和策略代码。随后，浏览器使用**本地 CPU** 逐步处理相机画面、计算机械臂动作，无需云端推理服务。实际速度取决于设备和浏览器。
 
 **离线体验**　从 [GitHub Actions](https://github.com/YichengDraw/ai305-a3-rule-policy-group3/actions/workflows/pages.yml) 最近一次成功构建下载 **A3-Studio-offline**，完整解压，用桌面 Chrome 或 Edge 打开 `A3-Studio.html`。轻量下载 **A3-Studio-Lite** 只支持两个固定演示。
 
