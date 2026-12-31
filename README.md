@@ -1,16 +1,90 @@
-# AI305 A3 Dual-Arm Cookie Transfer — Unified Public-Observation Policy (`V27` / `V26` / `V25`)
+<h1 align="center">Code as Policy · Dual-Arm Cookie Packing</h1>
 
-> This team project targets the official AI305 **`course-v1`** benchmark (`a3_dual_arm_sim`, commit `2c36be484fe4f3eb5abc1c73c03597a887ef68fd`).
-> **Full Technical Report (V1–V27 & Studio):** [`report/Group3_Report.pdf`](report/Group3_Report.pdf) ([LaTeX source](report/main.tex)).
-> Legacy `0729068` V10 code & archive paper remain preserved intact in `frozen_policy_v10/`, `history/`, `report/group3_rule_policy_v10.pdf`, `README_LEGACY_V10.md`, and git tag `archive-legacy-v10`.
+<p align="center">
+  <a href="https://yichengdraw.github.io/ai305-a3-rule-policy-group3/"><strong>▶ 在线试玩</strong></a> ·
+  <a href="#studio">本机版</a> ·
+  <a href="#course-results">评测</a> ·
+  <a href="report/Group3_Report.pdf">报告</a> ·
+  <a href="https://github.com/YichengDraw/ai305-a3-rule-policy-group3/blob/codex/agent-plugin-control/demo/CODING_AGENT.md">Coding&nbsp;Agent</a>
+</p>
+
+![左侧机械臂借盘壁扶起平躺的饼干，中间用三角蛋糕拼出 AI，右侧分两次把搭在盒沿的饼干推回盒里](docs/showcase/highlights.webp)
+
+<p align="center">
+  <strong>借壁扶正</strong>　·　<strong>20 块蛋糕拼 AI</strong>　·　<strong>两次推回 5 块</strong>
+</p>
+
+<p align="center">
+  <a href="#course-results"><strong>V27 99.64%（558/560）</strong></a> · Bonus 80/80 ·
+  <a href="evaluation/Studio_placement.md"><strong>Studio&nbsp;决策约&nbsp;3&nbsp;ms/步</strong></a>
+</p>
+
+## 夹起饼干后，试着挪走盒子
+
+机械臂靠相机画面定位，用夹爪开度和受力判断有没有抓稳。看左上角的仿真回放，盒子一动，手腕就在空中转向，重新对准盒口。
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/showcase/moving-box.webp" width="100%" alt="夹起第一排后，目标盒转向，料盘中排又被取走四块。机械臂改抓旁边的一排。">
+      <br><strong>半路转了 59°</strong><br>
+      盒子平移约 10 厘米并旋转，料盘中排又被抽走 4 块。下一趟改抓旁边完整的 5 块。
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/showcase/second-chance.webp" width="100%" alt="两段恢复回放。夹空后换排抓取，途中饼干被放倒后扶起一块补齐空位。">
+      <br><strong>松手后换一排</strong><br>
+      第一局，夹爪提前松开，改抓另一排的 4 块。第二局，先装好 9 块，再扶起一块补齐。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/showcase/grip.webp" width="100%" alt="夹指伸进绿色饼干与盘壁的缝隙，分批夹走散放的饼干，给半满的盒子补齐另一排。">
+      <br><strong>从窄缝里下爪</strong><br>
+      贴壁时先收窄夹爪。散放时每趟依次夹 4、3、2、1 块。盒里已有 5 块，就只补空排。
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/showcase/trays.webp" width="100%" alt="三角形与五边形容器、T 字形双盒、四组不同配色的装盒回放。">
+      <br><strong>换个形状也能装</strong><br>
+      三角盒和五边盒各装 5 块，T 字形双盒各装 10 块。四组配色都由本地视觉算法处理。
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/showcase/sensor.webp" width="100%" alt="同一帧相机图像对照，左图有噪点，右图经过双边滤波，饼干之间的边界仍然清晰。">
+      <br><strong>滤掉噪点，保住细缝</strong><br>
+      左右是同一段相机画面。右侧经过双边滤波，盘底的噪点减少了，饼干边缘依然清晰。
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/showcase/pose.webp" width="100%" alt="同场同噪声下，直接采用夹爪位姿读数的一侧装入 5 块，用关节角重算位姿的一侧装入 10 块。">
+      <br><strong>位置偏了 6 毫米</strong><br>
+      两边都做了图像滤波。左边第二批连抓三次都落空，右边用关节角重算夹爪位姿，两趟装满 10 块。
+    </td>
+  </tr>
+</table>
+
+<details>
+<summary><strong>看课程四场联播与演示条件</strong> · 10 块、20 块、料盘缺列、双盒分装</summary>
+
+![课程仿真中的四个装盒任务与五块一抓的近景](docs/showcase/benchmark.webp)
+
+- **课程评测**　AI305 A3 · Group 3 的 V27 在四轮课程测试中完成 558/560 局（99.64%），其中标准任务 240/240，拓展任务 238/240，Bonus 80/80。[逐轮结果与原始记录](#course-results)
+- **交互演示**　动图来自答辩中的仿真回放，部分按记录轨迹在 Blender 中重渲染，并做了变速剪辑。Studio 在 [Mac 四局中的每步平均决策耗时](evaluation/Studio_placement.md)为 2.55–3.33 毫秒，渲染和物理仿真另计。
+- **摆盘扩展**　首图中间是独立的离线编程演示。给定供料位置和托盘尺寸，沿用机械臂运动学模型，用 11 块三角蛋糕摆 A、9 块摆 I。摆盘、异形盒和抗噪演示均在课程评测之外。
+- **抗噪对照**　两侧使用相同的场景和噪声序列，只切换夹爪位姿校正。画面中关闭校正时装入 5/10，开启后装入 10/10。另一组两边都装满，分别用了 548 步和 336 步。
+
+</details>
 
 ---
+
+<a name="studio"></a>
 
 ## 双臂交互演示 · mac390
 
 [四局实测与操作说明](evaluation/Studio_placement.md) · [浏览器版与发布](website/README.md) · [提速记录](evaluation/Studio_speed.md)
 
-**免安装体验**　从 [GitHub Actions](https://github.com/YichengDraw/ai305-a3-rule-policy-group3/actions/workflows/pages.yml) 最近一次成功构建下载 **A3-Studio-offline**，完整解压，用桌面 Chrome 或 Edge 打开 `A3-Studio.html`。默认选 **Vision β**，直接点 **Start**。建议先试 DUO，再拖动盒子或修改角度。浏览器在本机处理相机图像和物理仿真。需要对照原生效果时，使用下面的 Python 版。轻量下载 **A3-Studio-Lite** 只支持两个固定演示。
+**在线试玩**　打开 [Live Studio](https://yichengdraw.github.io/ai305-a3-rule-policy-group3/)，选择 **Vision β → DUO → 3× → Start**。等机械臂提起第一排，拖动目标盒或点 **Nudge**，看下一次放置如何调整。浏览器在本机处理相机图像和物理仿真。
+
+**离线体验**　从 [GitHub Actions](https://github.com/YichengDraw/ai305-a3-rule-policy-group3/actions/workflows/pages.yml) 最近一次成功构建下载 **A3-Studio-offline**，完整解压，用桌面 Chrome 或 Edge 打开 `A3-Studio.html`。轻量下载 **A3-Studio-Lite** 只支持两个固定演示。
 
 **`mac390` 是 Windows 和 Mac 共用的版本号。** 想先试一局，打开本机版，左上方选 DUO，选 3×，点击 Start。目标是两个盒子各装 5 块。
 
@@ -52,7 +126,12 @@ uv run --no-project --python 3.12 python studio.py --check
 
 ---
 
+<a name="course-results"></a>
+
 ## 1. Headline Verified Results (`V27Policy`, Official `course-v1` Unmodified Simulator `2c36be48`)
+
+This team project targets the official AI305 **`course-v1`** benchmark (`a3_dual_arm_sim`, commit `2c36be484fe4f3eb5abc1c73c03597a887ef68fd`).
+[Full technical report (V1–V27 & Studio)](report/Group3_Report.pdf) · [LaTeX source](report/main.tex)
 
 All policies strictly obey the **public-observation-only contract** (3 RGB cameras + robot joint state/velocity/eef pose/force + published URDF/CAD geometry; **zero** simulator imports, **zero** privileged attributes/keys, **zero** seed/task/profile leakage, **no** `bind_env()`).
 
@@ -174,5 +253,7 @@ python scripts/course_v1/benchmark_v26_vs_v27_efficiency.py \
 ---
 
 ## 5. Legacy `0729068` V10 Archive
+
+The original paper is available in [report/group3_rule_policy_v10.pdf](report/group3_rule_policy_v10.pdf). The Git tag is `archive-legacy-v10`.
 
 All original V10 files (`frozen_policy_v10/`, `candidates/`, `evaluation/`, `history/`, `report/`, `results/`, `scripts/`) are untouched; see [README_LEGACY_V10.md](README_LEGACY_V10.md) for the legacy `0729068` documentation and reproduction commands.
